@@ -1,0 +1,323 @@
+{
+  "steps": {
+    "ba-interview:init": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:05.795Z"
+    },
+    "ba-interview:round-1": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:05.912Z",
+      "user_said": "1.B, 2 theo goi y, 3 luong A, 4 muc 1, 5 nhu goi y"
+    },
+    "ba-interview:round-2": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:06.026Z",
+      "user_said": "1. chua thanh toan, 2 khai bao linh kien san co + 3 mach chuan, 3 phuong an 1, 4 theo goi y, 5 theo goi y"
+    },
+    "ba-interview:round-3": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:06.179Z",
+      "user_said": "1-5 nhu goi y"
+    },
+    "ba-interview:brief": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:06.497Z",
+      "user_said": "ok lam di"
+    },
+    "project-charter": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:36.650Z"
+    },
+    "requirements-agent›lite": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:15:41.659Z"
+    },
+    "data-model": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:16:33.997Z"
+    },
+    "drawio-diagrams›engine": {
+      "status": "done",
+      "prepared": true,
+      "fails": 1,
+      "failed_checks": {
+        "activity diagrams are reviewed and deep enough (system lanes, a failure path, ≥ 4 steps, no draft flag)": 1
+      },
+      "at": "2026-12-15T14:16:57.604Z"
+    },
+    "harness-core›engineering": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:20:26.503Z"
+    },
+    "ui-awesome-design": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:20:45.819Z"
+    },
+    "ui-ux-blueprint": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:22:25.577Z",
+      "user_said": "lam hoan chinh luon di, ban cu lam nhu binh thuong xong bao toi"
+    },
+    "ui-identity": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:22:47.278Z"
+    },
+    "server-rules": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:27:47.136Z"
+    },
+    "screen:S-02": {
+      "status": "done",
+      "prepared": true,
+      "fails": 3,
+      "failed_checks": {
+        "opens without errors at 1280 and 375 px (walk.mjs)": 2,
+        "fields, columns and buttons as approved (ux.mjs conform)": 1
+      },
+      "at": "2026-12-15T14:32:28.108Z"
+    },
+    "screen:S-03": {
+      "status": "done",
+      "prepared": true,
+      "fails": 3,
+      "failed_checks": {
+        "fields, columns and buttons as approved (ux.mjs conform)": 2,
+        "opens without errors at 1280 and 375 px (walk.mjs)": 1
+      },
+      "at": "2026-12-15T14:36:35.248Z"
+    },
+    "screen:S-04": {
+      "status": "done",
+      "prepared": true,
+      "fails": 1,
+      "failed_checks": {
+        "opens without errors at 1280 and 375 px (walk.mjs)": 1
+      },
+      "at": "2026-12-15T14:40:15.462Z"
+    },
+    "screen:S-05": {
+      "status": "done",
+      "prepared": true,
+      "fails": 1,
+      "failed_checks": {
+        "opens without errors at 1280 and 375 px (walk.mjs)": 1
+      },
+      "at": "2026-12-15T14:43:30.252Z"
+    },
+    "screen:S-06+S-07": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:45:11.449Z"
+    },
+    "screen:S-08": {
+      "status": "done",
+      "prepared": true,
+      "fails": 2,
+      "failed_checks": {
+        "opens without errors at 1280 and 375 px (walk.mjs)": 2
+      },
+      "at": "2026-12-15T14:49:12.650Z"
+    },
+    "implement": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:51:43.588Z"
+    },
+    "runtime-ai": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:53:54.717Z"
+    },
+    "harness-ops›state-resilience": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:54:43.526Z",
+      "evidence": [
+        "backend/src/routes.js",
+        "backend/src/iot-ai.js",
+        "backend/tests/iot102.test.js"
+      ]
+    },
+    "ponytail-review": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T14:57:34.518Z",
+      "evidence": [
+        "backend/src/routes.js",
+        "backend/src/iot-ai.js",
+        "frontend/src/screens/S-04.jsx",
+        "frontend/src/screens/S-05.jsx",
+        "frontend/src/screens/S-07.jsx"
+      ]
+    },
+    "release-deploy": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T15:01:28.021Z",
+      "user_said": "localhost"
+    },
+    "verify-delivery:ui-review": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T15:21:30.448Z",
+      "user_said": "ok roi"
+    },
+    "verify-delivery›full": {
+      "status": "done",
+      "prepared": true,
+      "at": "2026-12-15T15:22:55.614Z"
+    }
+  },
+  "written_by": "flow.mjs",
+  "profile_version": "1.17.0",
+  "cards": [
+    {
+      "id": "ba-interview:init",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "ba-interview:round-1",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "ba-interview:round-2",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "ba-interview:round-3",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "ba-interview:brief",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "project-charter",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "requirements-agent›lite",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "data-model",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "drawio-diagrams›engine",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "harness-core›engineering",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "ui-awesome-design",
+      "gate": false,
+      "optional": true
+    },
+    {
+      "id": "ui-ux-blueprint",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "ui-identity",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "server-rules",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-02",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-03",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-04",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-05",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-06+S-07",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "screen:S-08",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "implement",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "runtime-ai",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "harness-ops›state-resilience",
+      "gate": false,
+      "optional": false
+    },
+    {
+      "id": "ponytail-review",
+      "gate": false,
+      "optional": true
+    },
+    {
+      "id": "release-deploy",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "verify-delivery:ui-review",
+      "gate": true,
+      "optional": false
+    },
+    {
+      "id": "verify-delivery›full",
+      "gate": false,
+      "optional": false
+    }
+  ]
+}

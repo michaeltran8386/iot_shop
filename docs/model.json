@@ -1,0 +1,1009 @@
+{
+ "note": "ONE data model: the ERD spec, SRS, UX forms and code schema must match it (model.mjs check). Source: docs/data-model.txt when it exists (edit there → data-model.mjs build), else the ERD spec → model.mjs sync.",
+ "entities": [
+  {
+   "name": "users",
+   "label": "Tài khoản",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "full_name",
+     "label": "Họ tên",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 80
+    },
+    {
+     "name": "email",
+     "label": "Email",
+     "type": "email",
+     "required": true,
+     "unique": true
+    },
+    {
+     "name": "phone",
+     "label": "Số điện thoại",
+     "type": "phone",
+     "required": false
+    },
+    {
+     "name": "password_hash",
+     "label": "Mật khẩu đã mã hóa",
+     "type": "text",
+     "required": false
+    },
+    {
+     "name": "role",
+     "label": "Vai trò",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "Sinh viên",
+      "Quản trị viên"
+     ]
+    },
+    {
+     "name": "status",
+     "label": "Trạng thái",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "Đang hoạt động",
+      "Chờ kích hoạt",
+      "Đã khóa"
+     ],
+     "default": "Đang hoạt động"
+    },
+    {
+     "name": "suspended_reason",
+     "label": "Lý do khóa tài khoản",
+     "type": "text",
+     "required": false,
+     "minLength": 0,
+     "maxLength": 300
+    },
+    {
+     "name": "avatar_url",
+     "label": "Ảnh đại diện",
+     "type": "file",
+     "required": false
+    },
+    {
+     "name": "last_login_at",
+     "label": "Đăng nhập gần nhất",
+     "type": "datetime",
+     "required": false
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "sessions",
+   "label": "Phiên đăng nhập",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "user_id",
+     "label": "Tài khoản",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "users"
+    },
+    {
+     "name": "token_hash",
+     "label": "Mã phiên đã mã hóa",
+     "type": "text",
+     "required": true,
+     "unique": true
+    },
+    {
+     "name": "kind",
+     "label": "Loại mã",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "login",
+      "invite",
+      "reset"
+     ]
+    },
+    {
+     "name": "expires_at",
+     "label": "Hết hạn",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "used_at",
+     "label": "Đã dùng lúc",
+     "type": "datetime",
+     "required": false
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "audit_logs",
+   "label": "Nhật ký hệ thống",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "user_id",
+     "label": "Người thao tác",
+     "type": "int",
+     "fk": true,
+     "required": false,
+     "ref": "users"
+    },
+    {
+     "name": "action",
+     "label": "Hành động",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "table_name",
+     "label": "Đối tượng",
+     "type": "text",
+     "required": true
+    },
+    {
+     "name": "record_id",
+     "label": "Mã bản ghi",
+     "type": "int",
+     "required": false,
+     "min": 0,
+     "max": 1000000000
+    },
+    {
+     "name": "before_json",
+     "label": "Trước",
+     "type": "json",
+     "required": false
+    },
+    {
+     "name": "after_json",
+     "label": "Sau",
+     "type": "json",
+     "required": false
+    },
+    {
+     "name": "result",
+     "label": "Kết quả",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "Thành công",
+      "Bị từ chối"
+     ]
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "system_quotas",
+   "label": "Cấu hình hạn mức Quota",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "max_active_projects",
+     "label": "Số Project tối đa mỗi tài khoản",
+     "type": "int",
+     "required": true,
+     "min": 1,
+     "max": 50,
+     "default": "5"
+    },
+    {
+     "name": "max_generations_per_project",
+     "label": "Số lần sinh tối đa mỗi Project",
+     "type": "int",
+     "required": true,
+     "min": 1,
+     "max": 20,
+     "default": "5"
+    },
+    {
+     "name": "max_daily_chat_messages",
+     "label": "Số lượt chat AI mỗi ngày",
+     "type": "int",
+     "required": true,
+     "min": 5,
+     "max": 500,
+     "default": "40"
+    },
+    {
+     "name": "note",
+     "label": "Ghi chú điều chỉnh",
+     "type": "text",
+     "required": false,
+     "minLength": 0,
+     "maxLength": 300
+    },
+    {
+     "name": "updated_by",
+     "label": "Người cập nhật",
+     "type": "int",
+     "fk": true,
+     "required": false,
+     "ref": "users"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "iot_components",
+   "label": "Kho linh kiện chuẩn IOT102",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "component_code",
+     "label": "Mã linh kiện",
+     "type": "text",
+     "required": true,
+     "unique": true,
+     "minLength": 2,
+     "maxLength": 64
+    },
+    {
+     "name": "name_vi",
+     "label": "Tên linh kiện",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 150
+    },
+    {
+     "name": "category",
+     "label": "Nhóm linh kiện",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "MCU",
+      "SENSOR",
+      "ACTUATOR",
+      "DISPLAY",
+      "COMMUNICATION",
+      "POWER_ACCESSORY"
+     ]
+    },
+    {
+     "name": "image_url",
+     "label": "Ảnh minh họa",
+     "type": "url",
+     "required": false
+    },
+    {
+     "name": "operating_voltage",
+     "label": "Điện áp hoạt động",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "3.3V",
+      "5V",
+      "3.3V_5V",
+      "5V_12V_EXT"
+     ]
+    },
+    {
+     "name": "logic_voltage_v",
+     "label": "Điện áp logic (V)",
+     "type": "real",
+     "required": true,
+     "min": 3,
+     "max": 5.5
+    },
+    {
+     "name": "peak_current_ma",
+     "label": "Dòng tiêu thụ đỉnh (mA)",
+     "type": "int",
+     "required": true,
+     "min": 0,
+     "max": 2000
+    },
+    {
+     "name": "requires_external_power",
+     "label": "Cần nguồn phụ ngoài",
+     "type": "bool",
+     "required": true,
+     "default": "false"
+    },
+    {
+     "name": "has_builtin_wifi",
+     "label": "Có WiFi tích hợp",
+     "type": "bool",
+     "required": true,
+     "default": "false"
+    },
+    {
+     "name": "is_common_school_issued",
+     "label": "Đồ trường thường phát",
+     "type": "bool",
+     "required": true,
+     "default": "false"
+    },
+    {
+     "name": "reference_price_vnd",
+     "label": "Giá tham khảo (VND)",
+     "type": "money",
+     "required": true,
+     "min": 0,
+     "max": 5000000
+    },
+    {
+     "name": "purchase_url",
+     "label": "Link mua tham khảo",
+     "type": "url",
+     "required": false
+    },
+    {
+     "name": "arduino_libraries_json",
+     "label": "Thư viện Arduino IDE",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "pin_schema_json",
+     "label": "Sơ đồ chân pin (JSON)",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "Trạng thái",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "ACTIVE",
+      "ARCHIVED"
+     ],
+     "default": "ACTIVE"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "topic_templates",
+   "label": "Chủ đề đồ án mẫu IOT102",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "topic_slug",
+     "label": "Mã chủ đề",
+     "type": "text",
+     "required": true,
+     "unique": true,
+     "minLength": 2,
+     "maxLength": 80
+    },
+    {
+     "name": "title_vi",
+     "label": "Tên chủ đề",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 150
+    },
+    {
+     "name": "description_vi",
+     "label": "Mô tả đề tài",
+     "type": "longtext",
+     "required": true
+    },
+    {
+     "name": "default_school_kit_json",
+     "label": "Linh kiện trường thường phát",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "suggested_functions_json",
+     "label": "Chức năng gợi ý mẫu",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "status",
+     "label": "Trạng thái",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "ACTIVE",
+      "ARCHIVED"
+     ],
+     "default": "ACTIVE"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "projects",
+   "label": "Đồ án IOT102",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "owner_user_id",
+     "label": "Sinh viên sở hữu",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "users"
+    },
+    {
+     "name": "topic_template_id",
+     "label": "Chủ đề mẫu",
+     "type": "int",
+     "fk": true,
+     "required": false,
+     "ref": "topic_templates"
+    },
+    {
+     "name": "project_title",
+     "label": "Tên đồ án",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 200
+    },
+    {
+     "name": "mcu_component_code",
+     "label": "Mạch vi điều khiển chính",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 64
+    },
+    {
+     "name": "connectivity_mode",
+     "label": "Chế độ điều khiển từ xa",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "OFFLINE",
+      "BLYNK",
+      "SUPABASE_WEB"
+     ],
+     "default": "OFFLINE"
+    },
+    {
+     "name": "status",
+     "label": "Trạng thái",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "DRAFT",
+      "SPEC_LOCKED",
+      "GENERATED",
+      "EDITING",
+      "ARCHIVED"
+     ],
+     "default": "DRAFT"
+    },
+    {
+     "name": "spec_card_json",
+     "label": "Bảng phương án chốt (Spec Card)",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "generation_count",
+     "label": "Số lần đã sinh giải pháp",
+     "type": "int",
+     "required": true,
+     "min": 0,
+     "max": 20,
+     "default": "0"
+    },
+    {
+     "name": "latest_version_no",
+     "label": "Phiên bản mới nhất",
+     "type": "int",
+     "required": true,
+     "min": 0,
+     "max": 20,
+     "default": "0"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "project_owned_items",
+   "label": "Linh kiện sẵn có (đồ trường phát)",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "project_id",
+     "label": "Đồ án",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "projects"
+    },
+    {
+     "name": "component_id",
+     "label": "Linh kiện",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "iot_components"
+    },
+    {
+     "name": "component_code",
+     "label": "Mã linh kiện",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 64
+    },
+    {
+     "name": "qty_owned",
+     "label": "Số lượng đang có",
+     "type": "int",
+     "required": true,
+     "min": 0,
+     "max": 20
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "chat_messages",
+   "label": "Lịch sử hội thoại AI",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "project_id",
+     "label": "Đồ án",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "projects"
+    },
+    {
+     "name": "user_id",
+     "label": "Người gửi",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "users"
+    },
+    {
+     "name": "sender_role",
+     "label": "Vai trò gửi",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "USER",
+      "ASSISTANT",
+      "SYSTEM"
+     ]
+    },
+    {
+     "name": "content",
+     "label": "Nội dung tin nhắn",
+     "type": "longtext",
+     "required": true
+    },
+    {
+     "name": "spec_delta_json",
+     "label": "Thay đổi Spec Card",
+     "type": "json",
+     "required": false
+    },
+    {
+     "name": "model_name",
+     "label": "Model AI xử lý",
+     "type": "text",
+     "required": false,
+     "minLength": 0,
+     "maxLength": 64
+    },
+    {
+     "name": "tokens_used",
+     "label": "Số token tiêu thụ",
+     "type": "int",
+     "required": true,
+     "min": 0,
+     "max": 500000,
+     "default": "0"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "project_version_snapshots",
+   "label": "Bản chụp giải pháp bất biến",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "project_id",
+     "label": "Đồ án",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "projects"
+    },
+    {
+     "name": "version_number",
+     "label": "Phiên bản",
+     "type": "int",
+     "required": true,
+     "min": 1,
+     "max": 20
+    },
+    {
+     "name": "locked_spec_json",
+     "label": "Spec đã khóa",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "bom_json",
+     "label": "Bảng BOM 2 nhóm",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "total_additional_cost_vnd",
+     "label": "Chi phí mua thêm (VND)",
+     "type": "money",
+     "required": true,
+     "min": 0,
+     "max": 50000000
+    },
+    {
+     "name": "wiring_view_json",
+     "label": "Sơ đồ nối dây 2D & Checklist",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "firmware_ino_code",
+     "label": "Mã nguồn firmware (.ino)",
+     "type": "longtext",
+     "required": true
+    },
+    {
+     "name": "remote_setup_guide_md",
+     "label": "Hướng dẫn điều khiển Mức 1",
+     "type": "longtext",
+     "required": true
+    },
+    {
+     "name": "diff_summary_json",
+     "label": "So sánh thay đổi bản trước",
+     "type": "json",
+     "required": false
+    },
+    {
+     "name": "checklist_progress_json",
+     "label": "Tiến độ cắm dây",
+     "type": "json",
+     "required": true
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "unmet_component_requests",
+   "label": "Nhu cầu linh kiện ngoài kho",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "project_id",
+     "label": "Đồ án",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "projects"
+    },
+    {
+     "name": "user_id",
+     "label": "Sinh viên yêu cầu",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "users"
+    },
+    {
+     "name": "requested_keyword",
+     "label": "Từ khóa linh kiện ngoài kho",
+     "type": "text",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 150
+    },
+    {
+     "name": "user_message_excerpt",
+     "label": "Câu yêu cầu gốc",
+     "type": "longtext",
+     "required": true
+    },
+    {
+     "name": "suggested_alternative",
+     "label": "Phương án thay thế gợi ý",
+     "type": "text",
+     "required": false,
+     "minLength": 0,
+     "maxLength": 150
+    },
+    {
+     "name": "resolution_status",
+     "label": "Trạng thái xử lý",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "OPEN",
+      "ADDED_TO_CATALOG",
+      "WONT_SUPPORT"
+     ],
+     "default": "OPEN"
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "updated_at",
+     "label": "Cập nhật lúc",
+     "type": "datetime",
+     "required": false
+    }
+   ]
+  },
+  {
+   "name": "project_status_history",
+   "label": "Lịch sử trạng thái đồ án iot102",
+   "fields": [
+    {
+     "name": "id",
+     "label": "Mã số",
+     "type": "int",
+     "pk": true,
+     "required": true
+    },
+    {
+     "name": "project_id",
+     "label": "Đồ án IOT102",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "projects"
+    },
+    {
+     "name": "from_status",
+     "label": "Trạng thái cũ",
+     "type": "text",
+     "required": false,
+     "enum": [
+      "DRAFT",
+      "SPEC_LOCKED",
+      "GENERATED",
+      "EDITING",
+      "ARCHIVED"
+     ]
+    },
+    {
+     "name": "to_status",
+     "label": "Trạng thái mới",
+     "type": "text",
+     "required": true,
+     "enum": [
+      "DRAFT",
+      "SPEC_LOCKED",
+      "GENERATED",
+      "EDITING",
+      "ARCHIVED"
+     ]
+    },
+    {
+     "name": "reason",
+     "label": "Lý do",
+     "type": "text",
+     "required": false,
+     "maxLength": 500
+    },
+    {
+     "name": "changed_by",
+     "label": "Người đổi",
+     "type": "int",
+     "fk": true,
+     "required": true,
+     "ref": "users"
+    },
+    {
+     "name": "changed_at",
+     "label": "Thời điểm đổi",
+     "type": "datetime",
+     "required": true
+    },
+    {
+     "name": "created_at",
+     "label": "Ngày tạo",
+     "type": "datetime",
+     "required": true
+    }
+   ]
+  }
+ ]
+}

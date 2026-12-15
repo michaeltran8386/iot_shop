@@ -1,0 +1,21 @@
+{
+  "name": "iot-project",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "node dev.mjs",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed",
+    "lint": "npx --yes @biomejs/biome lint .",
+    "format:check": "npx --yes @biomejs/biome format .",
+    "typecheck": "npx --yes -p typescript tsc -p backend/tsconfig.json && npx --yes -p typescript tsc -p frontend/tsconfig.json",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11"
+  }
+}

@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+set -eu
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged_files" ] && exit 0
+
+for file in $staged_files; do
+  case "$file" in
+    .env|*/.env|.env.*|*/.env.*)
+      case "$file" in
+        *.example|*.sample|*.template) ;;
+        *)
+          echo "Error: Refusing to commit secret env file: $file" >&2
+          exit 1
+          ;;
+      esac
+      ;;
+  esac
+done
+
+git diff --cached --check
+
+
+# fast checks (generated for: node)
+npm run lint
+npm run typecheck

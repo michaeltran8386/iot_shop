@@ -1,0 +1,141 @@
+// Accounts: scrypt password hashes, server-side sessions (random token, only its SHA-256 is stored), role always read from the database.
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { Router } from "express";
+import { audit } from "./audit.js";
+import { ACCOUNTS_MODE, DEFAULT_ROLE, MANAGER_ROLES, ROLES, SCREEN_PATHS } from "./config.js";
+import { get, insert, run, update } from "./db.js";
+import { HttpError, h } from "./errors.js";
+import { RESOURCES } from "./rules.js";
+import { clean } from "./validate.js";
+
+const ACTIVE = "Đang hoạt động";
+const HOURS = { login: 12, invite: 72, reset: 0.5 };
+const sha = (t) => createHash("sha256").update(t).digest("hex");
+export function hashPassword(password) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(password, salt, 32).toString("hex")}`;
+}
+function matches(password, stored) {
+  const [salt, hash] = String(stored ?? "").split(":");
+  if (!hash) return false;
+  return timingSafeEqual(Buffer.from(hash, "hex"), scryptSync(password, salt, 32));
+}
+async function issue(userId, kind) {
+  const token = randomBytes(32).toString("hex");
+  await insert("sessions", { user_id: userId, token_hash: sha(token), kind, expires_at: new Date(Date.now() + HOURS[kind] * 3600e3).toISOString() });
+  return token;
+}
+async function find(token, kind) {
+  const s = token && (await get("SELECT * FROM sessions WHERE token_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?", sha(String(token)), kind, new Date().toISOString()));
+  return s ? { session: s, user: await get("SELECT * FROM users WHERE id = ?", s.user_id) } : null;
+}
+export const publicUser = (u) => ({ id: u.id, full_name: u.full_name, email: u.email, role: u.role, avatar_url: u.avatar_url ?? null });
+/** what the screens may offer this role; the server still checks every request */
+const rights = (role) => Object.fromEntries(Object.entries(RESOURCES).map(([t, c]) => [t, ["create", "update", "archive"].filter((a) => c[a]?.some((r) => r === "*" || r === role))]));
+const session = (u) => ({ user: u, can: rights(u.role) });
+
+/** sets req.user = { id, role, … } or answers 401 */
+export const requireUser = h(async (req, _res, next) => {
+  if (String(ACCOUNTS_MODE) === "none") {
+    // no login in this product: everyone works as the first role
+    req.user = { id: null, full_name: "Khách", email: null, role: ROLES[0] };
+    return next();
+  }
+  const f = await find(req.headers.authorization?.replace(/^Bearer /, ""), "login");
+  if (!f || f.user?.status !== ACTIVE) throw new HttpError(401, "Vui lòng đăng nhập");
+  req.user = publicUser(f.user);
+  req.session_id = f.session.id;
+  next();
+});
+/** 403 unless the logged-in user has one of the roles; the refusal is written to the audit log */
+export const requireRole = (...roles) => h(async (req, _res, next) => {
+  if (!roles.includes("*") && !roles.includes(req.user.role)) {
+    await audit(req.user, `${req.method} ${req.path}`, "quyền truy cập", null, null, null, "Bị từ chối");
+    throw new HttpError(403, `Chỉ ${roles.join(", ")} được làm việc này`);
+  }
+  next();
+});
+const strong = (p) => {
+  if (typeof p !== "string" || p.length < 8 || !/\d/.test(p) || !/\p{L}/u.test(p)) throw new HttpError(400, "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số", { password: "Ít nhất 8 ký tự, có chữ và số" });
+  return hashPassword(p);
+};
+/** no mail server in the demo: the link is printed on the server and, outside production, returned to the screen */
+const deliver = (email, link) => {
+  console.log(`[mail] ${email}: ${link}`);
+  return process.env.NODE_ENV === "production" ? {} : { dev_link: link };
+};
+/** 5 wrong passwords → 5 minutes pause per email */
+const tries = new Map();
+
+export const auth = Router();
+auth.post("/login", h(async (req, res) => {
+  const email = String(req.body?.email ?? "").trim().toLowerCase();
+  const t = tries.get(email) ?? { n: 0, until: 0 };
+  if (t.until > Date.now()) throw new HttpError(429, "Sai quá 5 lần, thử lại sau 5 phút");
+  const u = await get("SELECT * FROM users WHERE email = ?", email);
+  if (!u || !matches(String(req.body?.password ?? ""), u.password_hash)) {
+    tries.set(email, t.n + 1 >= 5 ? { n: 0, until: Date.now() + 300e3 } : { n: t.n + 1, until: 0 });
+    throw new HttpError(401, "Email hoặc mật khẩu không đúng");
+  }
+  if (u.status !== ACTIVE) throw new HttpError(403, "Tài khoản chưa kích hoạt hoặc đã bị khóa");
+  tries.delete(email);
+  if ("last_login_at" in u) await update("users", u.id, { last_login_at: new Date().toISOString() });
+  res.json({ token: await issue(u.id, "login"), ...session(publicUser(u)) });
+}));
+auth.get("/me", requireUser, (req, res) => res.json(session(req.user)));
+/** my own name, phone, picture, password — never my role */
+auth.patch("/me", requireUser, h(async (req, res) => {
+  const u = await get("SELECT * FROM users WHERE id = ?", req.user.id);
+  if (!u) throw new HttpError(404, "Không có tài khoản");
+  const { full_name, phone, avatar_url } = req.body ?? {};
+  const row = await clean("users", { full_name, phone, avatar_url }, { partial: true });
+  if (req.body?.password) {
+    if (!matches(String(req.body.current_password ?? ""), u.password_hash)) throw new HttpError(400, "Mật khẩu hiện tại không đúng", { current_password: "Không đúng" });
+    row.password_hash = strong(req.body.password);
+  }
+  await update("users", u.id, row);
+  const now = await get("SELECT * FROM users WHERE id = ?", u.id);
+  await audit(req.user, "sửa hồ sơ cá nhân", "users", u.id, u, now);
+  res.json(session(publicUser(now)));
+}));
+auth.post("/logout", requireUser, h(async (req, res) => {
+  await update("sessions", req.session_id, { used_at: new Date().toISOString() });
+  res.json({ ok: true });
+}));
+auth.post("/forgot-password", h(async (req, res) => {
+  const u = await get("SELECT * FROM users WHERE email = ? AND status = ?", String(req.body?.email ?? "").trim().toLowerCase(), ACTIVE);
+  // same answer whether the email exists or not
+  res.json({ ok: true, message: "Nếu email có trong hệ thống, liên kết đặt lại mật khẩu đã được gửi", ...(u ? deliver(u.email, `${SCREEN_PATHS.reset}?token=${await issue(u.id, "reset")}`) : {}) });
+}));
+const setPassword = (kind) => h(async (req, res) => {
+  const f = await find(req.body?.token, kind);
+  if (!f) throw new HttpError(400, "Liên kết không đúng hoặc đã hết hạn");
+  const password_hash = strong(req.body?.password);
+  const full_name = kind === "invite" ? String(req.body?.full_name ?? "").normalize("NFC").trim().slice(0, 80) : "";
+  await update("users", f.user.id, { password_hash, ...(kind === "invite" ? { status: ACTIVE } : {}), ...(full_name.length > 1 ? { full_name } : {}) });
+  await run("UPDATE sessions SET used_at = ? WHERE user_id = ? AND used_at IS NULL", new Date().toISOString(), f.user.id);
+  await audit(publicUser(f.user), kind === "invite" ? "kích hoạt tài khoản" : "đặt lại mật khẩu", "users", f.user.id);
+  res.json({ ok: true });
+});
+auth.post("/reset-password", setPassword("reset"));
+auth.post("/accept-invite", setPassword("invite"));
+auth.get("/invite-info", h(async (req, res) => {
+  const f = await find(String(req.query.token ?? ""), "invite");
+  if (!f) throw new HttpError(400, "Lời mời không đúng hoặc đã hết hạn. Hãy nhờ người quản lý gửi lại.");
+  res.json({ email: f.user.email, full_name: f.user.full_name });
+}));
+if (ACCOUNTS_MODE === "self-signup")
+  auth.post("/register", h(async (req, res) => {
+    const password_hash = strong(req.body?.password);
+    // the server decides the role: whatever the browser sends is ignored
+    const id = await insert("users", await clean("users", req.body, { fixed: { role: DEFAULT_ROLE, status: ACTIVE, password_hash } }));
+    const u = await get("SELECT * FROM users WHERE id = ?", id);
+    await audit(publicUser(u), "đăng ký", "users", id, null, u);
+    res.status(201).json({ token: await issue(id, "login"), ...session(publicUser(u)) });
+  }));
+auth.post("/invite", requireUser, requireRole(...MANAGER_ROLES), h(async (req, res) => {
+  const id = await insert("users", await clean("users", req.body, { fixed: { status: "Chờ kích hoạt", password_hash: null } }));
+  const u = await get("SELECT * FROM users WHERE id = ?", id);
+  await audit(req.user, "mời tài khoản", "users", id, null, u);
+  res.status(201).json({ user: publicUser(u), ...deliver(u.email, `${SCREEN_PATHS.invite}?token=${await issue(id, "invite")}`) });
+}));

@@ -1,0 +1,29 @@
+# Nền tảng Web AI Tư vấn & Tự động Sinh Hồ sơ Giải pháp Đồ án IOT102 (FPT University)
+
+## Bối cảnh & Bài toán
+Sinh viên học bộ môn IOT102 tại Đại học FPT làm đồ án tổng kết theo nhóm với các chủ đề thực tế như: Nhà thông minh, Sào phơi đồ thông minh, Bãi đỗ xe thông minh, Vườn tưới cây thông minh... Sau khi chọn chủ đề, giảng viên/nhà trường thường phát một trong 3 dòng mạch vi điều khiển chuẩn (Arduino Uno R3, ESP8266 NodeMCU, ESP32 DevKit) kèm một số linh kiện cơ bản, và sinh viên được phép mua thêm linh kiện bên ngoài để hoàn thiện các chức năng của đề tài.
+
+Nền tảng Web giúp sinh viên chỉ cần trò chuyện có dẫn dắt với Chatbot AI trên web để chọn đề tài, khai báo linh kiện sẵn có (đồ trường phát), chốt danh sách chức năng trên Bảng phương án chốt (Spec Card), kiểm tra xung đột chân cắm/nguồn điện/WiFi bằng Rule Engine dựa trên Kho linh kiện chuẩn do Admin nạp sẵn, và tự động sinh trọn bộ hồ sơ lắp ráp:
+1. Danh sách linh kiện (BOM) tách rõ nhóm Linh kiện tận dụng sẵn có và nhóm Linh kiện cần mua thêm (kèm giá tham khảo VNĐ và link mua hàng).
+2. Sơ đồ đi dây 2D trực quan theo màu dây nối chân giữa Vi điều khiển và các Module + Bảng checklist hướng dẫn cắm dây từng bước.
+3. Mã nguồn firmware (.ino) khớp tuyệt đối với bảng nối chân cố định và giải thích cấu hình.
+4. Hướng dẫn từng bước cài đặt điều khiển/giám sát từ xa Mức 1 (cấu hình Blynk Virtual Pin / Datastream hoặc hướng dẫn tích hợp Web trên Supabase).
+
+## Vai trò người dùng
+### Sinh viên (Student)
+- Đăng nhập tài khoản (Google OAuth / Email + mật khẩu) và quản lý các Project đồ án IOT102 cá nhân.
+- Chọn chủ đề đồ án IOT102 và khai báo mạch vi điều khiển + các linh kiện nhóm đang có sẵn (đồ trường phát).
+- Trò chuyện có dẫn dắt với Chatbot AI để xác định chức năng (Tín hiệu đầu vào -> Điều kiện xử lý -> Hành động đầu ra + Chế độ Offline/Blynk/Supabase) và cập nhật Bảng phương án chốt (Spec Card).
+- Kiểm tra xung đột phần cứng (WiFi, số chân GPIO, cảnh báo nguồn phụ 5V) và xác nhận chốt để hệ thống sinh trọn bộ BOM, Sơ đồ nối dây 2D + Checklist cắm dây, Code .ino và Hướng dẫn Blynk/Supabase.
+- Mở khóa chỉnh sửa phương án và tái sinh phiên bản mới (Regenerate) trên cùng Project khi thay đổi linh kiện hoặc bổ sung chức năng.
+
+### Quản trị viên (Admin)
+- Quản lý Kho linh kiện chuẩn IOT102 (3 dòng board Arduino Uno R3, ESP8266, ESP32 và các module cảm biến/chấp hành, sơ đồ chân, dòng điện, giá tham khảo, link mua hàng, cờ đồ trường phát).
+- Quản lý Danh mục Chủ đề mẫu IOT102, gợi ý chức năng mẫu và cấu hình hạn mức sử dụng miễn phí (Quota chống lạm dụng AI).
+- Xem Dashboard thống kê vận hành và dữ liệu chuẩn bị thương mại hóa (Tổng Project & tỷ lệ chốt, Top chủ đề, Top linh kiện cần mua thêm nhiều nhất, Danh sách nhu cầu linh kiện ngoài kho bị AI từ chối).
+
+## Ngoài phạm vi bản MVP (Out of Scope)
+- Trình mô phỏng mạch điện tử chạy tương tác thời gian thực kiểu Tinkercad / Wokwi.
+- Tự động sinh toàn bộ source code Web Dashboard kết nối Supabase (Mức 2 — để dành cho giai đoạn mở rộng Phase 2).
+- Cổng thanh toán trực tuyến / Khóa Paywall thu phí (giai đoạn đầu mở miễn phí kèm giới hạn Quota để thu hút người dùng trước khi bật thu phí bán giải pháp).
+- Vai trò Giảng viên chấm điểm / phê duyệt đồ án trên hệ thống.

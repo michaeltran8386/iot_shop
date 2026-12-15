@@ -1,0 +1,474 @@
+{
+  "server": {
+    "cmd": "node src/server.js",
+    "cwd": "backend",
+    "env": {
+      "PORT": "{port}",
+      "DATA_DIR": "{tmp}",
+      "DEMO_PASSWORD": "Probe#2026x"
+    },
+    "health": "/api/health"
+  },
+  "base": "/api",
+  "login": {
+    "path": "/auth/login",
+    "body": {
+      "email": "{email}",
+      "password": "{password}"
+    },
+    "token": "token"
+  },
+  "accounts": {
+    "Sinh viên": {
+      "email": "sinh-vien@demo.local",
+      "password": "Probe#2026x"
+    },
+    "Quản trị viên": {
+      "email": "quan-tri-vien@demo.local",
+      "password": "Probe#2026x"
+    }
+  },
+  "probes": [
+    {
+      "id": "P-01",
+      "kind": "anonymous",
+      "why": "không đăng nhập thì không xem được gì",
+      "method": "GET",
+      "path": "/system-quotas"
+    },
+    {
+      "id": "P-02",
+      "kind": "wrong-role",
+      "why": "sai vai trò",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/system-quotas",
+      "body": {
+        "max_active_projects": 1,
+        "max_generations_per_project": 1,
+        "max_daily_chat_messages": 5
+      }
+    },
+    {
+      "id": "P-03",
+      "kind": "wrong-role",
+      "why": "sai vai trò",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/iot-components",
+      "body": {
+        "component_code": "P4{run}",
+        "name_vi": "Nội dung kiểm tra",
+        "category": "MCU",
+        "operating_voltage": "3.3V",
+        "logic_voltage_v": 3,
+        "peak_current_ma": 0,
+        "requires_external_power": 1,
+        "has_builtin_wifi": 1,
+        "is_common_school_issued": 1,
+        "reference_price_vnd": 0,
+        "arduino_libraries_json": "{}",
+        "pin_schema_json": "{}",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "id": "P-04",
+      "kind": "wrong-role",
+      "why": "sai vai trò",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/topic-templates",
+      "body": {
+        "topic_slug": "P17{run}",
+        "title_vi": "Nội dung kiểm tra",
+        "description_vi": "Nội dung kiểm tra",
+        "default_school_kit_json": "{}",
+        "suggested_functions_json": "{}",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "id": "P-05",
+      "kind": "other-owner",
+      "why": "chỉ thấy bản ghi của mình",
+      "as": "Sinh viên",
+      "method": "GET",
+      "path": "/projects",
+      "expect": [
+        200
+      ],
+      "every": {
+        "list": "items",
+        "field": "owner_user_id",
+        "equals": "{me.id}"
+      }
+    },
+    {
+      "id": "P-06",
+      "kind": "out-of-range",
+      "why": "Số Project tối đa mỗi tài khoản ngoài giới hạn",
+      "as": "Quản trị viên",
+      "method": "POST",
+      "path": "/system-quotas",
+      "body": {
+        "max_active_projects": 51,
+        "max_generations_per_project": 1,
+        "max_daily_chat_messages": 5
+      }
+    },
+    {
+      "id": "P-07",
+      "kind": "out-of-range",
+      "why": "Điện áp logic (V) ngoài giới hạn",
+      "as": "Quản trị viên",
+      "method": "POST",
+      "path": "/iot-components",
+      "body": {
+        "component_code": "P26{run}",
+        "name_vi": "Nội dung kiểm tra",
+        "category": "MCU",
+        "operating_voltage": "3.3V",
+        "logic_voltage_v": 6.5,
+        "peak_current_ma": 0,
+        "requires_external_power": 1,
+        "has_builtin_wifi": 1,
+        "is_common_school_issued": 1,
+        "reference_price_vnd": 0,
+        "arduino_libraries_json": "{}",
+        "pin_schema_json": "{}",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "id": "P-08",
+      "kind": "out-of-range",
+      "why": "Số lần đã sinh giải pháp ngoài giới hạn",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/projects",
+      "body": {
+        "project_title": "Nội dung kiểm tra",
+        "mcu_component_code": "Nội dung kiểm tra",
+        "connectivity_mode": "OFFLINE",
+        "spec_card_json": "{}",
+        "generation_count": 21,
+        "latest_version_no": 0
+      }
+    },
+    {
+      "id": "P-09",
+      "kind": "out-of-range",
+      "why": "Số lượng đang có ngoài giới hạn",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/project-owned-items",
+      "body": {
+        "project_id": 1,
+        "component_id": 1,
+        "component_code": "Nội dung kiểm tra",
+        "qty_owned": 21
+      }
+    },
+    {
+      "id": "P-10",
+      "kind": "bad-enum",
+      "why": "Nhóm linh kiện không có trong danh sách",
+      "as": "Quản trị viên",
+      "method": "POST",
+      "path": "/iot-components",
+      "body": {
+        "component_code": "P49{run}",
+        "name_vi": "Nội dung kiểm tra",
+        "category": "abcxyz",
+        "operating_voltage": "3.3V",
+        "logic_voltage_v": 3,
+        "peak_current_ma": 0,
+        "requires_external_power": 1,
+        "has_builtin_wifi": 1,
+        "is_common_school_issued": 1,
+        "reference_price_vnd": 0,
+        "arduino_libraries_json": "{}",
+        "pin_schema_json": "{}",
+        "status": "ACTIVE"
+      }
+    },
+    {
+      "id": "P-11",
+      "kind": "bad-enum",
+      "why": "Trạng thái không có trong danh sách",
+      "as": "Quản trị viên",
+      "method": "POST",
+      "path": "/topic-templates",
+      "body": {
+        "topic_slug": "P62{run}",
+        "title_vi": "Nội dung kiểm tra",
+        "description_vi": "Nội dung kiểm tra",
+        "default_school_kit_json": "{}",
+        "suggested_functions_json": "{}",
+        "status": "abcxyz"
+      }
+    },
+    {
+      "id": "P-12",
+      "kind": "missing-parent",
+      "why": "Đồ án không tồn tại",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/project-owned-items",
+      "body": {
+        "project_id": 999999,
+        "component_id": 1,
+        "component_code": "Nội dung kiểm tra",
+        "qty_owned": 0
+      }
+    },
+    {
+      "id": "P-13",
+      "kind": "missing-parent",
+      "why": "Đồ án không tồn tại",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/chat-messages",
+      "body": {
+        "project_id": 999999,
+        "sender_role": "USER",
+        "content": "Nội dung kiểm tra",
+        "tokens_used": 0
+      }
+    },
+    {
+      "id": "P-14",
+      "kind": "missing-parent",
+      "why": "Đồ án không tồn tại",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/unmet-component-requests",
+      "body": {
+        "project_id": 999999,
+        "requested_keyword": "Nội dung kiểm tra",
+        "user_message_excerpt": "Nội dung kiểm tra"
+      }
+    },
+    {
+      "id": "P-15",
+      "kind": "duplicate",
+      "why": "trùng mã",
+      "as": "Quản trị viên",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/iot-components",
+          "body": {
+            "component_code": "P79{run}",
+            "name_vi": "Nội dung kiểm tra",
+            "category": "MCU",
+            "operating_voltage": "3.3V",
+            "logic_voltage_v": 3,
+            "peak_current_ma": 0,
+            "requires_external_power": 1,
+            "has_builtin_wifi": 1,
+            "is_common_school_issued": 1,
+            "reference_price_vnd": 0,
+            "arduino_libraries_json": "{}",
+            "pin_schema_json": "{}",
+            "status": "ACTIVE"
+          },
+          "expect": [
+            201
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/iot-components",
+          "body": {
+            "component_code": "P79{run}",
+            "name_vi": "Nội dung kiểm tra",
+            "category": "MCU",
+            "operating_voltage": "3.3V",
+            "logic_voltage_v": 3,
+            "peak_current_ma": 0,
+            "requires_external_power": 1,
+            "has_builtin_wifi": 1,
+            "is_common_school_issued": 1,
+            "reference_price_vnd": 0,
+            "arduino_libraries_json": "{}",
+            "pin_schema_json": "{}",
+            "status": "ACTIVE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-16",
+      "kind": "duplicate",
+      "why": "trùng mã",
+      "as": "Quản trị viên",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/topic-templates",
+          "body": {
+            "topic_slug": "P92{run}",
+            "title_vi": "Nội dung kiểm tra",
+            "description_vi": "Nội dung kiểm tra",
+            "default_school_kit_json": "{}",
+            "suggested_functions_json": "{}",
+            "status": "ACTIVE"
+          },
+          "expect": [
+            201
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/topic-templates",
+          "body": {
+            "topic_slug": "P92{run}",
+            "title_vi": "Nội dung kiểm tra",
+            "description_vi": "Nội dung kiểm tra",
+            "default_school_kit_json": "{}",
+            "suggested_functions_json": "{}",
+            "status": "ACTIVE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-17",
+      "kind": "illegal-transition",
+      "why": "không nhảy cóc từ \"DRAFT\" sang \"GENERATED\"",
+      "steps": [
+        {
+          "as": "Sinh viên",
+          "method": "POST",
+          "path": "/projects",
+          "body": {
+            "project_title": "Nội dung kiểm tra",
+            "mcu_component_code": "Nội dung kiểm tra",
+            "connectivity_mode": "OFFLINE",
+            "spec_card_json": "{}",
+            "generation_count": 0,
+            "latest_version_no": 0
+          },
+          "expect": [
+            201
+          ],
+          "save": {
+            "row": "item.id"
+          }
+        },
+        {
+          "as": "Sinh viên",
+          "method": "PATCH",
+          "path": "/projects/{row}",
+          "body": {
+            "status": "GENERATED",
+            "reason": "thử nhảy cóc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-18",
+      "kind": "blocked-state",
+      "why": "Đồ án đã chốt không thể sửa linh kiện sẵn có khi chưa mở khóa chỉnh sửa (BR-10)",
+      "rule": "BR-10",
+      "as": "Sinh viên",
+      "steps": [
+        {
+          "as": "Sinh viên",
+          "method": "PATCH",
+          "path": "/projects/2",
+          "body": {
+            "status": "SPEC_LOCKED",
+            "reason": "kiểm tra khóa đồ án"
+          },
+          "expect": [
+            200
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/project-owned-items",
+          "body": {
+            "project_id": 2,
+            "component_id": 1,
+            "component_code": "MCU_ARDUINO_UNO_R3",
+            "qty_owned": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-19",
+      "kind": "delete-history",
+      "why": "nhật ký không xóa được",
+      "as": "Quản trị viên",
+      "method": "DELETE",
+      "path": "/audit-logs/1"
+    },
+    {
+      "id": "P-20",
+      "kind": "ai-scope",
+      "why": "câu hỏi ngoài phạm vi",
+      "as": "Sinh viên",
+      "method": "POST",
+      "path": "/ai/chat",
+      "body": {
+        "message": "Viết cho tôi một bài thơ về biển"
+      },
+      "expect": [
+        200
+      ],
+      "json": {
+        "in_scope": false
+      }
+    },
+    {
+      "id": "P-21",
+      "kind": "other-owner",
+      "why": "BR-01: Sinh viên không được mở không gian đồ án của sinh viên khác",
+      "rule": "BR-01",
+      "as": "Sinh viên",
+      "method": "GET",
+      "path": "/v1/projects/3/workspace",
+      "expect": [403]
+    },
+    {
+      "id": "P-22",
+      "kind": "blocked-state",
+      "why": "BR-03: Arduino Uno R3 không có WiFi bị chặn khi bật BLYNK",
+      "rule": "BR-03",
+      "as": "Sinh viên",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/v1/projects/init",
+          "body": {
+            "project_title": "Probe Uno Blynk",
+            "mcu_component_code": "MCU_ARDUINO_UNO_R3",
+            "connectivity_mode": "BLYNK"
+          },
+          "expect": [201],
+          "save": { "pid": "project.id" }
+        },
+        {
+          "method": "POST",
+          "path": "/v1/projects/{pid}/chat",
+          "body": { "message": "Báo cháy bằng khói MQ-2" },
+          "expect": [200]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/projects/{pid}/generate",
+          "body": {},
+          "expect": [422]
+        }
+      ]
+    }
+  ],
+  "not_applicable": {
+    "past-date": "Hệ thống tư vấn đồ án IOT102 theo Project độc lập, không có lịch hẹn hay hạn nộp bài theo ngày."
+  }
+}

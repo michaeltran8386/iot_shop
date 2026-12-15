@@ -1,0 +1,1004 @@
+[
+  {
+    "type": "activity",
+    "id": "act_F-01",
+    "name": "F-01 Đăng nhập & Quản lý danh s",
+    "title": "Activity — F-01: Đăng nhập & Quản lý danh sách Project IOT102 cá nhân",
+    "source": "F-01",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Sinh viên"
+      },
+      {
+        "id": "fe",
+        "name": "Frontend (React)"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Sinh viên truy cập website và bấm Đăng nhập hoặc mở trang Danh sách Project của tôi",
+        "lane": "actor"
+      },
+      {
+        "id": "m1",
+        "kind": "merge",
+        "lane": "be"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Sinh viên đăng nhập qua Google OAuth (email @fpt.edu.vn / Gmail) hoặc Email + mật khẩu",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống xác thực thông tin đăng nhập, khởi tạo phiên làm việc và kiểm tra hạn mức Quota hiện tại của tài khoản (tối đa 5 Project)",
+        "lane": "be"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Hệ thống hiển thị danh sách các Project IOT102 của sinh viên kèm trạng thái (Đang tư vấn, Đã chốt Spec, Đã sinh giải pháp vN) và số lượt Quota còn lại",
+        "lane": "fe"
+      },
+      {
+        "id": "d2",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a2a",
+        "kind": "action",
+        "step": "2a",
+        "name": "Hệ thống từ chối (HTTP 401) và thông báo rõ lý do để đăng nhập lại",
+        "lane": "fe"
+      },
+      {
+        "id": "a2b",
+        "kind": "action",
+        "step": "2b",
+        "name": "Hệ thống chặn truy cập (HTTP 403)",
+        "lane": "be"
+      },
+      {
+        "id": "ff2b",
+        "kind": "flowFinal",
+        "name": "Tài khoản bị khóa hoặc sinh…",
+        "lane": "be"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Sinh viên đăng nhập thành công, nhìn th…",
+        "lane": "fe"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "m1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "d2"
+      },
+      {
+        "from": "d2",
+        "to": "s3",
+        "guard": "else"
+      },
+      {
+        "from": "d2",
+        "to": "a2a",
+        "guard": "Sai thông tin đăng nhập hoặc token OAuth không hợp lệ"
+      },
+      {
+        "from": "a2a",
+        "to": "m1"
+      },
+      {
+        "from": "d2",
+        "to": "a2b",
+        "guard": "Tài khoản bị khóa hoặc sinh viên cố mở URL Project của người khác"
+      },
+      {
+        "from": "a2b",
+        "to": "ff2b"
+      },
+      {
+        "from": "s3",
+        "to": "end"
+      },
+      {
+        "from": "m1",
+        "to": "s1"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-02",
+    "name": "F-02 Khởi tạo Project, Chọn chủ",
+    "title": "Activity — F-02: Khởi tạo Project, Chọn chủ đề IOT102 & Khai báo linh kiện sẵn có (đồ trường phát)",
+    "source": "F-02",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Sinh viên"
+      },
+      {
+        "id": "fe",
+        "name": "Frontend (React)"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      },
+      {
+        "id": "db",
+        "name": "Database (SQLite)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Sinh viên bấm 'Tạo Project mới' trên trang quản lý Project cá nhân",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Sinh viên chọn một Chủ đề mẫu IOT102 (Nhà thông minh, Sào phơi đồ thông minh, Bãi đỗ xe thông minh...) hoặc nhập tên đề tài tự chọn",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống kiểm tra hạn mức số lượng Project (<= 5) và tải danh sách gợi ý bộ linh kiện trường thường phát tương ứng với chủ đề đó",
+        "lane": "be"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Sinh viên chọn mạch Vi điều khiển đang có/dự định dùng (Arduino Uno R3, ESP8266 NodeMCU, hoặc ESP32 DevKit) và tick chọn + nhập số lượng các linh kiện nhóm đã có sẵn",
+        "lane": "actor"
+      },
+      {
+        "id": "s4",
+        "kind": "action",
+        "step": "4",
+        "name": "Hệ thống lưu hồ sơ Project ở trạng thái DRAFT cùng danh mục linh kiện sẵn có (Owned Inventory) để truyền ngữ cảnh cho Chatbot AI",
+        "lane": "db"
+      },
+      {
+        "id": "d2",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a2a",
+        "kind": "action",
+        "step": "2a",
+        "name": "Hệ thống từ chối tạo mới (HTTP 429) và hướng dẫn lưu trữ bớt Project cũ",
+        "lane": "db"
+      },
+      {
+        "id": "ff2a",
+        "kind": "flowFinal",
+        "name": "Tài khoản đã chạm trần 5 Pr…",
+        "lane": "db"
+      },
+      {
+        "id": "a2b",
+        "kind": "action",
+        "step": "2b",
+        "name": "Hệ thống báo lỗi dữ liệu đầu vào (HTTP 400)",
+        "lane": "fe"
+      },
+      {
+        "id": "ff2b",
+        "kind": "flowFinal",
+        "name": "Sinh viên nhập số lượng lin…",
+        "lane": "fe"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Project mới được tạo thành công với chủ…",
+        "lane": "db"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "d2"
+      },
+      {
+        "from": "d2",
+        "to": "s3",
+        "guard": "else"
+      },
+      {
+        "from": "d2",
+        "to": "a2a",
+        "guard": "Tài khoản đã chạm trần 5 Project đang hoạt động"
+      },
+      {
+        "from": "a2a",
+        "to": "ff2a"
+      },
+      {
+        "from": "d2",
+        "to": "a2b",
+        "guard": "Sinh viên nhập số lượng linh kiện sẵn có âm hoặc vượt quá 20 cái/mã"
+      },
+      {
+        "from": "a2b",
+        "to": "ff2b"
+      },
+      {
+        "from": "s3",
+        "to": "s4"
+      },
+      {
+        "from": "s4",
+        "to": "end"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-03",
+    "name": "F-03 Trò chuyện có dẫn dắt với ",
+    "title": "Activity — F-03: Trò chuyện có dẫn dắt với Chatbot AI để xây dựng Bảng phương án chốt (Spec Card)",
+    "source": "F-03",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Sinh viên"
+      },
+      {
+        "id": "fe",
+        "name": "Frontend (React)"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Sinh viên gửi tin nhắn mô tả ý tưởng hoặc chọn gợi ý chức năng trong màn hình Chat của Project",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Sinh viên trao đổi với Chatbot AI về các chức năng mong muốn của đề tài và chế độ điều khiển (Offline tại chỗ, qua app Blynk, hoặc qua Web Supabase)",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống kiểm tra Quota chat trong ngày (<= 40 tin nhắn/ngày), đối chiếu Kho linh kiện chuẩn đang kích hoạt và ưu tiên đề xuất các module tận dụng được linh kiện nhóm đã khai báo sẵn có",
+        "lane": "be"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Chatbot AI hỏi gạn làm rõ từng chức năng theo cấu trúc [Cảm biến đầu vào -> Điều kiện ngưỡng -> Thiết bị chấp hành đầu ra] và trả về dữ liệu có cấu trúc để cập nhật trực tiếp Bảng phương án chốt (Spec Card) bên cạnh khung chat",
+        "lane": "actor"
+      },
+      {
+        "id": "s4",
+        "kind": "action",
+        "step": "4",
+        "name": "Sinh viên xem, bật/tắt từng chức năng hoặc yêu cầu đổi linh kiện ngay trên Spec Card",
+        "lane": "actor"
+      },
+      {
+        "id": "d2",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a2a",
+        "kind": "action",
+        "step": "2a",
+        "name": "Chatbot từ chối mềm, gợi ý giải pháp tương đương có trong Kho (như RFID/Vân tay) và ghi log vào danh sách Nhu cầu ngoài kho cho Admin",
+        "lane": "be"
+      },
+      {
+        "id": "ff2a",
+        "kind": "flowFinal",
+        "name": "Sinh viên yêu cầu linh kiện…",
+        "lane": "be"
+      },
+      {
+        "id": "a2b",
+        "kind": "action",
+        "step": "2b",
+        "name": "Hệ thống trả thông báo hạn mức/lỗi (HTTP 429 / HTTP 503) nhưng giữ nguyên trạng thái Spec Card hiện tại",
+        "lane": "fe"
+      },
+      {
+        "id": "ff2b",
+        "kind": "flowFinal",
+        "name": "Vượt quá 40 lượt chat AI/ng…",
+        "lane": "fe"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Bảng phương án chốt (Spec Card) hiển th…",
+        "lane": "be"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "d2"
+      },
+      {
+        "from": "d2",
+        "to": "s3",
+        "guard": "else"
+      },
+      {
+        "from": "d2",
+        "to": "a2a",
+        "guard": "Sinh viên yêu cầu linh kiện/tính năng nằm ngoài Kho linh kiện chuẩn (ví dụ Camera AI)"
+      },
+      {
+        "from": "a2a",
+        "to": "ff2a"
+      },
+      {
+        "from": "d2",
+        "to": "a2b",
+        "guard": "Vượt quá 40 lượt chat AI/ngày hoặc dịch vụ LLM quá thời gian chờ"
+      },
+      {
+        "from": "a2b",
+        "to": "ff2b"
+      },
+      {
+        "from": "s3",
+        "to": "s4"
+      },
+      {
+        "from": "s4",
+        "to": "end"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-04",
+    "name": "F-04 Kiểm tra xung đột phần cứn",
+    "title": "Activity — F-04: Kiểm tra xung đột phần cứng & Tự động sinh trọn bộ hồ sơ giải pháp IOT102",
+    "source": "F-04",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Sinh viên"
+      },
+      {
+        "id": "fe",
+        "name": "Frontend (React)"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      },
+      {
+        "id": "db",
+        "name": "Database (SQLite)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Sinh viên kiểm tra Bảng phương án chốt (Spec Card) và bấm nút 'Xác nhận chốt & Sinh giải pháp'",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Backend Rule Engine kiểm tra tính hợp lệ phần cứng: tương thích WiFi giữa Vi điều khiển với chế độ Blynk/Supabase, phân bổ chân GPIO/Analog/PWM/I2C/SPI không trùng lặp, né chân cấm của ESP8266/ESP32 và đánh giá tổng dòng tải để tự động gắn cảnh báo/module Nguồn phụ 5V khi có tải nặng",
+        "lane": "be"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống khóa cứng bảng nối chân (pin_mapping) và tính toán bảng BOM tách làm 2 nhóm: [Linh kiện tận dụng sẵn có = 0 đ] và [Linh kiện cần mua thêm = max(0, Cần - Đã có) kèm tổng chi phí dự kiến VND và link mua]",
+        "lane": "be"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Hệ thống gửi bảng nối chân cố định và danh sách chức năng sang LLM để sinh Mã nguồn firmware (.ino) khớp 100% số chân kèm giải thích + Tài liệu hướng dẫn cấu hình điều khiển từ xa Mức 1 (Blynk Virtual Pin/Datastream hoặc hướng dẫn kết nối Web Supabase)",
+        "lane": "be"
+      },
+      {
+        "id": "s4",
+        "kind": "action",
+        "step": "4",
+        "name": "Hệ thống hậu kiểm (Output Gate) đảm bảo code chứa đúng các chân đã gán, lưu Bản chụp phiên bản (ProjectVersionSnapshot v1), chuyển trạng thái Project sang GENERATED và render giao diện kết quả gồm 4 tab: BOM, Sơ đồ nối dây 2D theo màu + Checklist cắm dây từng bước, Code .ino, và Hướng dẫn Blynk/Supabase",
+        "lane": "db"
+      },
+      {
+        "id": "d1",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a1a",
+        "kind": "action",
+        "step": "1a",
+        "name": "Hệ thống chặn chốt (HTTP 422), nêu rõ nguyên nhân và hiển thị nút chọn nhanh (Đổi sang ESP8266/ESP32 hoặc chuyển về Offline / bỏ bớt chức năng)",
+        "lane": "fe"
+      },
+      {
+        "id": "ff1a",
+        "kind": "flowFinal",
+        "name": "Xung đột thiếu WiFi (chọn A…",
+        "lane": "fe"
+      },
+      {
+        "id": "a1b",
+        "kind": "action",
+        "step": "1b",
+        "name": "Output Gate tự động yêu cầu LLM sửa tối đa 2 lần; nếu vẫn lỗi thì trả HTTP 502 và không trừ lượt Regenerate của sinh viên",
+        "lane": "be"
+      },
+      {
+        "id": "ff1b",
+        "kind": "flowFinal",
+        "name": "Code AI sinh ra sai định dạ…",
+        "lane": "be"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Sinh viên nhận được trọn bộ hồ sơ giải …",
+        "lane": "db"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "d1"
+      },
+      {
+        "from": "d1",
+        "to": "s2",
+        "guard": "else"
+      },
+      {
+        "from": "d1",
+        "to": "a1a",
+        "guard": "Xung đột thiếu WiFi (chọn Arduino Uno R3 nhưng bật Blynk/Supabase) hoặc vượt quá số chân GPIO của board"
+      },
+      {
+        "from": "a1a",
+        "to": "ff1a"
+      },
+      {
+        "from": "d1",
+        "to": "a1b",
+        "guard": "Code AI sinh ra sai định dạng hoặc lệch chân so với bảng pin_mapping"
+      },
+      {
+        "from": "a1b",
+        "to": "ff1b"
+      },
+      {
+        "from": "s2",
+        "to": "s3"
+      },
+      {
+        "from": "s3",
+        "to": "s4"
+      },
+      {
+        "from": "s4",
+        "to": "end"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-05",
+    "name": "F-05 Mở khóa chỉnh sửa phương á",
+    "title": "Activity — F-05: Mở khóa chỉnh sửa phương án & Tái sinh phiên bản giải pháp (Regenerate)",
+    "source": "F-05",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Sinh viên"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Trên một Project đã sinh giải pháp (GENERATED), sinh viên bấm 'Chỉnh sửa phương án' để đổi linh kiện sẵn có hoặc thêm/bớt chức năng",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Hệ thống kiểm tra số lần đã sinh giải pháp của Project (chưa vượt trần tối đa 5 lần/Project) và chuyển trạng thái Project sang EDITING nhưng vẫn giữ nguyên các Snapshot phiên bản cũ",
+        "lane": "be"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Sinh viên cập nhật lại danh sách linh kiện sẵn có hoặc chat/chỉnh trên Spec Card để thêm/đổi chức năng rồi bấm 'Xác nhận tái sinh'",
+        "lane": "actor"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Hệ thống chạy lại Rule Engine phân bổ chân (ưu tiên giữ ổn định chân các linh kiện không đổi), tính lại BOM và sinh Snapshot phiên bản mới (v2, v3...) kèm bảng tóm tắt thay đổi so với bản liền trước (linh kiện cần mua thêm/bớt, dây nào cần cắm lại)",
+        "lane": "be"
+      },
+      {
+        "id": "d1",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a1a",
+        "kind": "action",
+        "step": "1a",
+        "name": "Hệ thống từ chối tái sinh (HTTP 429) và vẫn cho phép xem/tải lại toàn bộ các phiên bản đã sinh trước đó",
+        "lane": "be"
+      },
+      {
+        "id": "ff1a",
+        "kind": "flowFinal",
+        "name": "Project đã dùng hết 5/5 lượ…",
+        "lane": "be"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Phiên bản giải pháp mới được lưu thành …",
+        "lane": "be"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "d1"
+      },
+      {
+        "from": "d1",
+        "to": "s2",
+        "guard": "else"
+      },
+      {
+        "from": "d1",
+        "to": "a1a",
+        "guard": "Project đã dùng hết 5/5 lượt sinh giải pháp"
+      },
+      {
+        "from": "a1a",
+        "to": "ff1a"
+      },
+      {
+        "from": "s2",
+        "to": "s3"
+      },
+      {
+        "from": "s3",
+        "to": "end"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-06",
+    "name": "F-06 Quản lý Kho linh kiện chuẩ",
+    "title": "Activity — F-06: Quản lý Kho linh kiện chuẩn IOT102 & Thông số chân/nguồn",
+    "source": "F-06",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Quản trị viên"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      },
+      {
+        "id": "db",
+        "name": "Database (SQLite)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Quản trị viên mở trang Quản trị Kho linh kiện để nạp mới, cập nhật hoặc ngừng kích hoạt Vi điều khiển / Module linh kiện",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Quản trị viên nhập hoặc cập nhật hồ sơ linh kiện chuẩn gồm: mã duy nhất (component_code), nhóm (MCU/Sensor/Actuator/Display/Power), danh sách chân pin & giao thức (GPIO, Analog, PWM, I2C, SPI, chân cấm), điện áp logic (3.3V/5V), dòng tiêu thụ mA, cờ yêu cầu nguồn phụ ngoài, giá tham khảo VND, link mua hàng và ảnh/sơ đồ chân 2D",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống kiểm tra tính hợp lệ của cấu trúc chân pin, đơn giá số nguyên VND >= 0 và tính duy nhất của mã linh kiện",
+        "lane": "be"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Hệ thống lưu thông tin vào Kho linh kiện và ghi nhật ký thao tác quản trị (audit_logs); khi xóa linh kiện đã từng dùng trong Project thì chỉ chuyển sang trạng thái ARCHIVED (xóa mềm)",
+        "lane": "db"
+      },
+      {
+        "id": "d2",
+        "kind": "decision",
+        "name": "",
+        "lane": "be"
+      },
+      {
+        "id": "a2a",
+        "kind": "action",
+        "step": "2a",
+        "name": "Hệ thống từ chối lưu (HTTP 409 / HTTP 400) và chỉ rõ trường bị lỗi",
+        "lane": "db"
+      },
+      {
+        "id": "ff2a",
+        "kind": "flowFinal",
+        "name": "Trùng mã component_code hoặ…",
+        "lane": "db"
+      },
+      {
+        "id": "a2b",
+        "kind": "action",
+        "step": "2b",
+        "name": "Hệ thống từ chối truy cập (HTTP 403)",
+        "lane": "be"
+      },
+      {
+        "id": "ff2b",
+        "kind": "flowFinal",
+        "name": "Người dùng không có quyền A…",
+        "lane": "be"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Kho linh kiện chuẩn được cập nhật tức t…",
+        "lane": "db"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "d2"
+      },
+      {
+        "from": "d2",
+        "to": "s3",
+        "guard": "else"
+      },
+      {
+        "from": "d2",
+        "to": "a2a",
+        "guard": "Trùng mã component_code hoặc cấu trúc chân pin thiếu chân nguồn VCC/GND"
+      },
+      {
+        "from": "a2a",
+        "to": "ff2a"
+      },
+      {
+        "from": "d2",
+        "to": "a2b",
+        "guard": "Người dùng không có quyền Admin gọi API quản trị kho"
+      },
+      {
+        "from": "a2b",
+        "to": "ff2b"
+      },
+      {
+        "from": "s3",
+        "to": "end"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-07",
+    "name": "F-07 Quản lý Chủ đề mẫu IOT102 ",
+    "title": "Activity — F-07: Quản lý Chủ đề mẫu IOT102 & Cấu hình hạn mức Quota hệ thống",
+    "source": "F-07",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Quản trị viên"
+      },
+      {
+        "id": "db",
+        "name": "Database (SQLite)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Quản trị viên truy cập mục Chủ đề mẫu IOT102 hoặc Cấu hình hệ thống",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Quản trị viên tạo/cập nhật Chủ đề mẫu (Nhà thông minh, Sào phơi đồ thông minh, Bãi đỗ xe thông minh...), gắn danh sách linh kiện trường thường phát mặc định và các mẫu chức năng gợi ý (Function Templates) chỉ tham chiếu tới các linh kiện đang ACTIVE trong Kho",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Quản trị viên điều chỉnh các tham số hạn mức miễn phí toàn hệ thống (số Project tối đa/tài khoản, số lần Regenerate tối đa/Project, số tin nhắn chat AI/ngày)",
+        "lane": "actor"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Hệ thống kiểm tra giới hạn số dương hợp lệ, lưu cấu hình mới và ghi nhận vào nhật ký audit_logs",
+        "lane": "db"
+      },
+      {
+        "id": "d3",
+        "kind": "decision",
+        "name": "",
+        "lane": "db"
+      },
+      {
+        "id": "a3a",
+        "kind": "action",
+        "step": "3a",
+        "name": "Hệ thống từ chối lưu (HTTP 409 / HTTP 400) và yêu cầu chọn linh kiện ACTIVE",
+        "lane": "db"
+      },
+      {
+        "id": "ff3a",
+        "kind": "flowFinal",
+        "name": "Chủ đề mẫu tham chiếu tới l…",
+        "lane": "db"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Danh mục chủ đề mẫu, gợi ý linh kiện tr…",
+        "lane": "db"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "s3"
+      },
+      {
+        "from": "s3",
+        "to": "d3"
+      },
+      {
+        "from": "d3",
+        "to": "end",
+        "guard": "Hợp lệ"
+      },
+      {
+        "from": "d3",
+        "to": "a3a",
+        "guard": "Chủ đề mẫu tham chiếu tới linh kiện đang ở trạng thái ARCHIVED hoặc trùng mã topic_slug"
+      },
+      {
+        "from": "a3a",
+        "to": "ff3a"
+      }
+    ]
+  },
+  {
+    "type": "activity",
+    "id": "act_F-08",
+    "name": "F-08 Xem Thống kê vận hành & Ph",
+    "title": "Activity — F-08: Xem Thống kê vận hành & Phân tích nhu cầu linh kiện phục vụ thương mại hóa",
+    "source": "F-08",
+    "lanes": [
+      {
+        "id": "actor",
+        "name": "Quản trị viên"
+      },
+      {
+        "id": "fe",
+        "name": "Frontend (React)"
+      },
+      {
+        "id": "be",
+        "name": "Backend (Express)"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "name": "Quản trị viên mở trang Dashboard Thống kê và mục Nhu cầu ngoài kho",
+        "lane": "actor"
+      },
+      {
+        "id": "s1",
+        "kind": "action",
+        "step": "1",
+        "name": "Quản trị viên chọn khoảng thời gian lọc thống kê (7 ngày, 30 ngày, học kỳ hiện tại)",
+        "lane": "actor"
+      },
+      {
+        "id": "s2",
+        "kind": "action",
+        "step": "2",
+        "name": "Hệ thống tổng hợp và hiển thị 4 nhóm chỉ số: (1) Tổng số Project tạo mới & tỷ lệ chuyển đổi tới bước Sinh giải pháp thành công, (2) Top Chủ đề IOT102 được chọn nhiều nhất, (3) Top Linh kiện sinh viên thiếu phải 'Mua thêm' nhiều nhất kèm tổng giá trị ước tính, và (4) Bảng xếp hạng các yêu cầu linh kiện/chức năng ngoài kho bị AI từ chối",
+        "lane": "fe"
+      },
+      {
+        "id": "s3",
+        "kind": "action",
+        "step": "3",
+        "name": "Quản trị viên đánh dấu trạng thái xử lý cho các yêu cầu linh kiện ngoài kho (Đã bổ sung vào kho / Không hỗ trợ)",
+        "lane": "actor"
+      },
+      {
+        "id": "d3",
+        "kind": "decision",
+        "name": "",
+        "lane": "actor"
+      },
+      {
+        "id": "a3a",
+        "kind": "action",
+        "step": "3a",
+        "name": "Hệ thống trả lỗi (HTTP 400) và giữ nguyên bộ lọc mặc định 30 ngày gần nhất",
+        "lane": "be"
+      },
+      {
+        "id": "ff3a",
+        "kind": "flowFinal",
+        "name": "Khoảng ngày lọc không hợp l…",
+        "lane": "be"
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "name": "Quản trị viên nắm bắt chính xác nhu cầu…",
+        "lane": "actor"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "s1"
+      },
+      {
+        "from": "s1",
+        "to": "s2"
+      },
+      {
+        "from": "s2",
+        "to": "s3"
+      },
+      {
+        "from": "s3",
+        "to": "d3"
+      },
+      {
+        "from": "d3",
+        "to": "end",
+        "guard": "Hợp lệ"
+      },
+      {
+        "from": "d3",
+        "to": "a3a",
+        "guard": "Khoảng ngày lọc không hợp lệ (ngày bắt đầu lớn hơn ngày kết thúc)"
+      },
+      {
+        "from": "a3a",
+        "to": "ff3a"
+      }
+    ]
+  }
+]

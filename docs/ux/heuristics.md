@@ -1,0 +1,14 @@
+# Đánh giá heuristic trên prototype
+
+| # | Heuristic | Màn hình | Nhận xét / vấn đề | Mức (0–4) | Cách sửa | Trạng thái |
+|---|---|---|---|---|---|---|
+| H1 | Cho biết hệ thống đang làm gì | S-04, S-05 | Khi chờ AI cập nhật Spec Card hoặc Output Gate kiểm định code `.ino`, cần thanh tiến độ/skeleton rõ ràng thay vì chỉ spinner nhỏ | 1 | Hiển thị skeleton tại Spec Card và nhãn từng bước khi sinh giải pháp (Kiểm tra Rule Engine → Sinh code .ino → Output Gate) | Đã sửa |
+| H2 | Nói bằng từ ngữ của người dùng | S-03, S-05 | Thuật ngữ phần cứng như `MCU`, `ADC1`, `Input-Only` dễ gây khó hiểu cho sinh viên SE mới học IOT102 | 2 | Kèm chú thích tiếng Việt dễ hiểu cạnh mã linh kiện và ghi rõ tên chân trên sơ đồ 2D (VD: `GPIO34 - chỉ đọc tín hiệu`) | Đã sửa |
+| H3 | Cho quay lui, hủy, hoàn tác | S-02, S-04, S-05 | Sau khi đã chốt Spec Card, sinh viên cần nút quay lại chỉnh sửa linh kiện mà không mất lịch sử chat hay bản cũ | 0 | Đã có nút Mở khóa chỉnh sửa (Regenerate) giữ nguyên Snapshot cũ v1..v5 và bảng đối chiếu thay đổi | Không cần |
+| H4 | Nhất quán trong toàn ứng dụng | S-02, S-06, S-07 | Trạng thái Project và Kho linh kiện dùng chung mã tiếng Anh (`DRAFT`, `GENERATED`, `ACTIVE`) cần đồng nhất nhãn Chip màu + chữ | 1 | Dùng `Chip` chuẩn theo palette thống nhất ở cả trang Sinh viên và trang Quản trị viên | Mở |
+| H5 | Chặn lỗi trước khi xảy ra | S-03, S-04 | Sinh viên dễ chọn `Arduino Uno R3` rồi bật `BLYNK`, hoặc cắm `RC522` vào nguồn `5V` | 0 | Nút kiểm tra phần cứng tức thì (HTTP 422 kèm nút chuyển đổi 1-click) và cảnh báo đỏ trên dây nguồn 3.3V / nguồn phụ 5V | Không cần |
+| H6 | Nhìn thấy thay vì phải nhớ | S-03, S-05 | Khi khai báo đồ trường phát, sinh viên không nhớ tên mã linh kiện; khi cắm dây, khó dò dây màu trùng nhau | 1 | Tự động gợi ý danh sách đồ trường hay phát theo chủ đề ở S-03 và làm sáng nổi bật dây tương ứng khi rê/tick Checklist ở S-05 | Đã sửa |
+| H7 | Nhanh cho người dùng quen tay | S-04, S-06 | Khi chat AI, sinh viên muốn bấm nhanh các gợi ý chức năng phổ biến của đề tài thay vì gõ lại từ đầu | 1 | Đặt hàng chip gợi ý chức năng nhanh phía trên khung nhập chat AI ở S-04 | Mở |
+| H8 | Gọn — chỉ thông tin cần cho việc đang làm | S-05, S-08 | Dữ liệu kết quả gồm BOM + Sơ đồ + Code `.ino` + Hướng dẫn nếu đổ chung 1 trang sẽ quá dài trên màn hình 375 px | 2 | Chia đúng 4 Tab tách biệt ở S-05; trên mobile bảng BOM tự chuyển thành thẻ dọc không tràn ngang | Đã sửa |
+| H9 | Thông báo lỗi giúp người dùng tự sửa | S-01, S-04 | Lỗi vượt Quota hoặc xung đột chân GPIO nếu chỉ báo chung chung sẽ khiến sinh viên không biết sửa sao | 0 | Hiển thị rõ loại chân bị thiếu, gợi ý đổi lên ESP32 hoặc chuyển sang Offline ngay trong thông báo lỗi | Không cần |
+| H10 | Trợ giúp đúng chỗ, đúng lúc | S-05 | Sinh viên mới lắp mạch hay quên rút cáp USB trước khi cắm dây và quên nối chung `GND` nguồn phụ | 0 | Ghim nhắc an toàn ngay đầu Tab Sơ đồ nối dây & Checklist bước 1 trước khi cấp nguồn | Không cần |

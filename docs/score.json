@@ -1,0 +1,247 @@
+{
+  "at": "2026-12-15T15:22:55.602Z",
+  "kind": "system",
+  "skill": "1.17.0",
+  "total": 98,
+  "groups": [
+    {
+      "name": "Phân tích nghiệp vụ",
+      "got": 15,
+      "max": 15,
+      "items": [
+        {
+          "name": "Luồng đủ bước",
+          "max": 4,
+          "got": 4,
+          "ratio": 1,
+          "fact": "8 luồng, trung bình 3.4 bước"
+        },
+        {
+          "name": "Luồng có nhánh ngoại lệ",
+          "max": 4,
+          "got": 4,
+          "ratio": 1,
+          "fact": "8/8 luồng"
+        },
+        {
+          "name": "Nhóm quy tắc được chốt",
+          "max": 5,
+          "got": 5,
+          "ratio": 1,
+          "fact": "10/10 nhóm (16 quy tắc)"
+        },
+        {
+          "name": "SRS và user story",
+          "max": 2,
+          "got": 2,
+          "ratio": 1,
+          "fact": "docs/SRS.md, docs/user-stories.md"
+        }
+      ]
+    },
+    {
+      "name": "Dữ liệu",
+      "got": 15,
+      "max": 15,
+      "items": [
+        {
+          "name": "Số bảng so với hệ thống thật",
+          "max": 4,
+          "got": 4,
+          "ratio": 1,
+          "fact": "12 bảng (mốc 10)"
+        },
+        {
+          "name": "Bản ghi đầy đủ",
+          "max": 2,
+          "got": 2,
+          "ratio": 1,
+          "fact": "124 cột, 10.3 cột/bảng"
+        },
+        {
+          "name": "Database thật",
+          "max": 3,
+          "got": 3,
+          "ratio": 1,
+          "fact": "dùng node:sqlite"
+        },
+        {
+          "name": "Dữ liệu mẫu giống thật",
+          "max": 3,
+          "got": 3,
+          "ratio": 1,
+          "fact": "0 bảng chính còn dùng dòng tự sinh"
+        },
+        {
+          "name": "Ràng buộc nằm trong database",
+          "max": 3,
+          "got": 3,
+          "ratio": 1,
+          "fact": "14 khóa ngoại, 30 CHECK, 4 UNIQUE"
+        }
+      ]
+    },
+    {
+      "name": "Đúng nghiệp vụ và bảo mật",
+      "got": 25,
+      "max": 25,
+      "items": [
+        {
+          "name": "Chịu được thử phá API",
+          "max": 17,
+          "got": 17,
+          "ratio": 1,
+          "fact": "22/22 lần thử bị chặn đúng"
+        },
+        {
+          "name": "Quy tắc nằm trong code server",
+          "max": 4,
+          "got": 4,
+          "ratio": 1,
+          "fact": "16/16 BR-xx được nhắc trong code"
+        },
+        {
+          "name": "Checklist nghiệp vụ có bằng chứng",
+          "max": 4,
+          "got": 4,
+          "ratio": 1,
+          "fact": "35 có bằng chứng, 3 không áp dụng / 38"
+        }
+      ]
+    },
+    {
+      "name": "Đủ chức năng",
+      "got": 15,
+      "max": 15,
+      "items": [
+        {
+          "name": "Màn hình làm xong",
+          "max": 8,
+          "got": 8,
+          "ratio": 1,
+          "fact": "12/12 màn không còn việc mở"
+        },
+        {
+          "name": "Lời hứa trong đề có thật",
+          "max": 7,
+          "got": 7,
+          "ratio": 1,
+          "fact": "1/1"
+        }
+      ]
+    },
+    {
+      "name": "Giao diện",
+      "got": 14.3,
+      "max": 15,
+      "items": [
+        {
+          "name": "Đúng bản thiết kế đã duyệt",
+          "max": 3.8,
+          "got": 3.8,
+          "ratio": 1,
+          "fact": "khớp blueprint"
+        },
+        {
+          "name": "Ảnh chụp kiểm tra từng màn",
+          "max": 2.7,
+          "got": 2.1,
+          "ratio": 0.765625,
+          "fact": "13 màn × vai trò, 15 điểm lỗi",
+          "fix": "chạy bước UI review"
+        },
+        {
+          "name": "Màn hình có đủ nội dung",
+          "max": 2.1,
+          "got": 2.1,
+          "ratio": 1,
+          "fact": "trung bình 1027 ký tự mỗi màn"
+        },
+        {
+          "name": "Token màu riêng + đủ trạng thái",
+          "max": 2.1,
+          "got": 2.1,
+          "ratio": 1,
+          "fact": "có design-tokens.json, 3/3 trạng thái"
+        },
+        {
+          "name": "Khung trang hợp công việc",
+          "max": 1.1,
+          "got": 1.1,
+          "ratio": 1,
+          "fact": "2/2 vai trò có khung riêng (topnav, sidebar)"
+        },
+        {
+          "name": "Biểu đồ đúng kiểu dữ liệu",
+          "max": 1.6,
+          "got": 1.6,
+          "ratio": 1,
+          "fact": "8/8 số liệu đọc được từ dữ liệu"
+        },
+        {
+          "name": "Phản hồi hành động",
+          "max": 1.6,
+          "got": 1.5,
+          "ratio": 0.9466666666666668,
+          "fact": "14/15 hành động có chuyển động, 9/9 màn ổn khi tắt chuyển động",
+          "fix": "dùng component của kit (RecordForm, StatusActions, Inbox, DataTable removable) rồi walk.mjs screens"
+        }
+      ]
+    },
+    {
+      "name": "Điểm nhấn",
+      "got": 5,
+      "max": 5,
+      "items": [
+        {
+          "name": "Điểm nhấn riêng của đề",
+          "max": 5,
+          "got": 5,
+          "ratio": 1,
+          "fact": "Sợi dây màu chuẩn trên Sơ đồ nối dây 2D sáng nổi bật theo từ"
+        }
+      ]
+    },
+    {
+      "name": "Test và chất lượng code",
+      "got": 8.5,
+      "max": 10,
+      "items": [
+        {
+          "name": "Yêu cầu có test chứng minh",
+          "max": 5,
+          "got": 5,
+          "ratio": 1,
+          "fact": "20/20 REQ"
+        },
+        {
+          "name": "Test chạy qua",
+          "max": 3,
+          "got": 3,
+          "ratio": 1,
+          "fact": "npm test pass"
+        },
+        {
+          "name": "File code không quá dài",
+          "max": 2,
+          "got": 0.5,
+          "ratio": 0.25,
+          "fact": "3 file > 600 dòng (backend/src/seed-data.js: 859)",
+          "fix": "tách mỗi màn một file"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-15T15:22:24.896Z",
+      "total": 98,
+      "skill": "1.17.0"
+    },
+    {
+      "at": "2026-12-15T15:22:55.602Z",
+      "total": 98,
+      "skill": "1.17.0"
+    }
+  ]
+}

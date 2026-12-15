@@ -1,0 +1,46 @@
+{
+  "name": "IOT_project",
+  "mode": "light",
+  "metaphor": "IoT hardware lab workbench & PCB schematic sheet",
+  "signature": "Sợi dây màu chuẩn trên Sơ đồ nối dây 2D sáng nổi bật theo từng bước Checklist cắm dây kèm nhãn điện áp 3.3V/5V.",
+  "references": ["cal", "mercury", "ramp"],
+  "colors": {
+    "primary": "#0d6e6e",
+    "on-primary": "#ffffff",
+    "canvas": "#f4f6f4",
+    "surface": "#ffffff",
+    "ink": "#141b1a",
+    "ink-muted": "#4b5956",
+    "border": "#d5ddd9",
+    "accent": "#c2590a",
+    "success": "#1b7a46",
+    "warning": "#9a5400",
+    "danger": "#b42318"
+  },
+  "contrast-pairs": [
+    ["ink", "canvas", 4.5],
+    ["ink", "surface", 4.5],
+    ["ink-muted", "surface", 4.5],
+    ["on-primary", "primary", 4.5],
+    ["danger", "surface", 4.5],
+    ["warning", "surface", 4.5],
+    ["success", "surface", 4.5]
+  ],
+  "typography": {
+    "display": { "family": "\"Space Grotesk\", system-ui, sans-serif", "weight": 600 },
+    "body": { "family": "\"Be Vietnam Pro\", system-ui, sans-serif" },
+    "mono": { "family": "\"JetBrains Mono\", ui-monospace, monospace" },
+    "scale": [12, 14, 16, 18, 22, 28, 36]
+  },
+  "radius": { "sm": "4px", "md": "8px", "lg": "12px", "pill": "999px" },
+  "spacing": { "unit": 4, "scale": [4, 8, 12, 16, 24, 32, 48] },
+  "shadow": { "card": "0 1px 2px rgba(20,27,26,.05), 0 6px 16px -8px rgba(20,27,26,.12)" },
+  "motion": {
+    "duration-fast": "140ms",
+    "duration-base": "200ms",
+    "duration-slow": "300ms",
+    "ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+    "ease-exit": "cubic-bezier(0.4, 0, 1, 1)",
+    "personality": "calm"
+  }
+}
