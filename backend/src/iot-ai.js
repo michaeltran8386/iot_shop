@@ -324,7 +324,7 @@ export async function runGuidedChatTurn({ user, project, message, activeComponen
     out = deterministicChat({ project, message, activeComponents, ownedCodes, currentSpec });
   }
 
-  audit(user, "LLM_CHAT_CALL", "chat_messages", project.id, null, {
+  await audit(user, "LLM_CHAT_CALL", "chat_messages", project.id, null, {
     run_id: runId,
     model: modelUsed,
     tokens: tokensUsed,
@@ -502,7 +502,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
           tokensUsed += (res.prompt_tokens ?? 0) + (res.completion_tokens ?? 0);
           const gate = validateFirmwareOutputGate(parsed.firmware_ino_code, pinConstants);
           if (gate.ok && typeof parsed.remote_setup_guide_md === "string") {
-            audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
+            await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
               run_id: runId,
               model: modelUsed,
               tokens: tokensUsed,
@@ -518,7 +518,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
         lastErrors = [e.message];
       }
     }
-    audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
+    await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
       run_id: runId,
       model: modelUsed,
       tokens: tokensUsed,
@@ -533,7 +533,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
   // Deterministic mode (offline / mock)
   const fallback = deterministicCodeAndGuide({ mcu, spec, pinConstants });
   const gate = validateFirmwareOutputGate(fallback.firmware_ino_code, pinConstants);
-  audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
+  await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
     run_id: runId,
     model: modelUsed,
     tokens: 0,

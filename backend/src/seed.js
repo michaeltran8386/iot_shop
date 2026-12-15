@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { hashPassword } from "./auth.js";
 import { ROLES } from "./config.js";
-import { DATA_DIR, close, get, insert, tx } from "./db.js";
+import { DATA_DIR, close, get, initDb, insert, isPostgres, run, tx } from "./db.js";
 import { MODEL } from "./model.gen.js";
 import { ROWS } from "./seed-data.js";
 import { UPLOAD_DIR } from "./uploads.js";
@@ -44,13 +44,14 @@ function demoPicture(i) {
 }
 
 /** rows for a table you did not write in seed-data.js: correct types, limits and parents — plain, so write the visible tables yourself */
-function auto(table, n) {
-  return Array.from({ length: n }, (_, i) => {
+async function auto(table, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
     const row = {};
     for (const f of MODEL[table].fields) {
       if (f.server || (!f.required && i % 3 === 2)) continue;
       if (f.ref) {
-        const c = get(`SELECT count(*) AS n FROM ${f.ref}`).n;
+        const c = (await get(`SELECT count(*) AS n FROM ${f.ref}`)).n;
         if (c) row[f.name] = f.unique ? i + 1 : (i % c) + 1;
       } else if (f.enum) row[f.name] = f.enum[i % f.enum.length];
       else if (["int", "real", "money"].includes(f.type)) {
@@ -74,18 +75,26 @@ function auto(table, n) {
       else if (/^(name|title|full_name)$/.test(f.name)) row[f.name] = `${MODEL[table].label ?? f.label} ${i + 1}`; // "Sân 1", not "NAM-001"
       else row[f.name] = f.unique ? `${f.name.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(3, "0")}` : `${f.label} ${["buổi sáng", "đợt một", "bổ sung", "định kỳ", "theo yêu cầu"][i % 5]}`;
     }
-    return row;
-  });
+    out.push(row);
+  }
+  return out;
 }
-const isEmpty = () => Object.keys(MODEL).every((t) => !get(`SELECT count(*) AS n FROM ${t}`).n);
-export function seedIfEmpty() {
-  if (!isEmpty()) return false;
-  tx(() => {
+async function isEmpty() {
+  for (const t of Object.keys(MODEL)) {
+    const r = await get(`SELECT count(*) AS n FROM ${t}`);
+    if (Number(r?.n ?? 0) > 0) return false;
+  }
+  return true;
+}
+export async function seedIfEmpty() {
+  await initDb();
+  if (!(await isEmpty())) return false;
+  await tx(async () => {
     const password_hash = hashPassword(DEMO_PASSWORD);
     const own = ROWS.users ?? [];
     const users = !MODEL.users ? [] : [...ROLES.filter((r) => !own.some((u) => u.role === r)).map((role) => ({ full_name: `Tài khoản ${role}`, email: demoEmail(role), role })), ...own];
     const active = MODEL.users?.fields.find((f) => f.name === "status")?.enum?.[0]; // only when the model has a status
-    for (const u of users) insert("users", { ...(active ? { status: active } : {}), password_hash, ...u });
+    for (const u of users) await insert("users", { ...(active ? { status: active } : {}), password_hash, ...u });
     const skip = new Set(["users", "sessions", "audit_logs", "ai_traces"]);
     const left = Object.keys(MODEL).filter((t) => !skip.has(t));
     const done = new Set(["users"]);
@@ -93,19 +102,27 @@ export function seedIfEmpty() {
     while (left.length) {
       const i = Math.max(0, left.findIndex((t) => MODEL[t].fields.every((f) => !f.ref || f.ref === t || done.has(f.ref) || skip.has(f.ref))));
       const [t] = left.splice(i, 1);
-      for (const row of ROWS[t] ?? auto(t, 5)) insert(t, row);
+      for (const row of ROWS[t] ?? (await auto(t, 5))) await insert(t, row);
       done.add(t);
     }
   });
   return true;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes("--reset") && !isEmpty()) {
-    close();
-    for (const f of ["app.db", "app.db-wal", "app.db-shm"]) fs.rmSync(path.join(DATA_DIR, f), { force: true });
-    console.log("Đã xóa dữ liệu cũ. Chạy lại lệnh này để nạp dữ liệu mẫu.");
+  await initDb();
+  if (process.argv.includes("--reset") && !(await isEmpty())) {
+    if (isPostgres) {
+      await run(`TRUNCATE ${Object.keys(MODEL).join(", ")} RESTART IDENTITY CASCADE`);
+      await close();
+      console.log("Đã xóa dữ liệu cũ trên PostgreSQL. Chạy lại lệnh này để nạp dữ liệu mẫu.");
+    } else {
+      await close();
+      for (const f of ["app.db", "app.db-wal", "app.db-shm"]) fs.rmSync(path.join(DATA_DIR, f), { force: true });
+      console.log("Đã xóa dữ liệu cũ. Chạy lại lệnh này để nạp dữ liệu mẫu.");
+    }
   } else {
-    seedIfEmpty();
+    await seedIfEmpty();
+    await close();
     console.log(`Tài khoản thử (mật khẩu ${DEMO_PASSWORD}):\n${ROLES.map((r) => `  ${r}: ${demoEmail(r)}`).join("\n")}`);
   }
 }

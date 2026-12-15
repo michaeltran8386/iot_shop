@@ -39,4 +39,3 @@ Cho sinh viên học IOT102, IOT102 Studio giúp tạo BOM, sơ đồ nối dây
 
 - **Giữ (demo được):** đăng nhập, khai báo linh kiện trường phát, chat AI chốt Spec Card, Rule Engine kiểm WiFi/GPIO/nguồn 5V, sinh BOM 2 nhóm + sơ đồ nối dây 2D có checklist + code `.ino` + hướng dẫn Blynk/Supabase Mức 1, tái sinh phiên bản (Regenerate), và Admin quản lý kho + thống kê 4 chỉ số.
 - **Cắt (để sau):** trình mô phỏng mạch chạy tương tác kiểu Tinkercad/Wokwi, tự sinh toàn bộ source code Web Dashboard Supabase (Mức 2), cổng thanh toán Paywall thu phí giải pháp, và vai trò Giảng viên chấm bài.
-

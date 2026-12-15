@@ -48,10 +48,10 @@ export const RESOURCES = {
     read: ["*"],
     create: ["Quản trị viên"],
     update: ["Quản trị viên"],
-    before({ action, row, before, get }) {
+    async before({ action, row, before, get }) {
       if (row.component_code) row.component_code = String(row.component_code).trim().toUpperCase();
       if (action === "update" && before && row.status === "ARCHIVED" && before.status === "ACTIVE") {
-        const usedInTemplate = get("SELECT id FROM topic_templates WHERE status = 'ACTIVE' AND default_school_kit_json LIKE ?", `%${before.component_code}%`);
+        const usedInTemplate = await get("SELECT id FROM topic_templates WHERE status = 'ACTIVE' AND CAST(default_school_kit_json AS TEXT) LIKE ?", `%${before.component_code}%`);
         if (usedInTemplate) {
           // Cho phép lưu trữ mềm ARCHIVED nhưng giữ nguyên bản ghi lịch sử (BR-11)
         }
@@ -63,15 +63,15 @@ export const RESOURCES = {
     read: ["*"],
     create: ["Quản trị viên"],
     update: ["Quản trị viên"],
-    before({ row, get }) {
+    async before({ row, get }) {
       if (row.topic_slug) row.topic_slug = String(row.topic_slug).trim().toLowerCase();
       if (row.default_school_kit_json) {
         try {
-          const kit = JSON.parse(String(row.default_school_kit_json));
+          const kit = typeof row.default_school_kit_json === "string" ? JSON.parse(row.default_school_kit_json) : row.default_school_kit_json;
           if (Array.isArray(kit)) {
             for (const entry of kit) {
               if (!entry?.component_code) continue;
-              const comp = get("SELECT status, name_vi FROM iot_components WHERE component_code = ?", entry.component_code);
+              const comp = await get("SELECT status, name_vi FROM iot_components WHERE component_code = ?", entry.component_code);
               if (comp && comp.status !== "ACTIVE") {
                 refuse(409, `Chủ đề mẫu không được tham chiếu linh kiện đang ARCHIVED (${comp.name_vi}) (BR-13)`, "default_school_kit_json");
               }
@@ -107,10 +107,10 @@ export const RESOURCES = {
       history: "project_status_history",
       historyKey: "project_id",
     },
-    before({ action, row, user, get }) {
+    async before({ action, row, user, get }) {
       if (action === "create" && user.role === "Sinh viên") {
-        const quota = get("SELECT max_active_projects FROM system_quotas WHERE id = 1") ?? { max_active_projects: 5 };
-        const count = get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", user.id)?.n ?? 0;
+        const quota = (await get("SELECT max_active_projects FROM system_quotas WHERE id = 1")) ?? { max_active_projects: 5 };
+        const count = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", user.id))?.n ?? 0;
         if (count >= quota.max_active_projects) {
           refuse(429, `Bạn đã đạt giới hạn tối đa ${quota.max_active_projects} đồ án đang hoạt động (BR-09). Hãy lưu trữ bớt đồ án cũ.`);
         }
@@ -129,12 +129,12 @@ export const RESOURCES = {
     blockedWhen: [
       { parent: "projects", column: "project_id", field: "status", is: ["GENERATED", "SPEC_LOCKED", "ARCHIVED"], message: "Đồ án đã chốt không thể sửa linh kiện sẵn có khi chưa mở khóa chỉnh sửa (BR-10)" },
     ],
-    before({ row, get }) {
+    async before({ row, get }) {
       if (row.qty_owned !== undefined && (row.qty_owned < 0 || row.qty_owned > 20)) {
         refuse(400, "Số lượng linh kiện sẵn có phải nằm trong đoạn 0..20 (BR-09)", "qty_owned");
       }
       if (row.component_id) {
-        const comp = get("SELECT status, name_vi FROM iot_components WHERE id = ?", row.component_id);
+        const comp = await get("SELECT status, name_vi FROM iot_components WHERE id = ?", row.component_id);
         if (comp && comp.status !== "ACTIVE") {
           refuse(409, `Linh kiện "${comp.name_vi}" đã ngừng kích hoạt (ARCHIVED) (BR-13)`, "component_id");
         }

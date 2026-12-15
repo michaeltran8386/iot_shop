@@ -8,9 +8,10 @@ import { after } from "node:test";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test-"));
 process.env.DATA_DIR = dir;
 delete process.env.SQLITE_PATH;
+delete process.env.DATABASE_URL; // isolated automated tests run against temp SQLite unless explicitly testing Neon
 delete process.env.AI_API_KEY; // tests never call a real model
 const { app } = await import("../src/app.js");
-const { close } = await import("../src/db.js");
+const { close, initDb } = await import("../src/db.js");
 const { ACCOUNTS_MODE } = await import("../src/config.js");
 const { DEMO_PASSWORD, demoEmail, seedIfEmpty } = await import("../src/seed.js");
 const { MODEL } = await import("../src/model.gen.js");
@@ -18,14 +19,15 @@ const { RESOURCES } = await import("../src/rules.js");
 let base = "";
 export async function server() {
   if (base) return base;
-  seedIfEmpty();
+  await initDb();
+  await seedIfEmpty();
   const s = app.listen(0);
   await new Promise((r) => s.once("listening", r));
   base = `http://127.0.0.1:${s.address().port}/api`;
-  after(() => {
+  after(async () => {
     s.closeAllConnections();
     s.close();
-    close();
+    await close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
   return base;

@@ -14,13 +14,13 @@ const STOP = new Set("la va cua cho cac nhung mot toi ban minh hom nay the nao b
 const words = (s) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w));
 
 /** facts this user is allowed to see, found with the words of the question */
-export function facts(question, user) {
+export async function facts(question, user) {
   const w = new Set(words(question));
   const out = [];
   for (const [table, cfg] of Object.entries(RESOURCES)) {
     if (!cfg.read?.some((r) => r === "*" || r === user.role) || ["users", "audit_logs"].includes(table)) continue;
     const named = words(MODEL[table].label).some((x) => w.has(x));
-    const rows = list(table, { size: 60 }, user).items;
+    const rows = (await list(table, { size: 60 }, user)).items;
     for (const r of rows) {
       const text = fold(Object.entries(r).filter(([k]) => /name|title|code|_label$/.test(k)).map(([, v]) => v).join(" "));
       const textWords = new Set(text.split(/[^a-z0-9]+/).filter(Boolean));
@@ -59,7 +59,7 @@ const valid = (a, n) => a && typeof a.in_scope === "boolean" && typeof a.answer 
 export async function answer(question, user) {
   const run_id = randomUUID().slice(0, 8);
   const t0 = Date.now();
-  const found = facts(question, user);
+  const found = await facts(question, user);
   let result = null;
   let provider = "mock";
   let attempts = 0;
@@ -84,7 +84,7 @@ export async function answer(question, user) {
     result ??= found.length ? { in_scope: true, answer: `Theo dữ liệu hiện có:\n${found.slice(0, 4).map((f) => `• ${line(f)}`).join("\n")}`, sources: found.slice(0, 4).map((_, i) => i + 1) } : { in_scope: true, answer: "Mình chưa thấy dữ liệu nào về việc này. Bạn thử ghi rõ tên hoặc mã nhé.", sources: [] };
   }
   const out = { ...result, sources: result.sources.map((i) => ({ table: found[i - 1].table, id: found[i - 1].row.id, label: MODEL[found[i - 1].table].label })), provider, run_id };
-  if (MODEL.ai_traces) insert("ai_traces", { run_id, user_id: user.id, question: question.slice(0, 500), provider, attempts, latency_ms: Date.now() - t0, decision: result.in_scope ? "Trả lời" : "Từ chối" });
+  if (MODEL.ai_traces) await insert("ai_traces", { run_id, user_id: user.id, question: question.slice(0, 500), provider, attempts, latency_ms: Date.now() - t0, decision: result.in_scope ? "Trả lời" : "Từ chối" });
   return out;
 }
 export const ai = Router();

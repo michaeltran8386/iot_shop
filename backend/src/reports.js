@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { Router } from "express";
 import { scope } from "./crud.js";
-import { all, get } from "./db.js";
+import { all, get, isPostgres } from "./db.js";
 import { HttpError, h } from "./errors.js";
 import { MODEL } from "./model.gen.js";
 import { RESOURCES } from "./rules.js";
@@ -18,11 +18,19 @@ const safe = (t, c) => {
   return c;
 };
 const GRAIN = { day: ["%Y-%m-%d", "-30 days"], week: ["%Y-W%W", "-84 days"], month: ["%Y-%m", "-12 months"], quarter: ["%Y-%m", "-24 months"], year: ["%Y", "-5 years"] };
+const PG_GRAIN = { day: ["YYYY-MM-DD", "30 days"], week: ['IYYY-"W"IW', "84 days"], month: ["YYYY-MM", "12 months"], quarter: ["YYYY-MM", "24 months"], year: ["YYYY", "5 years"] };
 const SINCE = { today: ["start of day"], week: ["start of day", "-6 days"], month: ["start of month"], year: ["start of year"] };
 const typeOf = (t, c) => MODEL[t].fields.find((f) => f.name === c)?.type;
 /** "now" in the same text format as the column: dates are YYYY-MM-DD, date-times are ISO instants (…Z) */
-const now = (t, c, ...mods) =>
-  typeOf(t, c) === "date" ? `date('now', 'localtime'${mods.map((m) => `, '${m}'`).join("")})` : `strftime('%Y-%m-%dT%H:%M:%fZ', 'now'${mods.length && !/hours|minutes/.test(mods[0]) ? ", 'localtime'" : ""}${mods.map((m) => `, '${m}'`).join("")}${mods.length && !/hours|minutes/.test(mods[0]) ? ", 'utc'" : ""})`;
+const now = (t, c, ...mods) => {
+  if (isPostgres) {
+    const mod = mods.join(" ");
+    const interval = mod.match(/-(\d+\s+(?:hour|day|month|year)s?)/i)?.[1];
+    const baseExpr = interval ? `(NOW() - INTERVAL '${interval}')` : /start of day/i.test(mod) ? "(date_trunc('day', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh')" : /start of month/i.test(mod) ? "(date_trunc('month', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh')" : /start of year/i.test(mod) ? "(date_trunc('year', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh')" : "NOW()";
+    return typeOf(t, c) === "date" ? `to_char((${baseExpr} AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD')` : baseExpr;
+  }
+  return typeOf(t, c) === "date" ? `date('now', 'localtime'${mods.map((m) => `, '${m}'`).join("")})` : `strftime('%Y-%m-%dT%H:%M:%fZ', 'now'${mods.length && !/hours|minutes/.test(mods[0]) ? ", 'localtime'" : ""}${mods.map((m) => `, '${m}'`).join("")}${mods.length && !/hours|minutes/.test(mods[0]) ? ", 'utc'" : ""})`;
+};
 const late = (t, f) => `t.${safe(t, f.column)} < ${now(t, f.column)}${f.unless ? ` AND t.${safe(t, f.unless)} IS NULL` : ""}`;
 
 /** FROM + WHERE for one spec: owner scope, archived rows hidden, filters, period */
@@ -62,26 +70,32 @@ function value(spec, measure = spec.measures?.[0]) {
  * @returns {[string, (b: any) => void]}
  */
 function split(spec, d) {
-  if (d.type === "time") return [`strftime('${GRAIN[d.grain][0]}', t.${safe(spec.table, d.column)}${typeOf(spec.table, d.column) === "date" ? "" : ", 'localtime'"})`, (b) => (b.where += ` AND t.${d.column} >= ${now(spec.table, d.column, GRAIN[d.grain][1])}`)];
+  if (d.type === "time") {
+    if (isPostgres) {
+      const colExpr = typeOf(spec.table, d.column) === "date" ? `t.${safe(spec.table, d.column)}::timestamptz` : `t.${safe(spec.table, d.column)}`;
+      return [`to_char((${colExpr} AT TIME ZONE 'Asia/Ho_Chi_Minh'), '${PG_GRAIN[d.grain][0]}')`, (b) => (b.where += ` AND t.${d.column} >= ${now(spec.table, d.column, `-${PG_GRAIN[d.grain][1]}`)}`)];
+    }
+    return [`strftime('${GRAIN[d.grain][0]}', t.${safe(spec.table, d.column)}${typeOf(spec.table, d.column) === "date" ? "" : ", 'localtime'"})`, (b) => (b.where += ` AND t.${d.column} >= ${now(spec.table, d.column, GRAIN[d.grain][1])}`)];
+  }
   if (d.type === "ref") {
     const a = `r_${d.column}`;
-    return [`COALESCE(${a}.${showOf(d.ref)}, '—')`, (b) => (b.from += ` LEFT JOIN ${d.ref} ${a} ON ${a}.id = ${col(spec, d)}`)];
+    return [`COALESCE(CAST(${a}.${showOf(d.ref)} AS TEXT), '—')`, (b) => (b.from += ` LEFT JOIN ${d.ref} ${a} ON ${a}.id = ${col(spec, d)}`)];
   }
-  if (d.type === "bool") return [`CASE WHEN ${col(spec, d)} = 1 THEN 'Có' ELSE 'Không' END`, () => {}];
-  return [`COALESCE(${col(spec, d)}, '—')`, () => {}];
+  if (d.type === "bool") return [`CASE WHEN ${col(spec, d)} = ${isPostgres ? "true" : "1"} THEN 'Có' ELSE 'Không' END`, () => {}];
+  return [`COALESCE(CAST(${col(spec, d)} AS TEXT), '—')`, () => {}];
 }
 const quarter = (k) => `${k.slice(0, 4)}-Q${Math.ceil(Number(k.slice(5, 7)) / 3)}`;
 
-export function kpi(spec, user) {
+export async function kpi(spec, user) {
   if (spec.todo) return { label: spec.label, value: null, todo: spec.todo };
   const b = base(spec, user);
   if (spec.agg === "percent") {
     const hitArgs = spec.hit.flatMap((f) => (f.late ? [] : f.values));
     const hit = spec.hit.map((f) => (f.late ? late(spec.table, f) : `t.${safe(spec.table, f.column)} IN (${f.values.map(() => "?").join(",")})`)).join(" AND ") || "1 = 1";
-    const r = get(`SELECT COUNT(*) AS n, SUM(CASE WHEN ${hit} THEN 1 ELSE 0 END) AS k ${b.from} ${b.where}`, ...hitArgs, ...b.args);
+    const r = await get(`SELECT COUNT(*) AS n, SUM(CASE WHEN ${hit} THEN 1 ELSE 0 END) AS k ${b.from} ${b.where}`, ...hitArgs, ...b.args);
     return { label: spec.label, value: r.n ? Math.round((1000 * r.k) / r.n) / 10 : 0, unit: "%", of: r.n };
   }
-  const r = get(`SELECT ${value(spec)} AS v ${b.from} ${b.where}`, ...b.args);
+  const r = await get(`SELECT ${value(spec)} AS v ${b.from} ${b.where}`, ...b.args);
   return { label: spec.label, value: r.v ?? 0, unit: spec.unit ?? "", ...(spec.target ? { target: spec.target } : {}) };
 }
 
@@ -92,18 +106,18 @@ const when = (k) =>
     .replace(/^(\d{4})-Q(\d)$/, "Q$2/$1")
     .replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2")
     .replace(/^(\d{4})-(\d{2})$/, "$2/$1");
-export function chart(spec, user) {
-  const c = rawChart(spec, user);
+export async function chart(spec, user) {
+  const c = await rawChart(spec, user);
   return spec.by?.type === "time" && "points" in c && Array.isArray(c.points) ? { ...c, points: c.points.map((p) => ({ ...p, label: when(p.label) })) } : c;
 }
-function rawChart(spec, user) {
+async function rawChart(spec, user) {
   const out = { label: spec.label, kind: spec.kind, why: spec.why };
   if (spec.todo) return { ...out, todo: spec.todo, points: [] };
   const b = base(spec, user);
   const measures = spec.measures?.length ? spec.measures : [null];
-  if (spec.kind === "progress") return { ...out, value: get(`SELECT ${value(spec)} AS v ${b.from} ${b.where}`, ...b.args).v ?? 0, target: spec.target };
+  if (spec.kind === "progress") return { ...out, value: (await get(`SELECT ${value(spec)} AS v ${b.from} ${b.where}`, ...b.args)).v ?? 0, target: spec.target };
   if (spec.kind === "histogram") {
-    const xs = all(`SELECT t.${safe(spec.table, spec.measures[0])} AS x ${b.from} ${b.where} AND t.${spec.measures[0]} IS NOT NULL`, ...b.args).map((r) => Number(r.x));
+    const xs = (await all(`SELECT t.${safe(spec.table, spec.measures[0])} AS x ${b.from} ${b.where} AND t.${spec.measures[0]} IS NOT NULL`, ...b.args)).map((r) => Number(r.x));
     if (!xs.length) return { ...out, points: [] };
     const lo = Math.min(...xs);
     const step = (Math.max(...xs) - lo) / 8 || 1;
@@ -113,7 +127,9 @@ function rawChart(spec, user) {
   }
   if (spec.kind === "heatmap") {
     const c = `t.${safe(spec.table, spec.by.column)}`;
-    const rows = all(`SELECT CAST(strftime('%w', ${c}, 'localtime') AS INTEGER) AS d, CAST(strftime('%H', ${c}, 'localtime') AS INTEGER) AS hr, COUNT(*) AS v ${b.from} ${b.where} AND ${c} >= date('now', '-90 days') GROUP BY d, hr`, ...b.args);
+    const rows = isPostgres
+      ? await all(`SELECT EXTRACT(DOW FROM (${c} AT TIME ZONE 'Asia/Ho_Chi_Minh'))::int AS d, EXTRACT(HOUR FROM (${c} AT TIME ZONE 'Asia/Ho_Chi_Minh'))::int AS hr, COUNT(*) AS v ${b.from} ${b.where} AND ${c} >= NOW() - INTERVAL '90 days' GROUP BY d, hr`, ...b.args)
+      : await all(`SELECT CAST(strftime('%w', ${c}, 'localtime') AS INTEGER) AS d, CAST(strftime('%H', ${c}, 'localtime') AS INTEGER) AS hr, COUNT(*) AS v ${b.from} ${b.where} AND ${c} >= date('now', '-90 days') GROUP BY d, hr`, ...b.args);
     const cells = Array.from({ length: 7 }, () => Array(24).fill(0));
     for (const r of rows) cells[(r.d + 6) % 7][r.hr] = r.v;
     return { ...out, cells };
@@ -124,17 +140,17 @@ function rawChart(spec, user) {
   if (spec.by2) {
     const [k2, j2] = split(spec, spec.by2);
     j2(b);
-    const rows = all(`SELECT ${k1} AS a, ${k2} AS s, ${value(spec)} AS v ${b.from} ${b.where} GROUP BY a, s ORDER BY a`, ...b.args);
+    const rows = await all(`SELECT ${k1} AS a, ${k2} AS s, ${value(spec)} AS v ${b.from} ${b.where} GROUP BY a, s ORDER BY a`, ...b.args);
     const series = spec.by2.values ?? [...new Set(rows.map((r) => r.s))].slice(0, 6);
     const keys = [...new Set(rows.map((r) => (spec.by.grain === "quarter" ? quarter(r.a) : r.a)))];
     return { ...out, series, points: keys.map((k) => ({ label: k, values: series.map((s) => rows.filter((r) => (spec.by.grain === "quarter" ? quarter(r.a) : r.a) === k && r.s === s).reduce((a, r) => a + r.v, 0)) })) };
   }
   if (measures.length > 1) {
-    const rows = all(`SELECT ${k1} AS a, ${measures.map((m, i) => `${value(spec, m)} AS v${i}`).join(", ")} ${b.from} ${b.where} GROUP BY a ORDER BY a`, ...b.args);
+    const rows = await all(`SELECT ${k1} AS a, ${measures.map((m, i) => `${value(spec, m)} AS v${i}`).join(", ")} ${b.from} ${b.where} GROUP BY a ORDER BY a`, ...b.args);
     return { ...out, series: measures.map((m) => MODEL[spec.table].fields.find((f) => f.name === m)?.label ?? m), points: rows.map((r) => ({ label: r.a, values: measures.map((_, i) => r[`v${i}`] ?? 0) })) };
   }
   const order = spec.by.type === "time" ? "a" : "v DESC";
-  let rows = all(`SELECT ${k1} AS a, ${value(spec)} AS v ${b.from} ${b.where} GROUP BY a ORDER BY ${order}${spec.top ? ` LIMIT ${Number(spec.top)}` : ""}`, ...b.args);
+  let rows = await all(`SELECT ${k1} AS a, ${value(spec)} AS v ${b.from} ${b.where} GROUP BY a ORDER BY ${order}${spec.top ? ` LIMIT ${Number(spec.top)}` : ""}`, ...b.args);
   if (spec.by.grain === "quarter") rows = Object.entries(rows.reduce((m, r) => ({ ...m, [quarter(r.a)]: (m[quarter(r.a)] ?? 0) + r.v }), {})).map(([a, v]) => ({ a, v }));
   if (spec.by.values) {
     // every allowed value shows, in the order of the model, even when it has no rows yet
@@ -149,9 +165,9 @@ function rawChart(spec, user) {
 }
 
 export const reports = Router();
-reports.get("/reports/:id", h((req, res) => {
+reports.get("/reports/:id", h(async (req, res) => {
   const r = REPORTS[req.params.id.toUpperCase()];
   if (!r) throw new HttpError(404, `Không có báo cáo ${req.params.id} — chạy kit.mjs reports sau khi sửa blueprint`);
   if (!r.roles.includes(req.user.role)) throw new HttpError(403, "Báo cáo này không dành cho vai trò của bạn");
-  res.json({ kpis: r.kpis.map((s) => kpi(s, req.user)), charts: r.charts.map((s) => chart(s, req.user)), at: new Date().toISOString() });
+  res.json({ kpis: await Promise.all(r.kpis.map((s) => kpi(s, req.user))), charts: await Promise.all(r.charts.map((s) => chart(s, req.user))), at: new Date().toISOString() });
 }));

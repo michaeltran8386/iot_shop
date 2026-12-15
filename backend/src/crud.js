@@ -25,30 +25,30 @@ export function scope(table, cfg, user) {
   }
   return [`t.${o.column} = ?`, [user.id]];
 }
-export function readOne(table, id, user) {
+export async function readOne(table, id, user) {
   const cfg = RESOURCES[table];
-  const row = get(`SELECT * FROM ${table} WHERE id = ?`, Number(id));
+  const row = await get(`SELECT * FROM ${table} WHERE id = ?`, Number(id));
   if (!row) throw new HttpError(404, `Không tìm thấy ${MODEL[table].label.toLowerCase()} ${id}`);
   const [w, a] = scope(table, cfg, user);
-  if (!get(`SELECT t.id FROM ${table} t WHERE t.id = ? AND ${w}`, row.id, ...a)) {
-    audit(user, "xem", table, row.id, null, null, "Bị từ chối");
+  if (!(await get(`SELECT t.id FROM ${table} t WHERE t.id = ? AND ${w}`, row.id, ...a))) {
+    await audit(user, "xem", table, row.id, null, null, "Bị từ chối");
     throw new HttpError(403, `Bạn không có quyền xem ${MODEL[table].label.toLowerCase()} này`);
   }
-  return withNames(table, [row])[0];
+  return (await withNames(table, [row]))[0];
 }
 /** adds <column>_label for every foreign key, so screens show names and never bare ids */
-function withNames(table, rows) {
+async function withNames(table, rows) {
   for (const f of MODEL[table].fields.filter((x) => x.ref)) {
     const ids = [...new Set(rows.map((r) => r[f.name]).filter(Boolean))];
     if (!ids.length) continue;
     const show = ["full_name", "name", "title", "code"].find((c) => has(f.ref, c)) ?? "id";
-    const map = new Map(all(`SELECT id, ${show} AS label FROM ${f.ref} WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids).map((x) => [x.id, x.label]));
+    const map = new Map((await all(`SELECT id, ${show} AS label FROM ${f.ref} WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids)).map((x) => [x.id, x.label]));
     for (const r of rows) r[`${f.name}_label`] = map.get(r[f.name]) ?? null;
   }
   if (table === "users") for (const r of rows) delete r.password_hash;
   return rows;
 }
-export function list(table, q, user, { max = 200 } = {}) {
+export async function list(table, q, user, { max = 200 } = {}) {
   const cfg = RESOURCES[table];
   const [w, scopeArgs] = scope(table, cfg, user);
   /** @type {any[]} */
@@ -77,22 +77,22 @@ export function list(table, q, user, { max = 200 } = {}) {
   const order = has(table, by) ? `t.${by} ${dir}, t.id DESC` : "t.id DESC";
   const size = Math.min(Math.max(Number(q.size) || 20, 1), max);
   const page = Math.max(Number(q.page) || 1, 1);
-  const total = get(`SELECT count(*) AS n FROM ${table} t WHERE ${where.join(" AND ")}`, ...args).n;
-  const items = all(`SELECT t.* FROM ${table} t WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?`, ...args, size, (page - 1) * size);
-  return { items: withNames(table, items), total, page, size };
+  const total = (await get(`SELECT count(*) AS n FROM ${table} t WHERE ${where.join(" AND ")}`, ...args)).n;
+  const items = await all(`SELECT t.* FROM ${table} t WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?`, ...args, size, (page - 1) * size);
+  return { items: await withNames(table, items), total, page, size };
 }
 
 // ---------------------------------------------------------------- business rules from rules.js
-function checkRules(table, cfg, row, { before, user, body }) {
+async function checkRules(table, cfg, row, { before, user, body }) {
   const now = { ...before, ...row };
   for (const c of cfg.notPast ?? []) if (row[c] && row[c] !== before?.[c] && day(row[c]) < todayVN()) throw new HttpError(400, `${label(table, c)}: ngày đã qua`, { [c]: "Ngày đã qua" });
   for (const [a, b] of cfg.ordered ?? []) if (now[a] && now[b] && now[a] >= now[b]) throw new HttpError(400, `${label(table, b)} phải sau ${label(table, a).toLowerCase()}`, { [b]: `Phải sau ${label(table, a).toLowerCase()}` });
   for (const d of cfg.deadline ?? []) {
-    const p = get(`SELECT * FROM ${d.parent} WHERE id = ?`, now[d.column]);
+    const p = await get(`SELECT * FROM ${d.parent} WHERE id = ?`, now[d.column]);
     if (p?.[d.field] && day(p[d.field]) < todayVN()) throw new HttpError(409, d.message ?? `Đã quá hạn ${day(p[d.field])}`);
   }
   for (const b of cfg.blockedWhen ?? []) {
-    const p = b.parent ? get(`SELECT * FROM ${b.parent} WHERE id = ?`, now[b.column]) : before;
+    const p = b.parent ? await get(`SELECT * FROM ${b.parent} WHERE id = ?`, now[b.column]) : before;
     if (p && [b.is].flat().includes(p[b.field])) throw new HttpError(409, b.message);
   }
   const o = cfg.noOverlap;
@@ -101,7 +101,7 @@ function checkRules(table, cfg, row, { before, user, body }) {
       if (same.some((c) => now[c] === null || now[c] === undefined)) continue;
       const skip = (o.ignoreStatus ?? []).length ? `AND status NOT IN (${o.ignoreStatus.map(() => "?").join(",")})` : "";
       // touching slots (08:00–09:00 and 09:00–10:00) are not a clash
-      const hit = get(`SELECT * FROM ${table} WHERE ${same.map((c) => `${c} = ?`).join(" AND ")} AND ${o.start} < ? AND ${o.end} > ? AND id <> ? ${skip}`, ...same.map((c) => now[c]), now[o.end], now[o.start], before?.id ?? 0, ...(o.ignoreStatus ?? []));
+      const hit = await get(`SELECT * FROM ${table} WHERE ${same.map((c) => `${c} = ?`).join(" AND ")} AND ${o.start} < ? AND ${o.end} > ? AND id <> ? ${skip}`, ...same.map((c) => now[c]), now[o.end], now[o.start], before?.id ?? 0, ...(o.ignoreStatus ?? []));
       if (hit) throw new HttpError(409, `Trùng lịch: ${same.map((c) => label(table, c).toLowerCase()).join(", ")} đã có lịch từ ${hit[o.start]} đến ${hit[o.end]}`);
     }
   const s = cfg.status;
@@ -118,47 +118,47 @@ function checkRules(table, cfg, row, { before, user, body }) {
 }
 const label = (table, c) => MODEL[table].fields.find((f) => f.name === c)?.label ?? c;
 const fixedFor = (cfg, user) => Object.fromEntries(Object.entries(cfg.set ?? {}).map(([k, v]) => [k, v === "me" ? user.id : v === "now" ? new Date().toISOString() : v]));
-const history = (table, cfg, id, from, to, reason, user) => cfg.status?.history && insert(cfg.status.history, { [cfg.status.historyKey]: id, from_status: from, to_status: to, reason: reason ?? null, changed_by: user.id, changed_at: new Date().toISOString() });
+const history = async (table, cfg, id, from, to, reason, user) => cfg.status?.history && (await insert(cfg.status.history, { [cfg.status.historyKey]: id, from_status: from, to_status: to, reason: reason ?? null, changed_by: user.id, changed_at: new Date().toISOString() }));
 
 /** used by the routes and by your own code (hooks, jobs, AI tools): the same checks every time */
-export function create(table, body, user) {
+export async function create(table, body, user) {
   const cfg = RESOURCES[table];
   if (!can(cfg, "create", user)) throw new HttpError(403, `Vai trò ${user.role} không được thêm ${MODEL[table].label.toLowerCase()}`);
   const first = cfg.status && { [cfg.status.column]: cfg.status.start ?? Object.keys(cfg.status.flow)[0] };
-  const row = clean(table, body, { fixed: { ...fixedFor(cfg, user), ...first } });
+  const row = await clean(table, body, { fixed: { ...fixedFor(cfg, user), ...first } });
   // an owner may only attach records to what is theirs
-  for (const f of MODEL[table].fields) if (f.ref && row[f.name] && RESOURCES[f.ref]?.owner?.roles.includes(user.role)) readOne(f.ref, row[f.name], user);
-  return tx(() => {
-    checkRules(table, cfg, row, { before: null, user, body });
-    cfg.before?.({ action: "create", row, body, user, get, all });
-    const id = insert(table, row);
-    history(table, cfg, id, null, row[cfg.status?.column], "Tạo mới", user);
-    const item = get(`SELECT * FROM ${table} WHERE id = ?`, id);
-    audit(user, "thêm", table, id, null, item);
-    cfg.after?.({ action: "create", item, user, notify, insert, update, get, all });
-    return withNames(table, [get(`SELECT * FROM ${table} WHERE id = ?`, id)])[0];
+  for (const f of MODEL[table].fields) if (f.ref && row[f.name] && RESOURCES[f.ref]?.owner?.roles.includes(user.role)) await readOne(f.ref, row[f.name], user);
+  return tx(async () => {
+    await checkRules(table, cfg, row, { before: null, user, body });
+    await cfg.before?.({ action: "create", row, body, user, get, all });
+    const id = await insert(table, row);
+    await history(table, cfg, id, null, row[cfg.status?.column], "Tạo mới", user);
+    const item = await get(`SELECT * FROM ${table} WHERE id = ?`, id);
+    await audit(user, "thêm", table, id, null, item);
+    await cfg.after?.({ action: "create", item, user, notify, insert, update, get, all });
+    return (await withNames(table, [await get(`SELECT * FROM ${table} WHERE id = ?`, id)]))[0];
   });
 }
-export function change(table, id, body, user) {
+export async function change(table, id, body, user) {
   const cfg = RESOURCES[table];
   if (!can(cfg, "update", user)) throw new HttpError(403, `Vai trò ${user.role} không được sửa ${MODEL[table].label.toLowerCase()}`);
-  readOne(table, id, user);
-  return tx(() => {
-    const before = get(`SELECT * FROM ${table} WHERE id = ?`, Number(id));
-    const row = clean(table, body, { partial: true });
+  await readOne(table, id, user);
+  return tx(async () => {
+    const before = await get(`SELECT * FROM ${table} WHERE id = ?`, Number(id));
+    const row = await clean(table, body, { partial: true });
     for (const k of Object.keys(cfg.set ?? {})) delete row[k]; // "created by" never changes
     const only = cfg.updateOnly?.[user.role];
     if (only) for (const k of Object.keys(row)) if (!only.includes(k)) throw new HttpError(403, `Vai trò ${user.role} không được sửa ${label(table, k).toLowerCase()}`);
-    checkRules(table, cfg, row, { before, user, body });
-    cfg.before?.({ action: "update", row, before, body, user, get, all });
+    await checkRules(table, cfg, row, { before, user, body });
+    await cfg.before?.({ action: "update", row, before, body, user, get, all });
     if (has(table, "updated_at")) row.updated_at = new Date().toISOString();
-    update(table, before.id, row);
+    await update(table, before.id, row);
     const st = cfg.status?.column;
-    if (st && row[st] !== undefined && row[st] !== before[st]) history(table, cfg, before.id, before[st], row[st], body?.reason, user);
-    const item = get(`SELECT * FROM ${table} WHERE id = ?`, before.id);
-    audit(user, "sửa", table, before.id, before, item);
-    cfg.after?.({ action: "update", item, before, user, notify, insert, update, get, all });
-    return withNames(table, [item])[0];
+    if (st && row[st] !== undefined && row[st] !== before[st]) await history(table, cfg, before.id, before[st], row[st], body?.reason, user);
+    const item = await get(`SELECT * FROM ${table} WHERE id = ?`, before.id);
+    await audit(user, "sửa", table, before.id, before, item);
+    await cfg.after?.({ action: "update", item, before, user, notify, insert, update, get, all });
+    return (await withNames(table, [item]))[0];
   });
 }
 
@@ -172,30 +172,30 @@ for (const [table, cfg] of Object.entries(RESOURCES)) {
   if (!MODEL[table]) throw new Error(`rules.js: "${table}" is not a table in docs/data-model.txt`);
   const p = route(table);
   const read = requireRole(...(cfg.read ?? []));
-  crud.get(p, read, h((req, res) => res.json(list(table, req.query, req.user))));
-  crud.get(`${p}/export.csv`, read, h((req, res) => {
+  crud.get(p, read, h(async (req, res) => res.json(await list(table, req.query, req.user))));
+  crud.get(`${p}/export.csv`, read, h(async (req, res) => {
     const cols = MODEL[table].fields.filter((f) => f.name !== "password_hash");
-    const { items } = list(table, { ...req.query, page: 1, size: 5000 }, req.user, { max: 5000 });
-    audit(req.user, "xuất tệp", table);
-    res.type("text/csv").attachment(`${table}.csv`).send(`﻿${[cols.map((f) => csv(f.label)), ...items.map((r) => cols.map((f) => csv(r[`${f.name}_label`] ?? r[f.name])))].map((l) => l.join(",")).join("\r\n")}`);
+    const { items } = await list(table, { ...req.query, page: 1, size: 5000 }, req.user, { max: 5000 });
+    await audit(req.user, "xuất tệp", table);
+    res.type("text/csv").attachment(`${table}.csv`).send(`\uFEFF${[cols.map((f) => csv(f.label)), ...items.map((r) => cols.map((f) => csv(r[`${f.name}_label`] ?? r[f.name])))].map((l) => l.join(",")).join("\r\n")}`);
   }));
-  crud.get(`${p}/:id`, read, h((req, res) => res.json({ item: readOne(table, req.params.id, req.user) })));
-  crud.post(p, h((req, res) => res.status(201).json({ item: create(table, req.body, req.user) })));
-  crud.patch(`${p}/:id`, h((req, res) => res.json({ item: change(table, req.params.id, req.body, req.user) })));
-  crud.delete(`${p}/:id`, requireRole(...(cfg.archive ?? [])), h((req, res) => {
-    const before = readOne(table, req.params.id, req.user);
+  crud.get(`${p}/:id`, read, h(async (req, res) => res.json({ item: await readOne(table, req.params.id, req.user) })));
+  crud.post(p, h(async (req, res) => res.status(201).json({ item: await create(table, req.body, req.user) })));
+  crud.patch(`${p}/:id`, h(async (req, res) => res.json({ item: await change(table, req.params.id, req.body, req.user) })));
+  crud.delete(`${p}/:id`, requireRole(...(cfg.archive ?? [])), h(async (req, res) => {
+    const before = await readOne(table, req.params.id, req.user);
     if (!has(table, "archived_at")) throw new HttpError(409, `${MODEL[table].label} có lịch sử nên không xóa; hãy đổi trạng thái`);
-    update(table, before.id, { archived_at: new Date().toISOString() });
-    audit(req.user, "lưu trữ", table, before.id, before);
+    await update(table, before.id, { archived_at: new Date().toISOString() });
+    await audit(req.user, "lưu trữ", table, before.id, before);
     res.json({ ok: true });
   }));
 }
 /** id + name of every row a form may point to (no other columns leave the server) */
-crud.get("/lookup/:table", h((req, res) => {
+crud.get("/lookup/:table", h(async (req, res) => {
   const t = req.params.table.replace(/-/g, "_");
   if (!Object.hasOwn(MODEL, t) || ["sessions", "audit_logs", "ai_traces"].includes(t)) throw new HttpError(404, "Không có danh mục này");
   const cfg = RESOURCES[t] ?? {};
   const [w, a] = scope(t, cfg, req.user);
   const show = ["full_name", "name", "title", "code"].find((c) => has(t, c)) ?? "id";
-  res.json({ items: all(`SELECT t.id, t.${show} AS label${t === "users" ? ", t.role" : ""} FROM ${t} t WHERE ${w}${has(t, "archived_at") ? " AND t.archived_at IS NULL" : ""}${req.query.of && t === "users" ? " AND t.role = ?" : ""} ORDER BY label LIMIT 500`, ...a, ...(req.query.of && t === "users" ? [req.query.of] : [])) });
+  res.json({ items: await all(`SELECT t.id, t.${show} AS label${t === "users" ? ", t.role" : ""} FROM ${t} t WHERE ${w}${has(t, "archived_at") ? " AND t.archived_at IS NULL" : ""}${req.query.of && t === "users" ? " AND t.role = ?" : ""} ORDER BY label LIMIT 500`, ...a, ...(req.query.of && t === "users" ? [req.query.of] : [])) });
 }));

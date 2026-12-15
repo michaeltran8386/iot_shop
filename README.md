@@ -12,7 +12,17 @@ npm run dev
 
 Mở http://localhost:5173. Lần chạy đầu tự tạo dữ liệu mẫu; `npm run seed` để nạp lại dữ liệu demo ban đầu.
 
-AI: chép `.env.example` thành `.env` (hoặc `backend/.env`), điền `AI_API_KEY`, `AI_MODEL` và đặt `LLM_PROVIDER=live`. Không có khóa thì phần AI chạy bằng bộ luật & template xác định (offline), mọi luồng nghiệp vụ vẫn hoạt động đầy đủ.
+### Chuyển sang Neon PostgreSQL (dùng chung với `iot-knowledge-base`)
+
+1. Chép `.env.example` thành `.env` (và `backend/.env`), điền `DATABASE_URL=postgresql://...` lấy từ Neon Console (giữ nguyên schema `kb` của kho tri thức; các bảng Web tự tạo an toàn trong `public` từ `backend/src/schema.postgres.sql`).
+2. Chạy `node backend/src/seed.js` (hoặc `npm run seed` nếu muốn reset bảng Web) để nạp dữ liệu khởi tạo.
+3. Khi cần nhập linh kiện từ schema `kb` trên Neon (hoặc `iot-knowledge-base/normalized/*.jsonl`) vào kho Web:
+   ```bash
+   npm --prefix backend run sync:kb
+   # hoặc thêm --include-needs-review nếu muốn thử nghiệm các linh kiện chưa duyệt
+   ```
+
+AI: điền `AI_API_KEY`, `AI_MODEL` và đặt `LLM_PROVIDER=live` trong `.env`. Không có khóa thì phần AI chạy bằng bộ luật & template xác định (offline), mọi luồng nghiệp vụ vẫn hoạt động đầy đủ.
 
 ## Kiểm tra
 

@@ -8,10 +8,10 @@ const PHONE = /^\+?[0-9 .-]{8,16}$/;
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
 
 /** one value → [clean value, error message | null] */
-function one(f, v) {
+async function one(f, v) {
   if (f.ref) {
     const id = Number(v);
-    return Number.isInteger(id) && id > 0 && get(`SELECT id FROM ${f.ref} WHERE id = ?`, id) ? [id, null] : [v, `${f.label}: không tìm thấy bản ghi ${v}`];
+    return Number.isInteger(id) && id > 0 && (await get(`SELECT id FROM ${f.ref} WHERE id = ?`, id)) ? [id, null] : [v, `${f.label}: không tìm thấy bản ghi ${v}`];
   }
   if (f.enum) return f.enum.includes(v) ? [v, null] : [v, `${f.label}: chỉ nhận ${f.enum.join(", ")}`];
   if (["int", "real", "money"].includes(f.type)) {
@@ -48,7 +48,7 @@ function one(f, v) {
  * @param {any} body
  * @param {{partial?: boolean, fixed?: Record<string, unknown>}} [options] fixed = values the server decides (who, status…)
  */
-export function clean(table, body, options = {}) {
+export async function clean(table, body, options = {}) {
   const { partial = false, fixed = {} } = options;
   const row = {};
   const fields = {};
@@ -65,7 +65,7 @@ export function clean(table, body, options = {}) {
       else if (v !== undefined && !f.required) row[f.name] = null;
       continue;
     }
-    const [x, e] = one(f, v);
+    const [x, e] = await one(f, v);
     if (e) fields[f.name] = e;
     else row[f.name] = x;
   }
