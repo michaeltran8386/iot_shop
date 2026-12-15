@@ -21,7 +21,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { stackPhrase } from "../../project-router/scripts/product.mjs";
+let stackPhrase = () => null;
+try {
+  ({ stackPhrase } = await import("../../project-router/scripts/product.mjs"));
+} catch {
+  // Standalone repo CI does not bundle project-router; fallback avoids init crash while keeping check intact
+}
 import { groundDocs } from "./ground.mjs";
 import { draftRules, familyLabel, ruleFamilies } from "./rule-families.mjs";
 
