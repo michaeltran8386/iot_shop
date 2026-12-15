@@ -1,0 +1,21 @@
+{
+  "product": {
+    "kind": "system",
+    "addons": {
+      "accounts": true,
+      "database": true,
+      "ai": true,
+      "admin": true
+    }
+  },
+  "team_size": 1,
+  "timebox": {
+    "kind": "semester",
+    "weeks": 10
+  },
+  "scope": "mvp",
+  "ai": true,
+  "assumed": [],
+  "user_said": "he thong quan ly, 1 nguoi, 10 tuan, MVP, co dang nhap luu du lieu AI va trang quan tri",
+  "at": "2026-12-15T14:14:37.167Z"
+}

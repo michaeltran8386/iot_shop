@@ -1,0 +1,441 @@
+{
+  "project": "IOT102 Studio",
+  "topic": "Nền tảng Web AI tư vấn và tự động sinh trọn bộ hồ sơ giải pháp đồ án IOT102 tại Đại học FPT: chọn chủ đề, khai báo linh kiện trường phát, chat AI dẫn dắt chốt Spec Card, Rule Engine phân bổ chân GPIO và kiểm nguồn, sinh BOM 2 nhóm, sơ đồ nối dây 2D có checklist, code .ino và hướng dẫn Blynk/Supabase Mức 1.",
+  "domains": [
+    "iot-education",
+    "ai-solution-generator"
+  ],
+  "ai": true,
+  "accounts": {
+    "mode": "self-signup",
+    "source": "BA C-03"
+  },
+  "signature": "Khi sinh viên tick từng bước cắm dây trên Checklist, sợi dây màu tương ứng trên sơ đồ nối dây 2D lập tức sáng nổi bật để dò chân không bao giờ nhầm.",
+  "motion": {
+    "signature": {
+      "kind": "lightup",
+      "screen": "S-05"
+    }
+  },
+  "personas": [
+    {
+      "role": "Sinh viên",
+      "kind": "end-user",
+      "device": "mobile-first",
+      "goal": "Tạo trọn bộ BOM tách đồ sẵn có, sơ đồ nối dây 2D và code .ino chuẩn chân cho đồ án IOT102 trong 15 phút",
+      "context": "Sinh viên học phần IOT102 dùng laptop khi thiết kế/nạp code và điện thoại khi vừa nhìn sơ đồ vừa cắm dây trên breadboard"
+    },
+    {
+      "role": "Quản trị viên",
+      "kind": "staff",
+      "device": "desktop-first",
+      "goal": "Kiểm soát 100% kho linh kiện chuẩn để AI không bịa phần cứng và theo dõi dữ liệu nhu cầu linh kiện mua thêm",
+      "context": "Người vận hành hệ thống dùng trình duyệt máy tính để nạp thông số chân pin linh kiện, chỉnh Quota và xem thống kê"
+    }
+  ],
+  "shells": {
+    "Sinh viên": { "id": "topnav" },
+    "Quản trị viên": { "id": "sidebar" }
+  },
+  "screens": [
+    {
+      "id": "S-01",
+      "name": "Đăng nhập",
+      "roles": ["Sinh viên", "Quản trị viên"],
+      "pattern": "auth",
+      "auth": "login",
+      "purpose": "Đăng nhập bằng Google OAuth hoặc Email và mật khẩu để truy cập đồ án và hạn mức đúng theo vai trò từ máy chủ",
+      "stories": ["US-001"],
+      "primary_action": { "label": "Đăng nhập", "to": "S-02" },
+      "content": {
+        "fields": [
+          "Email (email, bắt buộc)",
+          "Mật khẩu (mật khẩu, bắt buộc)",
+          "Ghi nhớ đăng nhập (có/không, tùy chọn)"
+        ]
+      },
+      "states": {
+        "validation": "Email chưa đúng định dạng hoặc chưa nhập mật khẩu — kiểm tra lại hai ô được đánh dấu đỏ.",
+        "error": "Sai email hoặc mật khẩu, hoặc tài khoản đã bị khóa — kiểm tra lại thông tin hoặc dùng Quên mật khẩu."
+      },
+      "mobile": "stack",
+      "nav": false
+    },
+    {
+      "id": "S-02",
+      "name": "Đồ án của tôi",
+      "roles": ["Sinh viên"],
+      "pattern": "list-detail",
+      "table": "projects",
+      "purpose": "Quản lý danh sách đồ án IOT102 của chính sinh viên kèm trạng thái, số lần đã sinh giải pháp và bộ đếm Quota miễn phí",
+      "stories": ["US-002"],
+      "primary_action": { "label": "Tạo đồ án mới", "to": "S-03" },
+      "content": {
+        "columns": [
+          "Tên đồ án",
+          "Chủ đề mẫu",
+          "Mạch vi điều khiển chính",
+          "Chế độ điều khiển từ xa",
+          "Trạng thái",
+          "Số lần đã sinh giải pháp"
+        ],
+        "row_actions": ["Mở không gian tư vấn", "Xem hồ sơ giải pháp", "Lưu trữ"],
+        "filters": ["Trạng thái", "Chế độ điều khiển từ xa", "Tìm theo tên đồ án"]
+      },
+      "states": {
+        "empty": "Bạn chưa có đồ án IOT102 nào. Bấm \"Tạo đồ án mới\" để chọn chủ đề và khai báo linh kiện trường phát.",
+        "loading": "skeleton",
+        "error": "Chưa tải được danh sách đồ án IOT102. Kiểm tra kết nối rồi bấm Thử lại."
+      },
+      "mobile": "cards",
+      "samples": {
+        "Tên đồ án": ["Nhà thông minh chống cháy & RFID", "Sào phơi đồ tự động theo mưa", "Bãi đỗ xe thông minh 3 làn"],
+        "Trạng thái": ["GENERATED", "DRAFT", "EDITING"],
+        "Mạch vi điều khiển chính": ["MCU_ESP32_DEVKIT_V1", "MCU_ESP8266_NODEMCU", "MCU_ARDUINO_UNO_R3"]
+      }
+    },
+    {
+      "id": "S-03",
+      "name": "Khai báo đồ án",
+      "roles": ["Sinh viên"],
+      "pattern": "form",
+      "table": "projects",
+      "purpose": "Chọn chủ đề mẫu IOT102, chọn đúng 1 mạch vi điều khiển chính và khai báo số lượng linh kiện trường phát sẵn có",
+      "stories": ["US-003", "US-004"],
+      "primary_action": { "label": "Lưu & Bắt đầu chat AI", "to": "S-04" },
+      "content": {
+        "fields": [
+          "Tên đồ án (văn bản, bắt buộc)",
+          "Chủ đề mẫu (chọn, tùy chọn)",
+          "Mạch vi điều khiển chính (văn bản, bắt buộc)",
+          "Chế độ điều khiển từ xa (chọn: OFFLINE/BLYNK/SUPABASE_WEB, bắt buộc)",
+          "Số lượng đang có (số, tùy chọn)",
+          "Sinh viên sở hữu (chọn, bắt buộc)",
+          "Bảng phương án chốt (Spec Card) (văn bản, bắt buộc)",
+          "Số lần đã sinh giải pháp (số, bắt buộc)",
+          "Phiên bản mới nhất (số, bắt buộc)"
+        ]
+      },
+      "states": {
+        "validation": "Vui lòng nhập Tên đồ án, chọn đúng 1 mạch vi điều khiển và số lượng linh kiện sẵn có trong khoảng 0 đến 20.",
+        "error": "Không thể tạo đồ án do vượt giới hạn 5 đồ án hoạt động hoặc dữ liệu không hợp lệ — hãy lưu trữ bớt đồ án cũ.",
+        "success": "Đã lưu hồ sơ đồ án và danh sách linh kiện sẵn có. Chuyển sang màn hình Chat AI để chốt chức năng."
+      },
+      "mobile": "stack"
+    },
+    {
+      "id": "S-04",
+      "name": "Chat AI & Spec Card",
+      "roles": ["Sinh viên"],
+      "pattern": "ai-review",
+      "purpose": "Trò chuyện có dẫn dắt với Chatbot AI ưu tiên đồ trường phát, cập nhật Spec Card, kiểm tra xung đột phần cứng và sinh/tái sinh giải pháp",
+      "stories": ["US-005", "US-006", "US-007", "US-011"],
+      "primary_action": { "label": "Xác nhận chốt & Sinh giải pháp", "to": "S-05" },
+      "content": {
+        "input_fields": [
+          "Mô tả chức năng mong muốn (văn bản dài, bắt buộc)",
+          "Chế độ kết nối (chọn: OFFLINE/BLYNK/SUPABASE_WEB, bắt buộc)"
+        ],
+        "suggestion_fields": [
+          "Tên chức năng chuẩn hóa",
+          "Cảm biến đầu vào & Điều kiện ngưỡng",
+          "Thiết bị đầu ra & Mã linh kiện trong Kho",
+          "Cảnh báo tương thích WiFi / Số chân GPIO"
+        ],
+        "decisions": [
+          "Chấp nhận đề xuất vào Spec Card",
+          "Sửa chức năng / đổi linh kiện",
+          "Loại bỏ chức năng"
+        ]
+      },
+      "states": {
+        "loading": "skeleton",
+        "error": "Không thể sinh giải pháp do xung đột phần cứng (Arduino Uno R3 thiếu WiFi hoặc thiếu chân GPIO) hoặc hết lượt chat trong ngày — chọn phương án xử lý gợi ý.",
+        "empty": "Chưa có chức năng nào trên Spec Card. Hãy gõ ý tưởng của bạn (ví dụ: chống cháy báo còi, có người bật đèn) để AI dẫn dắt."
+      },
+      "mobile": "stack"
+    },
+    {
+      "id": "S-05",
+      "name": "Hồ sơ mạch & Nối dây",
+      "roles": ["Sinh viên"],
+      "pattern": "wizard",
+      "purpose": "Xem 4 tab kết quả giải pháp IOT102: BOM 2 nhóm, Sơ đồ nối dây 2D theo màu + Checklist cắm dây, Code .ino khớp 100% chân, và Hướng dẫn Blynk/Supabase Mức 1",
+      "stories": ["US-008", "US-009", "US-010"],
+      "primary_action": { "label": "Tải file code .ino", "to": null },
+      "content": {
+        "steps": [
+          "Tab 1: Danh sách linh kiện (BOM tách Đã có 0 đ vs Cần mua thêm + tổng tiền VND)",
+          "Tab 2: Sơ đồ nối dây 2D theo màu dây chuẩn & Bảng Checklist cắm dây từng bước",
+          "Tab 3: Mã nguồn firmware .ino khớp 100% chân pin_mapping từ Rule Engine",
+          "Tab 4: Hướng dẫn cấu hình Blynk / Web Supabase Mức 1 & So sánh phiên bản Snapshot"
+        ]
+      },
+      "states": {
+        "loading": "skeleton",
+        "validation": "Chưa thể lưu bước cắm dây hoặc tải code khi phiên bản giải pháp chưa được tạo.",
+        "error": "Chưa tải được bản chụp giải pháp — kiểm tra kết nối rồi bấm Thử lại.",
+        "success": "Đã lưu tiến độ cắm dây và tải xuống trọn bộ code .ino khớp 100% chân GPIO."
+      },
+      "mobile": "stack"
+    },
+    {
+      "id": "S-06",
+      "name": "Kho linh kiện",
+      "roles": ["Quản trị viên"],
+      "pattern": "table-crud",
+      "table": "iot_components",
+      "purpose": "Quản lý toàn bộ 3 dòng vi điều khiển chuẩn và các module cảm biến/chấp hành để AI và Rule Engine sử dụng không sai chân",
+      "stories": ["US-012"],
+      "primary_action": { "label": "Thêm linh kiện chuẩn", "to": null },
+      "content": {
+        "columns": [
+          "Mã linh kiện",
+          "Tên linh kiện",
+          "Nhóm linh kiện",
+          "Điện áp hoạt động",
+          "Giá tham khảo (VND)",
+          "Trạng thái"
+        ],
+        "row_actions": ["Sửa thông số chân", "Lưu trữ mềm (ARCHIVED)"],
+        "filters": ["Nhóm linh kiện", "Trạng thái", "Tìm theo mã hoặc tên"]
+      },
+      "states": {
+        "empty": "Chưa có linh kiện nào trong Kho chuẩn IOT102. Bấm \"Thêm linh kiện chuẩn\" để nạp dữ liệu.",
+        "loading": "skeleton",
+        "error": "Chưa tải được Kho linh kiện chuẩn. Kiểm tra kết nối rồi bấm Thử lại."
+      },
+      "mobile": "cards",
+      "samples": {
+        "Mã linh kiện": ["MCU_ESP32_DEVKIT_V1", "SEN_DHT11", "ACT_SERVO_SG90"],
+        "Tên linh kiện": ["ESP32 DevKit V1 (WiFi + BLE)", "Cảm biến nhiệt độ & độ ẩm DHT11", "Động cơ góc Servo SG90"],
+        "Trạng thái": ["ACTIVE", "ACTIVE", "ARCHIVED"]
+      }
+    },
+    {
+      "id": "S-07",
+      "name": "Chủ đề & Quota",
+      "roles": ["Quản trị viên"],
+      "pattern": "table-crud",
+      "table": "topic_templates",
+      "purpose": "Quản lý danh mục Chủ đề đồ án mẫu IOT102 kèm đồ trường thường phát và điều chỉnh trần Quota miễn phí toàn hệ thống",
+      "stories": ["US-013"],
+      "primary_action": { "label": "Thêm chủ đề mẫu", "to": null },
+      "content": {
+        "columns": [
+          "Mã chủ đề",
+          "Tên chủ đề",
+          "Trạng thái",
+          "Mô tả đề tài"
+        ],
+        "row_actions": ["Chỉnh sửa chủ đề", "Cấu hình Quota miễn phí", "Lưu trữ"],
+        "filters": ["Trạng thái", "Tìm theo tên chủ đề"]
+      },
+      "states": {
+        "empty": "Chưa có chủ đề mẫu nào. Bấm \"Thêm chủ đề mẫu\" để tạo bộ gợi ý cho sinh viên.",
+        "loading": "skeleton",
+        "error": "Chưa tải được danh mục chủ đề mẫu hoặc cấu hình Quota. Bấm Thử lại."
+      },
+      "mobile": "cards",
+      "samples": {
+        "Mã chủ đề": ["nha-thong-minh", "sao-phoi-do-thong-minh", "bai-do-xe-thong-minh"],
+        "Tên chủ đề": ["Nhà thông minh IOT102", "Sào phơi đồ thông minh", "Bãi đỗ xe thông minh"],
+        "Trạng thái": ["ACTIVE", "ACTIVE", "ACTIVE"]
+      }
+    },
+    {
+      "id": "S-08",
+      "name": "Thống kê vận hành",
+      "roles": ["Quản trị viên"],
+      "pattern": "dashboard",
+      "purpose": "Theo dõi tỷ lệ sinh viên chốt giải pháp, Top chủ đề hot, Top linh kiện cần mua thêm và xử lý danh sách nhu cầu ngoài kho",
+      "stories": ["US-014"],
+      "primary_action": { "label": "Làm mới thống kê", "to": null },
+      "content": {
+        "kpis": [
+          "Tổng đồ án (Đồ án IOT102)",
+          "Đồ án đã sinh giải pháp (Đồ án IOT102 GENERATED)",
+          "Chi phí mua thêm (Bản chụp giải pháp bất biến Chi phí mua thêm VND)",
+          "Nhu cầu ngoài kho đang chờ (Nhu cầu linh kiện ngoài kho OPEN)"
+        ],
+        "charts": [
+          "Phễu trạng thái đồ án (Đồ án IOT102 theo Trạng thái)",
+          "Top chủ đề IOT102 theo tháng (Đồ án IOT102 theo Chủ đề mẫu)",
+          "Cơ cấu nhóm linh kiện trong kho (Kho linh kiện chuẩn IOT102 theo Nhóm linh kiện)",
+          "Lượt chat AI theo ngày (Lịch sử hội thoại AI theo Ngày tạo)"
+        ],
+        "list": [
+          "Từ khóa linh kiện ngoài kho",
+          "Câu yêu cầu gốc",
+          "Phương án thay thế gợi ý",
+          "Trạng thái xử lý"
+        ]
+      },
+      "states": {
+        "empty": "Chưa có dữ liệu thống kê trong khoảng thời gian đã chọn.",
+        "loading": "skeleton",
+        "error": "Khoảng ngày lọc không hợp lệ (ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc) hoặc lỗi tải dữ liệu."
+      },
+      "mobile": "stack"
+    },
+    {
+      "id": "S-09",
+      "name": "Đăng ký",
+      "roles": ["Sinh viên"],
+      "pattern": "auth",
+      "auth": "register",
+      "purpose": "Sinh viên tự tạo tài khoản mới; máy chủ tự gán vai trò mặc định Sinh viên",
+      "stories": [],
+      "support": "tài khoản (self-signup)",
+      "primary_action": { "label": "Tạo tài khoản", "to": "S-02" },
+      "content": {
+        "fields": [
+          "Họ tên (văn bản, bắt buộc)",
+          "Email (email, bắt buộc)",
+          "Số điện thoại (điện thoại, tùy chọn)",
+          "Mật khẩu – ít nhất 8 ký tự (mật khẩu, bắt buộc)",
+          "Nhập lại mật khẩu (mật khẩu, bắt buộc)"
+        ]
+      },
+      "states": {
+        "validation": "Email đã được dùng hoặc hai mật khẩu chưa khớp — kiểm tra lại ô báo lỗi.",
+        "error": "Chưa tạo được tài khoản — vui lòng kiểm tra lại kết nối và thử lại."
+      },
+      "mobile": "stack",
+      "nav": false
+    },
+    {
+      "id": "S-10",
+      "name": "Quên mật khẩu",
+      "roles": ["Sinh viên", "Quản trị viên"],
+      "pattern": "auth",
+      "auth": "forgot",
+      "purpose": "Gửi yêu cầu đặt lại mật khẩu qua email đã đăng ký",
+      "stories": [],
+      "support": "tài khoản (self-signup)",
+      "primary_action": { "label": "Gửi liên kết đặt lại", "to": null },
+      "content": {
+        "fields": [
+          "Email đã đăng ký (email, bắt buộc)"
+        ]
+      },
+      "states": {
+        "validation": "Email chưa đúng định dạng — kiểm tra lại địa chỉ email.",
+        "error": "Không gửi được yêu cầu đặt lại mật khẩu — thử lại sau ít phút."
+      },
+      "mobile": "stack",
+      "nav": false
+    },
+    {
+      "id": "S-11",
+      "name": "Đặt lại mật khẩu",
+      "roles": ["Sinh viên", "Quản trị viên"],
+      "pattern": "auth",
+      "auth": "reset",
+      "purpose": "Thiết lập mật khẩu mới thông qua mã khôi phục hợp lệ",
+      "stories": [],
+      "support": "tài khoản (self-signup)",
+      "primary_action": { "label": "Lưu mật khẩu mới", "to": "S-01" },
+      "content": {
+        "fields": [
+          "Mật khẩu mới – ít nhất 8 ký tự (mật khẩu, bắt buộc)",
+          "Nhập lại mật khẩu mới (mật khẩu, bắt buộc)"
+        ]
+      },
+      "states": {
+        "validation": "Hai mật khẩu chưa khớp hoặc ngắn hơn 8 ký tự.",
+        "error": "Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng."
+      },
+      "mobile": "stack",
+      "nav": false
+    },
+    {
+      "id": "S-12",
+      "name": "Tài khoản của tôi",
+      "roles": ["Sinh viên", "Quản trị viên"],
+      "pattern": "form",
+      "auth": "profile",
+      "purpose": "Xem và cập nhật thông tin cá nhân, đổi mật khẩu (không thể tự đổi vai trò)",
+      "stories": [],
+      "support": "tài khoản (self-signup)",
+      "primary_action": { "label": "Lưu thông tin", "to": null },
+      "content": {
+        "fields": [
+          "Họ tên (văn bản, bắt buộc)",
+          "Email (email, chỉ đọc)",
+          "Vai trò (chỉ đọc, tự động)",
+          "Số điện thoại (điện thoại, tùy chọn)",
+          "Mật khẩu hiện tại (mật khẩu, tùy chọn)",
+          "Mật khẩu mới – ít nhất 8 ký tự (mật khẩu, tùy chọn)"
+        ]
+      },
+      "states": {
+        "validation": "Mật khẩu hiện tại không đúng hoặc mật khẩu mới chưa đủ 8 ký tự.",
+        "error": "Không lưu được thay đổi hồ sơ — vui lòng thử lại.",
+        "success": "Đã cập nhật hồ sơ cá nhân thành công."
+      },
+      "mobile": "stack",
+      "nav": true
+    }
+  ],
+  "nav": {
+    "Sinh viên": ["S-02", "S-03", "S-04", "S-05", "S-12"],
+    "Quản trị viên": ["S-08", "S-06", "S-07", "S-12"]
+  },
+  "flows": [
+    {
+      "id": "F-01",
+      "name": "Đăng nhập & Quản lý đồ án IOT102",
+      "role": "Sinh viên",
+      "screens": ["S-01", "S-02", "S-12"]
+    },
+    {
+      "id": "F-02",
+      "name": "Chọn chủ đề & Khai báo đồ trường phát",
+      "role": "Sinh viên",
+      "screens": ["S-02", "S-03", "S-04"]
+    },
+    {
+      "id": "F-03",
+      "name": "Chat AI dẫn dắt & Chốt Spec Card",
+      "role": "Sinh viên",
+      "screens": ["S-04", "S-05"]
+    },
+    {
+      "id": "F-04",
+      "name": "Kiểm tra phần cứng & Nối dây 2D",
+      "role": "Sinh viên",
+      "screens": ["S-04", "S-05"]
+    },
+    {
+      "id": "F-05",
+      "name": "Mở khóa chỉnh sửa & Tái sinh phiên bản",
+      "role": "Sinh viên",
+      "screens": ["S-05", "S-03", "S-04"]
+    },
+    {
+      "id": "F-06",
+      "name": "Quản lý Kho linh kiện chuẩn IOT102",
+      "role": "Quản trị viên",
+      "screens": ["S-01", "S-06"]
+    },
+    {
+      "id": "F-07",
+      "name": "Quản lý Chủ đề mẫu & Quota",
+      "role": "Quản trị viên",
+      "screens": ["S-07"]
+    },
+    {
+      "id": "F-08",
+      "name": "Thống kê vận hành & Nhu cầu ngoài kho",
+      "role": "Quản trị viên",
+      "screens": ["S-08"]
+    }
+  ],
+  "ux_rules": [
+    "Màn hình chính của Sinh viên đi thẳng vào danh sách đồ án IOT102 và nút Tạo đồ án mới.",
+    "Chat AI và Bảng phương án chốt (Spec Card) đặt cạnh nhau: đề xuất AI là bản nháp tới khi Sinh viên xác nhận chốt.",
+    "Trên Sơ đồ nối dây 2D: không bao giờ chỉ dùng màu sắc để phân biệt — luôn ghi rõ tên chân và ký hiệu điện áp (3.3V / 5V / GND).",
+    "Bảng BOM tách rõ 2 nhóm (Tận dụng sẵn có 0 đ vs Cần mua thêm) để sinh viên nhìn thấy ngay chi phí tiết kiệm được."
+  ]
+}

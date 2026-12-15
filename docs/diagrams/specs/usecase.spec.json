@@ -1,0 +1,83 @@
+{
+  "type": "usecase",
+  "title": "Use case — IOT102 Studio",
+  "system": "IOT102 Studio",
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Sinh viên",
+      "side": "left"
+    },
+    {
+      "id": "a2",
+      "name": "Quản trị viên",
+      "side": "right"
+    },
+    {
+      "id": "llm",
+      "name": "«system»\nMô hình AI",
+      "side": "right"
+    }
+  ],
+  "usecases": [
+    {
+      "id": "uc1",
+      "name": "Đăng nhập & quản lý đồ án",
+      "source": "F-01"
+    },
+    {
+      "id": "uc2",
+      "name": "Khai báo đồ trường phát",
+      "source": "F-02"
+    },
+    {
+      "id": "uc3",
+      "name": "Chat AI chốt Spec Card",
+      "source": "F-03"
+    },
+    {
+      "id": "uc4",
+      "name": "Kiểm tra & sinh hồ sơ mạch",
+      "source": "F-04"
+    },
+    {
+      "id": "uc5",
+      "name": "Chỉnh sửa & tái sinh phiên bản",
+      "source": "F-05"
+    },
+    {
+      "id": "uc6",
+      "name": "Quản lý kho linh kiện chuẩn",
+      "source": "F-06"
+    },
+    {
+      "id": "uc7",
+      "name": "Quản lý chủ đề & Quota",
+      "source": "F-07"
+    },
+    {
+      "id": "uc8",
+      "name": "Xem thống kê nhu cầu",
+      "source": "F-08"
+    },
+    {
+      "id": "uc_ai",
+      "name": "Tư vấn & sinh code theo kho"
+    }
+  ],
+  "links": [
+    { "actor": "a1", "usecase": "uc1" },
+    { "actor": "a1", "usecase": "uc2" },
+    { "actor": "a1", "usecase": "uc3" },
+    { "actor": "a1", "usecase": "uc4" },
+    { "actor": "a1", "usecase": "uc5" },
+    { "actor": "a2", "usecase": "uc6" },
+    { "actor": "a2", "usecase": "uc7" },
+    { "actor": "a2", "usecase": "uc8" },
+    { "actor": "llm", "usecase": "uc_ai" }
+  ],
+  "includes": [
+    { "from": "uc3", "to": "uc_ai", "kind": "include" },
+    { "from": "uc4", "to": "uc_ai", "kind": "include" }
+  ]
+}

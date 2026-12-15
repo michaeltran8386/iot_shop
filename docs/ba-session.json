@@ -1,0 +1,594 @@
+{
+  "topic_excerpt": "Nền tảng Web AI tư vấn và tự động sinh trọn bộ hồ sơ giải pháp đồ án IOT102 tại Đại học FPT: chọn chủ đề, khai báo linh kiện trường phát, chat AI dẫn dắt chốt Spec Card, Rule Engine phân bổ chân GPIO & kiểm nguồn, sinh BOM (đã có vs cần mua thêm), sơ đồ nối dây 2D + checklist, code .ino và hướng dẫn Blynk/Supabase.",
+  "domains": [
+    "iot-education",
+    "ai-solution-generator"
+  ],
+  "ai": true,
+  "round": 3,
+  "features": [
+    {
+      "id": "T-01",
+      "role": "Sinh viên",
+      "text": "Đăng nhập tài khoản (Google OAuth / Email + mật khẩu) và quản lý các Project đồ án IOT102 cá nhân",
+      "required": true
+    },
+    {
+      "id": "T-02",
+      "role": "Sinh viên",
+      "text": "Chọn chủ đề đồ án IOT102 và khai báo mạch vi điều khiển cùng các linh kiện nhóm đang có sẵn (đồ trường phát)",
+      "required": true
+    },
+    {
+      "id": "T-03",
+      "role": "Sinh viên",
+      "text": "Trò chuyện có dẫn dắt với Chatbot AI để xác định chức năng (Input -> Điều kiện -> Output + Chế độ Offline/Blynk/Supabase) và cập nhật Bảng phương án chốt (Spec Card)",
+      "required": true
+    },
+    {
+      "id": "T-04",
+      "role": "Sinh viên",
+      "text": "Kiểm tra xung đột phần cứng bằng Rule Engine và xác nhận chốt để tự động sinh BOM tách nhóm, Sơ đồ nối dây 2D + Checklist cắm dây, Code .ino và Hướng dẫn Blynk/Supabase Mức 1",
+      "required": true
+    },
+    {
+      "id": "T-05",
+      "role": "Sinh viên",
+      "text": "Mở khóa chỉnh sửa phương án và tái sinh phiên bản mới (Regenerate) trên cùng Project khi đổi linh kiện hoặc thêm chức năng",
+      "required": true
+    },
+    {
+      "id": "T-06",
+      "role": "Quản trị viên",
+      "text": "Quản lý Kho linh kiện chuẩn IOT102 (3 dòng board Arduino Uno R3, ESP8266, ESP32 và các module ngoại vi, thông số chân pin/nguồn, giá tham khảo, link mua)",
+      "required": true
+    },
+    {
+      "id": "T-07",
+      "role": "Quản trị viên",
+      "text": "Quản lý Danh mục Chủ đề mẫu IOT102, bộ linh kiện trường thường phát theo đề tài và cấu hình hạn mức Quota miễn phí",
+      "required": true
+    },
+    {
+      "id": "T-08",
+      "role": "Quản trị viên",
+      "text": "Xem Dashboard thống kê vận hành, Top linh kiện cần mua thêm nhiều nhất và Danh sách nhu cầu linh kiện ngoài kho để chuẩn bị thương mại hóa",
+      "required": true
+    },
+    {
+      "id": "T-09",
+      "role": "Sinh viên",
+      "text": "Mô phỏng mạch chạy tương tác thời gian thực kiểu Tinkercad, tự sinh source code Web Dashboard Supabase Mức 2 và cổng thanh toán Paywall",
+      "required": false
+    }
+  ],
+  "roles": [
+    {
+      "name": "Sinh viên",
+      "alias": "Student"
+    },
+    {
+      "name": "Quản trị viên",
+      "alias": "Admin"
+    }
+  ],
+  "flows": [
+    {
+      "id": "F-01",
+      "name": "Đăng nhập & Quản lý danh sách Project IOT102 cá nhân",
+      "actor": "Sinh viên",
+      "trigger": "Sinh viên truy cập website và bấm Đăng nhập hoặc mở trang Danh sách Project của tôi",
+      "steps": [
+        "Sinh viên đăng nhập qua Google OAuth (email @fpt.edu.vn / Gmail) hoặc Email + mật khẩu",
+        "Hệ thống xác thực thông tin đăng nhập, khởi tạo phiên làm việc và kiểm tra hạn mức Quota hiện tại của tài khoản (tối đa 5 Project)",
+        "Hệ thống hiển thị danh sách các Project IOT102 của sinh viên kèm trạng thái (Đang tư vấn, Đã chốt Spec, Đã sinh giải pháp vN) và số lượt Quota còn lại"
+      ],
+      "outcome": "Sinh viên đăng nhập thành công, nhìn thấy danh sách Project của chính mình và có thể tạo Project mới hoặc mở lại bản Snapshot đã sinh",
+      "alternatives": [
+        "Sai thông tin đăng nhập hoặc token OAuth không hợp lệ: Hệ thống từ chối (HTTP 401) và thông báo rõ lý do để đăng nhập lại",
+        "Tài khoản bị khóa hoặc sinh viên cố mở URL Project của người khác: Hệ thống chặn truy cập (HTTP 403)"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Q2 & Vòng 2 Q4",
+      "covers": [
+        "T-01"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-02",
+      "name": "Khởi tạo Project, Chọn chủ đề IOT102 & Khai báo linh kiện sẵn có (đồ trường phát)",
+      "actor": "Sinh viên",
+      "trigger": "Sinh viên bấm 'Tạo Project mới' trên trang quản lý Project cá nhân",
+      "steps": [
+        "Sinh viên chọn một Chủ đề mẫu IOT102 (Nhà thông minh, Sào phơi đồ thông minh, Bãi đỗ xe thông minh...) hoặc nhập tên đề tài tự chọn",
+        "Hệ thống kiểm tra hạn mức số lượng Project (<= 5) và tải danh sách gợi ý bộ linh kiện trường thường phát tương ứng với chủ đề đó",
+        "Sinh viên chọn mạch Vi điều khiển đang có/dự định dùng (Arduino Uno R3, ESP8266 NodeMCU, hoặc ESP32 DevKit) và tick chọn + nhập số lượng các linh kiện nhóm đã có sẵn",
+        "Hệ thống lưu hồ sơ Project ở trạng thái DRAFT cùng danh mục linh kiện sẵn có (Owned Inventory) để truyền ngữ cảnh cho Chatbot AI"
+      ],
+      "outcome": "Project mới được tạo thành công với chủ đề và danh sách linh kiện sẵn có được ghi nhận làm cơ sở tư vấn tiết kiệm chi phí",
+      "alternatives": [
+        "Tài khoản đã chạm trần 5 Project đang hoạt động: Hệ thống từ chối tạo mới (HTTP 429) và hướng dẫn lưu trữ bớt Project cũ",
+        "Sinh viên nhập số lượng linh kiện sẵn có âm hoặc vượt quá 20 cái/mã: Hệ thống báo lỗi dữ liệu đầu vào (HTTP 400)"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 2 Q2 (tính năng khai báo đồ trường phát)",
+      "covers": [
+        "T-02"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-03",
+      "name": "Trò chuyện có dẫn dắt với Chatbot AI để xây dựng Bảng phương án chốt (Spec Card)",
+      "actor": "Sinh viên",
+      "trigger": "Sinh viên gửi tin nhắn mô tả ý tưởng hoặc chọn gợi ý chức năng trong màn hình Chat của Project",
+      "steps": [
+        "Sinh viên trao đổi với Chatbot AI về các chức năng mong muốn của đề tài và chế độ điều khiển (Offline tại chỗ, qua app Blynk, hoặc qua Web Supabase)",
+        "Hệ thống kiểm tra Quota chat trong ngày (<= 40 tin nhắn/ngày), đối chiếu Kho linh kiện chuẩn đang kích hoạt và ưu tiên đề xuất các module tận dụng được linh kiện nhóm đã khai báo sẵn có",
+        "Chatbot AI hỏi gạn làm rõ từng chức năng theo cấu trúc [Cảm biến đầu vào -> Điều kiện ngưỡng -> Thiết bị chấp hành đầu ra] và trả về dữ liệu có cấu trúc để cập nhật trực tiếp Bảng phương án chốt (Spec Card) bên cạnh khung chat",
+        "Sinh viên xem, bật/tắt từng chức năng hoặc yêu cầu đổi linh kiện ngay trên Spec Card"
+      ],
+      "outcome": "Bảng phương án chốt (Spec Card) hiển thị đầy đủ Vi điều khiển, danh sách chức năng chuẩn hóa, danh sách module chuẩn trong Kho và chế độ kết nối mạng",
+      "alternatives": [
+        "Sinh viên yêu cầu linh kiện/tính năng nằm ngoài Kho linh kiện chuẩn (ví dụ Camera AI): Chatbot từ chối mềm, gợi ý giải pháp tương đương có trong Kho (như RFID/Vân tay) và ghi log vào danh sách Nhu cầu ngoài kho cho Admin",
+        "Vượt quá 40 lượt chat AI/ngày hoặc dịch vụ LLM quá thời gian chờ: Hệ thống trả thông báo hạn mức/lỗi (HTTP 429 / HTTP 503) nhưng giữ nguyên trạng thái Spec Card hiện tại"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Q3 (Luồng A) & Vòng 3 Q3, Q4",
+      "covers": [
+        "T-03"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-04",
+      "name": "Kiểm tra xung đột phần cứng & Tự động sinh trọn bộ hồ sơ giải pháp IOT102",
+      "actor": "Sinh viên",
+      "trigger": "Sinh viên kiểm tra Bảng phương án chốt (Spec Card) và bấm nút 'Xác nhận chốt & Sinh giải pháp'",
+      "steps": [
+        "Backend Rule Engine kiểm tra tính hợp lệ phần cứng: tương thích WiFi giữa Vi điều khiển với chế độ Blynk/Supabase, phân bổ chân GPIO/Analog/PWM/I2C/SPI không trùng lặp, né chân cấm của ESP8266/ESP32 và đánh giá tổng dòng tải để tự động gắn cảnh báo/module Nguồn phụ 5V khi có tải nặng",
+        "Hệ thống khóa cứng bảng nối chân (pin_mapping) và tính toán bảng BOM tách làm 2 nhóm: [Linh kiện tận dụng sẵn có = 0 đ] và [Linh kiện cần mua thêm = max(0, Cần - Đã có) kèm tổng chi phí dự kiến VND và link mua]",
+        "Hệ thống gửi bảng nối chân cố định và danh sách chức năng sang LLM để sinh Mã nguồn firmware (.ino) khớp 100% số chân kèm giải thích + Tài liệu hướng dẫn cấu hình điều khiển từ xa Mức 1 (Blynk Virtual Pin/Datastream hoặc hướng dẫn kết nối Web Supabase)",
+        "Hệ thống hậu kiểm (Output Gate) đảm bảo code chứa đúng các chân đã gán, lưu Bản chụp phiên bản (ProjectVersionSnapshot v1), chuyển trạng thái Project sang GENERATED và render giao diện kết quả gồm 4 tab: BOM, Sơ đồ nối dây 2D theo màu + Checklist cắm dây từng bước, Code .ino, và Hướng dẫn Blynk/Supabase"
+      ],
+      "outcome": "Sinh viên nhận được trọn bộ hồ sơ giải pháp chính xác về mặt điện tử, có thể bấm tick từng bước cắm dây, tải code .ino và đi mua đúng số linh kiện còn thiếu",
+      "alternatives": [
+        "Xung đột thiếu WiFi (chọn Arduino Uno R3 nhưng bật Blynk/Supabase) hoặc vượt quá số chân GPIO của board: Hệ thống chặn chốt (HTTP 422), nêu rõ nguyên nhân và hiển thị nút chọn nhanh (Đổi sang ESP8266/ESP32 hoặc chuyển về Offline / bỏ bớt chức năng)",
+        "Code AI sinh ra sai định dạng hoặc lệch chân so với bảng pin_mapping: Output Gate tự động yêu cầu LLM sửa tối đa 2 lần; nếu vẫn lỗi thì trả HTTP 502 và không trừ lượt Regenerate của sinh viên"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Q1.B, Q4 (Mức 1), Vòng 2 Q2, Q3 (PA1) & Vòng 3 Q1, Q2",
+      "covers": [
+        "T-04"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-05",
+      "name": "Mở khóa chỉnh sửa phương án & Tái sinh phiên bản giải pháp (Regenerate)",
+      "actor": "Sinh viên",
+      "trigger": "Trên một Project đã sinh giải pháp (GENERATED), sinh viên bấm 'Chỉnh sửa phương án' để đổi linh kiện sẵn có hoặc thêm/bớt chức năng",
+      "steps": [
+        "Hệ thống kiểm tra số lần đã sinh giải pháp của Project (chưa vượt trần tối đa 5 lần/Project) và chuyển trạng thái Project sang EDITING nhưng vẫn giữ nguyên các Snapshot phiên bản cũ",
+        "Sinh viên cập nhật lại danh sách linh kiện sẵn có hoặc chat/chỉnh trên Spec Card để thêm/đổi chức năng rồi bấm 'Xác nhận tái sinh'",
+        "Hệ thống chạy lại Rule Engine phân bổ chân (ưu tiên giữ ổn định chân các linh kiện không đổi), tính lại BOM và sinh Snapshot phiên bản mới (v2, v3...) kèm bảng tóm tắt thay đổi so với bản liền trước (linh kiện cần mua thêm/bớt, dây nào cần cắm lại)"
+      ],
+      "outcome": "Phiên bản giải pháp mới được lưu thành Snapshot mới trên cùng Project, sinh viên đối chiếu được ngay những thay đổi mà không phải chat lại từ đầu",
+      "alternatives": [
+        "Project đã dùng hết 5/5 lượt sinh giải pháp: Hệ thống từ chối tái sinh (HTTP 429) và vẫn cho phép xem/tải lại toàn bộ các phiên bản đã sinh trước đó"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Q5 & Vòng 3 Q4",
+      "covers": [
+        "T-05"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-06",
+      "name": "Quản lý Kho linh kiện chuẩn IOT102 & Thông số chân/nguồn",
+      "actor": "Quản trị viên",
+      "trigger": "Quản trị viên mở trang Quản trị Kho linh kiện để nạp mới, cập nhật hoặc ngừng kích hoạt Vi điều khiển / Module linh kiện",
+      "steps": [
+        "Quản trị viên nhập hoặc cập nhật hồ sơ linh kiện chuẩn gồm: mã duy nhất (component_code), nhóm (MCU/Sensor/Actuator/Display/Power), danh sách chân pin & giao thức (GPIO, Analog, PWM, I2C, SPI, chân cấm), điện áp logic (3.3V/5V), dòng tiêu thụ mA, cờ yêu cầu nguồn phụ ngoài, giá tham khảo VND, link mua hàng và ảnh/sơ đồ chân 2D",
+        "Hệ thống kiểm tra tính hợp lệ của cấu trúc chân pin, đơn giá số nguyên VND >= 0 và tính duy nhất của mã linh kiện",
+        "Hệ thống lưu thông tin vào Kho linh kiện và ghi nhật ký thao tác quản trị (audit_logs); khi xóa linh kiện đã từng dùng trong Project thì chỉ chuyển sang trạng thái ARCHIVED (xóa mềm)"
+      ],
+      "outcome": "Kho linh kiện chuẩn được cập nhật tức thời cho Chatbot AI và Rule Engine sử dụng ở các lượt tư vấn mới, đồng thời không làm hỏng các Project cũ",
+      "alternatives": [
+        "Trùng mã component_code hoặc cấu trúc chân pin thiếu chân nguồn VCC/GND: Hệ thống từ chối lưu (HTTP 409 / HTTP 400) và chỉ rõ trường bị lỗi",
+        "Người dùng không có quyền Admin gọi API quản trị kho: Hệ thống từ chối truy cập (HTTP 403)"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Phần 1.2, Vòng 2 Q2 & Vòng 3 Q4",
+      "covers": [
+        "T-06"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-07",
+      "name": "Quản lý Chủ đề mẫu IOT102 & Cấu hình hạn mức Quota hệ thống",
+      "actor": "Quản trị viên",
+      "trigger": "Quản trị viên truy cập mục Chủ đề mẫu IOT102 hoặc Cấu hình hệ thống",
+      "steps": [
+        "Quản trị viên tạo/cập nhật Chủ đề mẫu (Nhà thông minh, Sào phơi đồ thông minh, Bãi đỗ xe thông minh...), gắn danh sách linh kiện trường thường phát mặc định và các mẫu chức năng gợi ý (Function Templates) chỉ tham chiếu tới các linh kiện đang ACTIVE trong Kho",
+        "Quản trị viên điều chỉnh các tham số hạn mức miễn phí toàn hệ thống (số Project tối đa/tài khoản, số lần Regenerate tối đa/Project, số tin nhắn chat AI/ngày)",
+        "Hệ thống kiểm tra giới hạn số dương hợp lệ, lưu cấu hình mới và ghi nhận vào nhật ký audit_logs"
+      ],
+      "outcome": "Danh mục chủ đề mẫu, gợi ý linh kiện trường phát và tham số Quota được áp dụng cho các phiên làm việc tiếp theo của sinh viên",
+      "alternatives": [
+        "Chủ đề mẫu tham chiếu tới linh kiện đang ở trạng thái ARCHIVED hoặc trùng mã topic_slug: Hệ thống từ chối lưu (HTTP 409 / HTTP 400) và yêu cầu chọn linh kiện ACTIVE"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 1 Q2, Vòng 2 Q2 & Vòng 3 Q4",
+      "covers": [
+        "T-07"
+      ],
+      "required": true
+    },
+    {
+      "id": "F-08",
+      "name": "Xem Thống kê vận hành & Phân tích nhu cầu linh kiện phục vụ thương mại hóa",
+      "actor": "Quản trị viên",
+      "trigger": "Quản trị viên mở trang Dashboard Thống kê và mục Nhu cầu ngoài kho",
+      "steps": [
+        "Quản trị viên chọn khoảng thời gian lọc thống kê (7 ngày, 30 ngày, học kỳ hiện tại)",
+        "Hệ thống tổng hợp và hiển thị 4 nhóm chỉ số: (1) Tổng số Project tạo mới & tỷ lệ chuyển đổi tới bước Sinh giải pháp thành công, (2) Top Chủ đề IOT102 được chọn nhiều nhất, (3) Top Linh kiện sinh viên thiếu phải 'Mua thêm' nhiều nhất kèm tổng giá trị ước tính, và (4) Bảng xếp hạng các yêu cầu linh kiện/chức năng ngoài kho bị AI từ chối",
+        "Quản trị viên đánh dấu trạng thái xử lý cho các yêu cầu linh kiện ngoài kho (Đã bổ sung vào kho / Không hỗ trợ)"
+      ],
+      "outcome": "Quản trị viên nắm bắt chính xác nhu cầu thực tế của sinh viên FPT để mở rộng Kho linh kiện, nhập hàng bán combo/affiliate hoặc bật mô hình thu phí ở giai đoạn sau",
+      "alternatives": [
+        "Khoảng ngày lọc không hợp lệ (ngày bắt đầu lớn hơn ngày kết thúc): Hệ thống trả lỗi (HTTP 400) và giữ nguyên bộ lọc mặc định 30 ngày gần nhất"
+      ],
+      "status": "confirmed",
+      "source": "Vòng 3 Q3 & Q5",
+      "covers": [
+        "T-08"
+      ],
+      "required": true
+    }
+  ],
+  "rule_candidates": [],
+  "constraints": [
+    {
+      "id": "C-01",
+      "category": "platform",
+      "kit": true,
+      "statement": "Ứng dụng Web responsive trên trình duyệt máy tính/di động; bản sản phẩm dựng trên React (Vite) + Express (Node.js) + SQLite tích hợp để chạy thử trực tiếp không cần cài DB ngoài (có thể chuyển sang PostgreSQL bằng schema generator)",
+      "measure": "Hỗ trợ màn hình Desktop >= 1280px và Mobile >= 375px; chạy ngay với npm run setup && npm run dev",
+      "status": "confirmed"
+    },
+    {
+      "id": "C-02",
+      "category": "scope-out",
+      "statement": "Ngoài phạm vi bản MVP: (1) Trình mô phỏng mạch điện tử chạy tương tác thời gian thực kiểu Tinkercad/Wokwi; (2) Tự động sinh source code Web Dashboard kết nối Supabase (Mức 2 — để dành cho Phase 2); (3) Cổng thanh toán trực tuyến / Khóa Paywall thu phí (chạy miễn phí có Quota trước, thu phí ở giai đoạn sau); (4) Vai trò Giảng viên chấm/duyệt bài; (5) Vi điều khiển ngoài 3 dòng chuẩn trường phát (Arduino Uno R3, ESP8266, ESP32). Phạm vi bàn giao hiện tại chỉ gồm Tài liệu & Đặc tả (Docs & Specs), không viết code và không vẽ file sơ đồ .drawio",
+      "measure": "0 màn hình thanh toán, 0 engine giả lập vật lý thời gian thực, chỉ hỗ trợ 3 MCU chuẩn IOT102 ở bản v1.0",
+      "covers": [
+        "T-09"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "C-03",
+      "category": "accounts",
+      "mode": "self-signup",
+      "statement": "Sinh viên tự đăng ký / đăng nhập qua Google OAuth 2.0 (ưu tiên email @fpt.edu.vn hoặc Gmail) và Email + Mật khẩu (có khôi phục mật khẩu); tài khoản Quản trị viên (Admin) được khởi tạo sẵn nội bộ (seed), không cho phép người dùng tự đăng ký quyền Admin",
+      "measure": "2 vai trò RBAC (STUDENT, ADMIN); phiên đăng nhập JWT/Session HttpOnly",
+      "status": "confirmed"
+    },
+    {
+      "id": "C-04",
+      "category": "users",
+      "statement": "Đối tượng người dùng chính là sinh viên FPT học môn IOT102 (làm việc cá nhân hoặc đại diện nhóm đồ án) và Quản trị viên vận hành nền tảng",
+      "measure": "Đáp ứng 500–2.000 tài khoản sinh viên/học kỳ, chịu tải >= 100 người dùng đồng thời (CCU) vào cao điểm chốt đồ án",
+      "status": "confirmed"
+    },
+    {
+      "id": "C-05",
+      "category": "data",
+      "statement": "PostgreSQL lưu trữ có cấu trúc Kho linh kiện (thông số chân/nguồn JSONB), Chủ đề mẫu, Project, Danh sách linh kiện sẵn có, Lịch sử chat, Bản chụp giải pháp bất biến (ProjectVersionSnapshot) và Nhật ký nhu cầu ngoài kho / gọi AI",
+      "measure": "Lưu trữ >= 50.000 bản ghi Project/Snapshot; sao lưu tự động mỗi 24 giờ; không lưu dữ liệu thẻ/thanh toán nhạy cảm",
+      "status": "confirmed"
+    },
+    {
+      "id": "C-06",
+      "category": "integration",
+      "statement": "Tích hợp Google OAuth 2.0 để xác thực và 1 nhà cung cấp LLM hỗ trợ Structured JSON Output (Gemini / OpenAI) kèm chế độ Mock xác định phục vụ kiểm thử tự động của đội Dev",
+      "measure": "100% phản hồi trích xuất Spec Card và sinh giải pháp từ LLM được kiểm định qua JSON Schema Validation",
+      "status": "confirmed"
+    },
+    {
+      "id": "C-07",
+      "category": "nfr",
+      "statement": "Hiệu năng, độ tin cậy và bảo mật cho tác vụ Rule Engine và sinh giải pháp AI",
+      "measure": "API thường & kiểm tra Rule Engine p95 <= 500 ms; phản hồi mỗi lượt chat AI p95 <= 8 s; sinh trọn bộ giải pháp (BOM + Sơ đồ 2D + Code .ino + Hướng dẫn) p95 <= 45 s; 0 API key lộ phía trình duyệt",
+      "status": "confirmed"
+    }
+  ],
+  "rules": [
+    {
+      "id": "BR-01",
+      "family": "access",
+      "flow": "F-01",
+      "type": "Authorization",
+      "statement": "Sinh viên chỉ được xem, chỉnh sửa và tái sinh các Project IOT102 thuộc quyền sở hữu của chính mình; mở hoặc gọi API vào Project của người khác bị từ chối (HTTP 403), danh sách chỉ trả về bản ghi của chính mình",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-02",
+      "family": "permission",
+      "flow": "*",
+      "type": "Authorization",
+      "statement": "Chỉ vai trò Quản trị viên mới có quyền thêm, sửa, lưu trữ Kho linh kiện, Chủ đề mẫu, Cấu hình Quota và xem Dashboard thống kê; vai trò khác gọi thẳng API quản trị bị từ chối (HTTP 403); phân quyền RBAC lấy từ phiên đăng nhập trên máy chủ",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-03",
+      "flow": "F-04",
+      "type": "Constraint",
+      "statement": "Kiểm tra tương thích kết nối mạng: Nếu Project chọn chế độ điều khiển qua Blynk hoặc Web Supabase nhưng Vi điều khiển đang khai báo là Arduino Uno R3 (không có WiFi tích hợp), hệ thống bắt buộc chặn chốt (HTTP 422) và yêu cầu đổi sang ESP8266 NodeMCU / ESP32 DevKit hoặc chuyển đề tài về chế độ Offline tại chỗ",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-04",
+      "flow": "F-04",
+      "type": "Constraint",
+      "statement": "Phân bổ chân bằng Rule Engine xác định (AI tuyệt đối không tự bịa số chân): Backend Rule Engine tự động gán chân từ Kho linh kiện chuẩn đảm bảo không trùng chân GPIO đơn lẻ, chỉ gộp chung dây SDA/SCL cho các module I2C khác địa chỉ (hoặc bus SPI khác chân CS), không gán thiết bị Output vào chân Input-only của ESP32 (GPIO 34–39) và loại trừ các chân cấm flash/boot nhạy cảm; nếu vượt quá số chân khả dụng của board thì chặn chốt (HTTP 422) kèm gợi ý nâng lên ESP32 hoặc bỏ bớt chức năng",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-05",
+      "family": "alert",
+      "flow": "F-04",
+      "type": "Action Enabler",
+      "statement": "Cảnh báo an toàn nguồn điện & Tải nặng: Khi mạch chứa thiết bị tải nặng/cảm ứng (Bơm nước, Quạt DC, Khóa chốt từ, Rơ-le đóng tải ngoài, hoặc từ 2 động cơ Servo trở lên) hoặc tổng dòng tiêu thụ ước tính vượt ngưỡng an toàn cấp từ chân 5V/3.3V của board (> 400 mA), hệ thống tự tạo cảnh báo mức Cao trên Sơ đồ nối dây (yêu cầu cấp Nguồn phụ 5V ngoài và nối chung GND) đồng thời tự bổ sung linh kiện Nguồn phụ/Rơ-le vào BOM",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-06",
+      "flow": "F-04",
+      "type": "Constraint",
+      "statement": "Khóa đồng bộ Sơ đồ chân và Code .ino (Output Gate): LLM sinh code bắt buộc phải dùng đúng danh sách hằng số chân từ bảng pin_mapping mà Rule Engine đã chốt; bộ kiểm định đầu ra đối chiếu các khai báo chân trong code với pin_mapping, nếu lệch chân hoặc thiếu module thì tự động yêu cầu sửa tối đa 2 lần trước khi báo lỗi (HTTP 502, không trừ Quota của sinh viên)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-07",
+      "family": "money",
+      "flow": "F-04",
+      "type": "Computation",
+      "statement": "Tính toán số lượng BOM cần mua thêm và chi phí dự kiến: Số lượng cần mua thêm của từng mã linh kiện = max(0, Tổng số lượng mạch cần - Số lượng sinh viên khai báo sẵn có); tiền lưu bằng số nguyên VND (>= 0), máy chủ tự tính Tổng chi phí dự kiến mua thêm = tổng (Số lượng cần mua thêm * Đơn giá tham khảo VND), linh kiện tận dụng sẵn có tính 0 đồng, không tin tổng tiền gửi từ trình duyệt",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-08",
+      "flow": "F-03",
+      "type": "Action Enabler",
+      "statement": "Xử lý yêu cầu linh kiện ngoài Kho: Khi sinh viên hỏi hoặc đòi chức năng/linh kiện chưa có trong Kho linh kiện đang ACTIVE, AI không được bịa thông số chân mà phải từ chối mềm, đề xuất phương án thay thế tương đương sẵn có trong Kho IOT102 và tự động ghi nhận từ khóa yêu cầu vào bảng Nhu cầu ngoài kho cho Quản trị viên",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-09",
+      "family": "limits",
+      "flow": "*",
+      "type": "Constraint",
+      "statement": "Giới hạn Quota miễn phí và kiểm tra biên số nhập vào: Mặc định mỗi tài khoản Sinh viên có tối đa 5 Project đang hoạt động, mỗi Project tối đa 5 lần sinh/tái sinh giải pháp (1 <= lần sinh <= 5), tối đa 40 lượt chat AI/ngày (vượt giới hạn trả HTTP 429); mọi số lượng linh kiện nhập vào phải nằm trong khoảng từ 1 đến 20 (số lượng sở hữu từ 0 đến 20), đơn giá >= 0 VND, ngoài giới hạn hoặc số âm bị từ chối (HTTP 400) và chỉ rõ ô sai",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-10",
+      "family": "lifecycle",
+      "flow": "F-05",
+      "type": "State",
+      "statement": "Chuyển trạng thái Project đúng trình tự: DRAFT (Đang tư vấn) -> SPEC_LOCKED (Đã chốt Spec Card, không còn lỗi xung đột phần cứng) -> GENERATED (Đã sinh giải pháp vN) -> EDITING (Mở khóa chỉnh sửa) -> SPEC_LOCKED -> GENERATED (hoặc ARCHIVED); gọi API sinh code/sơ đồ khi chưa qua bước kiểm tra SPEC_LOCKED bị từ chối (HTTP 409)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-11",
+      "family": "delete",
+      "flow": "F-06",
+      "type": "Constraint",
+      "statement": "Xóa mềm danh mục & Bất biến bản chụp (Snapshot): Mỗi phiên bản giải pháp đã sinh được lưu thành bản chụp append-only (không sửa, không xóa) chứa đầy đủ BOM, pin_mapping, code .ino và hướng dẫn tại thời điểm đó; xóa Linh kiện hoặc Chủ đề mẫu đã có lịch sử sử dụng chỉ là lưu trữ mềm (ARCHIVED, ẩn khỏi tư vấn mới nhưng Project cũ vẫn hiển thị nguyên vẹn)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-12",
+      "family": "unique",
+      "flow": "F-06",
+      "type": "Constraint",
+      "statement": "Định danh duy nhất: Email tài khoản, mã chuẩn linh kiện (component_code) và đường dẫn định danh chủ đề mẫu (topic_slug) là duy nhất trên toàn hệ thống; tạo mới hoặc cập nhật trùng mã bị từ chối (HTTP 409)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-13",
+      "family": "blocked",
+      "flow": "F-06",
+      "type": "Action Enabler",
+      "statement": "Chặn sử dụng danh mục bị khóa/ngừng kích hoạt: Khi một linh kiện đang ở trạng thái ARCHIVED (tạm ngưng), hệ thống chặn thêm mới linh kiện đó vào Spec Card (HTTP 409) và nêu lý do; khi tài khoản người dùng bị Quản trị viên khóa do spam, hệ thống chặn mọi thao tác tạo Project và gọi AI (HTTP 403)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-14",
+      "family": "audit",
+      "flow": "F-08",
+      "type": "Constraint",
+      "statement": "Nhật ký thao tác & Truy vết AI: Mọi thao tác thêm, sửa, lưu trữ Kho linh kiện, Chủ đề mẫu, Cấu hình Quota của Quản trị viên và mọi lượt gọi AI sinh giải pháp đều ghi nhật ký audit (ai, vai trò, thời điểm UTC, đối tượng, trạng thái/token); nhật ký chỉ ghi thêm, không sửa, không xóa",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-15",
+      "flow": "F-02",
+      "type": "Constraint",
+      "statement": "Mỗi Project bắt buộc phải chọn đúng 1 mạch Vi điều khiển chính (Arduino Uno R3, ESP8266 NodeMCU hoặc ESP32 DevKit) và danh sách linh kiện khai báo sẵn có chỉ chấp nhận các mã linh kiện đang ACTIVE với số lượng nguyên từ 0 đến 20 (HTTP 400 nếu sai)",
+      "status": "confirmed"
+    },
+    {
+      "id": "BR-16",
+      "flow": "F-07",
+      "type": "Constraint",
+      "statement": "Chủ đề mẫu chỉ được tham chiếu tới các linh kiện đang ACTIVE trong Kho; cấu hình Quota toàn hệ thống phải nằm trong ngưỡng an toàn (1 <= số Project tối đa <= 50, 1 <= số lần Regenerate <= 20, 5 <= số tin nhắn AI/ngày <= 500; ngoài ngưỡng trả HTTP 400)",
+      "status": "confirmed"
+    }
+  ],
+  "families_none": {
+    "overlap": "Hệ thống tư vấn và sinh hồ sơ kỹ thuật đồ án IoT theo Project độc lập của từng sinh viên, không có nghiệp vụ đặt lịch hẹn hay chia ca theo khung giờ",
+    "approval": "Người dùng đã xác nhận không có luồng Giảng viên hay Quản trị viên phê duyệt đồ án của sinh viên ở bản MVP; sinh viên tự chốt Spec Card của mình",
+    "dates": "Hệ thống không có nghiệp vụ hạn nộp bài hay đặt lịch tương lai; bộ lọc thống kê Admin chỉ truy vấn khoảng ngày lịch sử"
+  },
+  "questions": [
+    {
+      "id": "Q-01",
+      "round": 1,
+      "text": "Mức độ 'Simulator' của hệ thống: mô phỏng tương tác thời gian thực kiểu Tinkercad/Wokwi hay sinh Sơ đồ đi dây trực quan + BOM + Code + Hướng dẫn?",
+      "default": "B kết hợp xuất file Wokwi",
+      "why": "Định hình phạm vi cốt lõi của sản phẩm",
+      "ref": "R1-Q1",
+      "answer": "Chọn 1.B: Chưa làm mô phỏng kiểu Tinkercad; chỉ sinh Sơ đồ đi dây trực quan cho người dùng nhìn lắp theo + BOM + Code .ino + Hướng dẫn",
+      "status": "answered"
+    },
+    {
+      "id": "Q-02",
+      "round": 1,
+      "text": "Các vai trò (Actors) trên hệ thống gồm những ai?",
+      "default": "2 vai trò: Sinh viên và Quản trị viên (Admin nạp kho linh kiện chuẩn + đề tài mẫu)",
+      "why": "Xác định Actor và phân quyền RBAC",
+      "ref": "R1-Q2",
+      "answer": "2 vai trò: Sinh viên (người dùng cuối) và Quản trị viên (nạp & quản lý kho linh kiện chuẩn + chủ đề mẫu để AI không bịa); không có vai trò Giảng viên",
+      "status": "answered"
+    },
+    {
+      "id": "Q-03",
+      "round": 1,
+      "text": "Luồng hội thoại chốt phương án với Chatbot AI diễn ra theo khung dẫn dắt + Bảng chốt Spec Card hay chat tự do?",
+      "default": "Luồng A: Chat có khung dẫn dắt + Bảng phương án chốt (Spec Card)",
+      "why": "Luồng trải nghiệm chính F-03 & F-04",
+      "ref": "R1-Q3",
+      "answer": "Chọn Luồng A: Chat có khung dẫn dắt [Tín hiệu đầu vào -> Điều kiện xử lý -> Hành động đầu ra] + Bảng phương án chốt (Spec Card) để xác nhận trước khi sinh giải pháp",
+      "status": "answered"
+    },
+    {
+      "id": "Q-04",
+      "round": 1,
+      "text": "Mức độ hỗ trợ điều khiển qua Web/App (Blynk, Supabase)?",
+      "default": "Mức 1 cho Blynk + template Web Dashboard cho Supabase",
+      "why": "Giới hạn phạm vi đầu ra phần mềm điều khiển",
+      "ref": "R1-Q4",
+      "answer": "Chỉ làm Mức 1 ở bản đầu: Sinh code vi điều khiển gắn sẵn biến mạng + bài hướng dẫn từng bước cấu hình Blynk hoặc tích hợp Web trên Supabase (Mức 2 tự sinh source Web Dashboard để dành mở rộng sau này)",
+      "status": "answered"
+    },
+    {
+      "id": "Q-05",
+      "round": 1,
+      "text": "Xử lý khi sinh viên muốn đổi ý / đổi linh kiện sau khi đã chốt giải pháp và phạm vi bàn giao hiện tại?",
+      "default": "Cho phép mở khóa chỉnh sửa & tái sinh (Regenerate) trên cùng Project",
+      "why": "Vòng đời chỉnh sửa phiên bản Project",
+      "ref": "R1-Q5",
+      "answer": "Cho phép mở khóa chỉnh sửa & tái sinh (Regenerate) phiên bản mới trên cùng Project. Phạm vi công việc hiện tại: chỉ làm Tài liệu & Spec chi tiết bàn giao cho đội Dev code, không viết code và không vẽ sơ đồ",
+      "status": "answered"
+    },
+    {
+      "id": "Q-06",
+      "round": 2,
+      "text": "Mô hình 'Bán giải pháp' & Thu phí thanh toán có đưa vào bản đầu (MVP) chưa?",
+      "default": "Freemium + mở khóa qua VietQR/PayOS",
+      "why": "Quyết định có xây luồng thanh toán ở MVP hay không",
+      "ref": "R2-Q1",
+      "answer": "Chưa làm thanh toán ở bản đầu: mở miễn phí để chạy thực tế và thu hút người dùng trước, tính năng thanh toán đưa vào giai đoạn sau",
+      "status": "answered"
+    },
+    {
+      "id": "Q-07",
+      "round": 2,
+      "text": "Phạm vi Vi điều khiển, thông tin BOM và cách xử lý linh kiện trường phát sẵn có?",
+      "default": "3 dòng board chuẩn IOT102 (Arduino Uno R3, ESP8266, ESP32); BOM có tên, ảnh, số lượng, công dụng, giá ước tính và link mua",
+      "why": "Xác định cấu trúc Kho linh kiện, BOM và tính năng Khai báo linh kiện sẵn có",
+      "ref": "R2-Q2",
+      "answer": "Hỗ trợ 3 mạch chuẩn trường phát (Arduino Uno R3, ESP8266, ESP32) + linh kiện ngoại vi trong Kho; bổ sung tính năng Khai báo/xác nhận linh kiện sẵn có (đồ trường phát) ngay sau khi chọn chủ đề để tách BOM thành [Đã có] và [Cần mua thêm + giá tham khảo + link mua]",
+      "status": "answered"
+    },
+    {
+      "id": "Q-08",
+      "round": 2,
+      "text": "Chuẩn hiển thị 'Sơ đồ đi dây cho người dùng nhìn' trên giao diện Web?",
+      "default": "Phương án 1: Sơ đồ nối chân 2D dạng khối theo màu dây + Bảng checklist hướng dẫn cắm dây từng bước",
+      "why": "Đặc tả rõ giao diện và cấu trúc JSON đầu ra cho đội Frontend",
+      "ref": "R2-Q3",
+      "answer": "Chọn Phương án 1: Sơ đồ nối chân 2D trực quan giữa Board và các Module theo màu dây chuẩn (Đỏ=VCC, Đen=GND, Màu=GPIO) kèm Bảng hướng dẫn cắm dây từng bước có ô tick hoàn thành",
+      "status": "answered"
+    },
+    {
+      "id": "Q-09",
+      "round": 2,
+      "text": "Cơ chế đăng nhập và quản lý tài khoản Sinh viên / Admin?",
+      "default": "Google OAuth / Email + mật khẩu cho Sinh viên; Admin khởi tạo sẵn nội bộ",
+      "why": "Ràng buộc xác thực và phân quyền",
+      "ref": "R2-Q4",
+      "answer": "Sinh viên tự đăng ký/đăng nhập qua Google OAuth hoặc Email + mật khẩu; tài khoản Admin cấu hình sẵn nội bộ; bắt buộc đăng nhập để lưu và sinh giải pháp Project",
+      "status": "answered"
+    },
+    {
+      "id": "Q-10",
+      "round": 2,
+      "text": "Định hướng Công nghệ (Tech Stack) tham chiếu trong Spec cho đội Dev?",
+      "default": "Next.js/React + Node.js/TypeScript + PostgreSQL + LLM API hỗ trợ Structured JSON Output",
+      "why": "Định hình kiến trúc tham chiếu, DB Schema và API Contract",
+      "ref": "R2-Q5",
+      "answer": "Đặc tả nghiệp vụ rõ ràng kèm kiến trúc tham chiếu Next.js/React + Node.js/TypeScript + PostgreSQL + LLM hỗ trợ Structured JSON Output (Gemini/OpenAI)",
+      "status": "answered"
+    },
+    {
+      "id": "Q-11",
+      "round": 3,
+      "text": "Quy tắc xử lý khi Mạch trường phát xung đột với chức năng (Arduino Uno thiếu WiFi cho Blynk/Supabase, hoặc thiếu chân GPIO)?",
+      "default": "Chặn cảnh báo trên Spec Card và bắt chọn đổi lên ESP8266/ESP32 hoặc chuyển về Offline / bỏ bớt chức năng",
+      "why": "Quy tắc BR-03 & BR-04 đảm bảo mạch chạy được thực tế",
+      "ref": "R3-Q1",
+      "answer": "Chặn chốt trên Spec Card khi xung đột: thiếu WiFi (Uno R3 + Blynk/Supabase) thì bắt chọn đổi sang ESP8266/ESP32 hoặc chuyển về Offline; thiếu chân GPIO thì yêu cầu bỏ bớt chức năng, gộp I2C hoặc nâng lên ESP32",
+      "status": "answered"
+    },
+    {
+      "id": "Q-12",
+      "round": 3,
+      "text": "Phân vai giữa AI (LLM) và Backend Rule Engine khi gán chân cắm & kiểm tra nguồn điện?",
+      "default": "AI chỉ trích xuất module & logic; Backend Rule Engine phân bổ chân xác định & chèn cảnh báo nguồn phụ 5V; sau đó AI mới sinh code .ino theo bảng chân cố định",
+      "why": "Chống 100% lỗi AI bịa chân cắm hoặc gây sập nguồn cháy mạch (BR-04, BR-05, BR-06)",
+      "ref": "R3-Q2",
+      "answer": "Chốt cứng kiến trúc: AI tuyệt đối không tự gán chân; Backend Rule Engine phân bổ chân GPIO hợp lệ và tự thêm cảnh báo Nguồn phụ 5V/Rơ-le cho tải nặng, sau đó AI mới sinh code .ino khớp tuyệt đối bảng chân đã khóa",
+      "status": "answered"
+    },
+    {
+      "id": "Q-13",
+      "round": 3,
+      "text": "Xử lý khi sinh viên chat yêu cầu chức năng/linh kiện lạ ngoài Kho linh kiện của Admin?",
+      "default": "Từ chối mềm + đề xuất linh kiện tương đương có trong Kho + ghi log vào danh sách Nhu cầu ngoài kho cho Admin",
+      "why": "Quy tắc BR-08 chống bịa phần cứng và thu thập dữ liệu mở rộng kho",
+      "ref": "R3-Q3",
+      "answer": "Từ chối mềm, giải thích chỉ hỗ trợ linh kiện đã kiểm định, gợi ý phương án thay thế tương đương sẵn có trong Kho IOT102 và tự động lưu log nhu cầu thiếu cho Admin",
+      "status": "answered"
+    },
+    {
+      "id": "Q-14",
+      "round": 3,
+      "text": "Giới hạn Quota chống spam chi phí AI ở bản miễn phí và cơ chế bảo toàn dữ liệu khi Admin sửa/xóa linh kiện?",
+      "default": "Tối đa 5 Project/tài khoản, 5 lần sinh/Project, 40 lượt chat/ngày (Admin chỉnh được); xóa mềm ARCHIVED + lưu Snapshot bất biến",
+      "why": "Quy tắc BR-09 & BR-11 bảo vệ ngân sách API và toàn vẹn lịch sử Project",
+      "ref": "R3-Q4",
+      "answer": "Áp dụng Quota mặc định (5 Project/tài khoản, 5 lần Chốt/Regenerate mỗi Project, 40 tin nhắn AI/ngày, Admin tùy chỉnh được) kết hợp xóa mềm linh kiện (ARCHIVED) và lưu Snapshot bất biến cho mỗi phiên bản giải pháp đã sinh",
+      "status": "answered"
+    },
+    {
+      "id": "Q-15",
+      "round": 3,
+      "text": "Các chỉ số thống kê trên trang Admin phục vụ chuẩn bị thương mại hóa?",
+      "default": "4 chỉ số: Tổng Project & tỷ lệ chốt, Top chủ đề hot, Top linh kiện sinh viên phải mua thêm nhiều nhất, Danh sách linh kiện ngoài kho được hỏi nhiều nhất",
+      "why": "Luồng F-08 hỗ trợ quyết định kinh doanh bán giải pháp/linh kiện giai đoạn sau",
+      "ref": "R3-Q5",
+      "answer": "Thống kê 4 chỉ số cốt lõi trên Admin Dashboard: Tổng Project & tỷ lệ chốt giải pháp, Top chủ đề IOT102, Top linh kiện cần mua thêm nhiều nhất, và Danh sách nhu cầu linh kiện ngoài kho",
+      "status": "answered"
+    }
+  ],
+  "confirmed": true,
+  "createdAt": "2026-12-15T13:40:00.000Z",
+  "confirmedAt": "2026-12-15T13:54:22.390Z"
+}

@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install
+        run: |
+          npm install
+          npm ci --prefix backend
+          npm ci --prefix frontend
+      - name: lint
+        run: npm run lint
+      - name: typecheck
+        run: npm run typecheck
+      - name: test
+        run: npm test
+      - name: build
+        run: npm run build
+      - name: validator ba-session
+        run: node scripts/validators/ba-session.mjs check --session docs/ba-session.json --require-confirmed
+      - name: validator validate-decisions
+        run: node scripts/validators/validate-decisions.mjs docs/decisions.md --require-closed
+      - name: validator validate-srs-doc
+        run: node scripts/validators/validate-srs-doc.mjs docs/SRS.md --require-rtm --strict
+      - name: validator validate-user-stories
+        run: node scripts/validators/validate-user-stories.mjs docs/user-stories.md --strict --require-req --require-ready
+      - name: validator validate-drawio
+        run: node scripts/validators/validate-drawio.mjs docs/diagrams/activity.drawio docs/diagrams/erd.drawio docs/diagrams/usecase.drawio --strict-warnings --audit-crossings
+      - name: validator lint-motion
+        run: node scripts/validators/lint-motion.mjs frontend/src
+      - name: harness-score (L4 gate)
+        run: npx --yes harness-score --min-level 4

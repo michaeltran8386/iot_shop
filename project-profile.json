@@ -1,0 +1,264 @@
+{
+  "start_here": "Do NOT plan or write docs/code from this file. Run: node \"C:/Users/xuan sinh/.gemini/config/skills/project-router/scripts/flow.mjs\" next — then do exactly that card and finish with `flow.mjs done`. Repeat until \"All steps done\". The delivery report is rejected unless project-flow.json shows every step done.",
+  "version": "1.17.0",
+  "topic_excerpt": "# Nền tảng Web AI Tư vấn & Tự động Sinh Hồ sơ Giải pháp Đồ án IOT102 (FPT University) ## Bối cảnh & Bài toán Sinh viên học bộ môn IOT102 tại Đại học FPT làm đồ án tổng kết theo nhóm với các chủ đề thự",
+  "project_type": "runtime_ai_app",
+  "preset": "P4",
+  "product": {
+    "kind": "system",
+    "addons": {
+      "accounts": true,
+      "database": true,
+      "admin": true,
+      "ai": true
+    }
+  },
+  "ai_surface": "runtime_llm",
+  "risk": "high",
+  "team": {
+    "mode": "solo",
+    "size": 1,
+    "source": "flag"
+  },
+  "kickoff": {
+    "team_size": 1,
+    "timebox": {
+      "kind": "semester",
+      "weeks": 10
+    },
+    "scope": "mvp",
+    "ai": true,
+    "product": "system",
+    "user_said": "he thong quan ly, 1 nguoi, 10 tuan, MVP, co dang nhap luu du lieu AI va trang quan tri"
+  },
+  "scope": "mvp",
+  "harness_target": 4,
+  "domains": [],
+  "signals": [
+    "chatbot",
+    "thanh toán",
+    "sơ đồ"
+  ],
+  "steps": [
+    {
+      "order": 1,
+      "skill": "ba-interview",
+      "why": "BA interview before any spec: 3 rounds (main flows → constraints → business rules) → docs/ba-brief.md → user OK (clarify banks + decisions.md)"
+    },
+    {
+      "order": 2,
+      "skill": "project-charter",
+      "why": "One-sentence product (no buzzwords), KPIs baseline → target, risk register P×I with owners; hackathon: hour plan that fits the time box, MVP cut, Responsible-AI flags"
+    },
+    {
+      "order": 3,
+      "skill": "requirements-agent",
+      "why": "Scope, BR, FR=REQ, NFR, RTM, TC",
+      "mode": "lite",
+      "depth": "summary"
+    },
+    {
+      "order": 4,
+      "skill": "se-requirements-docs",
+      "why": "Wiegers rules + SRS validator",
+      "mode": "validator"
+    },
+    {
+      "order": 5,
+      "skill": "user-stories",
+      "why": "US-XXX + Given/When/Then (Cho/Khi/Thì) + REQ links"
+    },
+    {
+      "order": 6,
+      "skill": "drawio-diagrams",
+      "why": "Use case / ERD / sequence / state / component via diagram.mjs (auto-layout, no hand-placed coordinates)",
+      "mode": "engine"
+    },
+    {
+      "order": 7,
+      "skill": "harness-core",
+      "why": "Choose T0/T1/T2 split; keep LLM out of business state",
+      "mode": "architect",
+      "depth": "module"
+    },
+    {
+      "order": 8,
+      "skill": "harness-core",
+      "why": "FR=REQ-IDs (EARS), tests tagged @spec",
+      "mode": "spec-sdd",
+      "depth": "module"
+    },
+    {
+      "order": 9,
+      "skill": "harness-core",
+      "why": "Solo repo: once the package skeleton exists (package.json/pyproject per app), run scaffold-dev-harness.mjs --profile project-profile.json → AGENTS.md, rules, hooks, test/typecheck scripts, CI; gate harness-score >= L4; re-run is safe",
+      "mode": "engineering",
+      "depth": "summary"
+    },
+    {
+      "order": 10,
+      "skill": "ui-awesome-design",
+      "why": "Pick 2–3 real design systems from awesome-design-md (local clone, never committed) as inspiration for ui-identity"
+    },
+    {
+      "order": 11,
+      "skill": "ui-ux-blueprint",
+      "why": "Screens per role from the stories, domain-fit patterns, real record fields, account screens, every state, navigation and flows → heuristic evaluation → clickable prototype the user approves before coding"
+    },
+    {
+      "order": 12,
+      "skill": "ui-identity",
+      "why": "Project-specific look from domain + picked references; contrast/brand/uniqueness check → tokens.css"
+    },
+    {
+      "order": 13,
+      "skill": "business-rules-checklist",
+      "why": "Dates, duplicates, state transitions, deletes, money, stale references — with test evidence"
+    },
+    {
+      "order": 14,
+      "skill": "test-driven-development",
+      "why": "Screen by screen: tests per REQ-ID, then attack probes on the running API",
+      "external": true
+    },
+    {
+      "order": 15,
+      "skill": "harness-runtime-ai",
+      "why": "Wire schema + validate + bounded repair before persisting LLM output",
+      "mode": "output-gate",
+      "depth": "module"
+    },
+    {
+      "order": 16,
+      "skill": "harness-runtime-ai",
+      "why": "Human approval before AI output becomes business state",
+      "mode": "hitl",
+      "depth": "module"
+    },
+    {
+      "order": 17,
+      "skill": "harness-runtime-ai",
+      "why": "Tool calls / side effects detected",
+      "mode": "tool-policy",
+      "depth": "module"
+    },
+    {
+      "order": 18,
+      "skill": "harness-runtime-ai",
+      "why": "Multiple channels: web, email",
+      "mode": "channel-adapter",
+      "depth": "module"
+    },
+    {
+      "order": 19,
+      "skill": "harness-ops",
+      "why": "Trace every LLM call (run_id, model, attempts, decision)",
+      "mode": "trace-replay",
+      "depth": "module"
+    },
+    {
+      "order": 20,
+      "skill": "harness-ops",
+      "why": "Golden tasks + deterministic graders, pass@k / pass^k",
+      "mode": "ai-eval",
+      "depth": "module"
+    },
+    {
+      "order": 21,
+      "skill": "harness-ops",
+      "why": "Feed gate/validator failures back into prompt, tests and skills",
+      "mode": "error-kb",
+      "depth": "summary"
+    },
+    {
+      "order": 22,
+      "skill": "harness-ops",
+      "why": "High-risk side effects: retries, checkpoints, compensation",
+      "mode": "state-resilience",
+      "depth": "module"
+    },
+    {
+      "order": 23,
+      "skill": "ui-motion",
+      "why": "Tab/page transitions with transform/opacity, reduced-motion; lint + frame/CLS measurement"
+    },
+    {
+      "order": 24,
+      "skill": "ponytail-review",
+      "why": "Review the change before handoff: correct, safe, under load, tested, fast, lean",
+      "external": true
+    },
+    {
+      "order": 25,
+      "skill": "release-deploy",
+      "why": "Run it where people can open it (user-approved host or local), smoke test, rollback note, demo script, README + demo accounts, .env.example, retro; hackathon: pitch outline"
+    },
+    {
+      "order": 26,
+      "skill": "verify-delivery",
+      "why": "Validators + real browser (desktop/375px) + real provider → docs/delivery-report.md",
+      "mode": "full"
+    }
+  ],
+  "external_skills": [
+    {
+      "name": "test-driven-development",
+      "available": true,
+      "path": "C:/Users/xuan sinh/.gemini/config/plugins/agent-skills/skills/test-driven-development",
+      "fallback": "Write the failing test for the REQ-ID first, then code, then run the suite."
+    },
+    {
+      "name": "ponytail-review",
+      "available": true,
+      "path": "C:/Users/xuan sinh/.claude/skills/ponytail-review",
+      "fallback": "Review in this order: correct, safe, holds under load, risky code tested, fast enough, every line needed; read connected code, not only the diff."
+    }
+  ],
+  "questions": [],
+  "gates": {
+    "consent": "once",
+    "clarify_max_questions": 4,
+    "ba_interview": {
+      "rounds": 3,
+      "max_per_round": 5,
+      "require_confirmed": true
+    },
+    "policy": "C:/Users/xuan sinh/.gemini/config/skills/project-router/references/consent-policy.md"
+  },
+  "verify_runtime": true,
+  "harness_score": "run: npx --yes harness-score --min-level 4 (CI-04 pre-commit activates after git init)",
+  "flow_only": {
+    "note": "flow.mjs runs these checks at the right step. Running them yourself does not finish a step; only `flow.mjs done` does.",
+    "validators": [
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ba-interview/scripts/ba-session.mjs\" check --session docs/ba-session.json --require-confirmed",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/clarify/scripts/validate-decisions.mjs\" docs/decisions.md --require-closed",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/se-requirements-docs/scripts/validate-srs-doc.mjs\" docs/SRS.md --require-rtm --strict",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/user-stories/scripts/validate-user-stories.mjs\" docs/user-stories.md --strict --require-req --require-ready",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/drawio-diagrams/scripts/validate-drawio.mjs\" <each docs/diagrams/*.drawio> --strict-warnings --audit-crossings",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/business-rules-checklist/scripts/validate-checklist.mjs\" docs/business-rules-checklist.md",
+      "<project test command>",
+      "<project typecheck/lint command>",
+      "npx --yes harness-score --min-level 4",
+      "<project AI eval command (golden set, mock + real provider)>",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/project-charter/scripts/charter.mjs\" check docs/charter.md",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ui-awesome-design/scripts/design-refs.mjs\" check",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ui-ux-blueprint/scripts/ux.mjs\" check",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ui-ux-blueprint/scripts/heuristics.mjs\" check",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ui-identity/scripts/identity.mjs\" check design-tokens.json --record \"IOT_project\"",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/ui-motion/scripts/lint-motion.mjs\" <frontend src dir>",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/release-deploy/scripts/release.mjs\" check",
+      "node \"C:/Users/xuan sinh/.gemini/config/skills/verify-delivery/scripts/validate-delivery-report.mjs\" docs/delivery-report.md --ai --motion --harness 4 --flow project-flow.json"
+    ],
+    "done_checklist": [
+      "All validators above exit 0",
+      "Main flow + error flow walked in a real browser; screenshots at desktop and 375px; 0 console errors",
+      "Empty / loading / error states visible in UI",
+      "At least 1 call with the REAL provider succeeded (model name valid, key works) — mocks do not count",
+      "LLM output never persisted without passing the output gate",
+      "docs/decisions.md lists every [ASSUMED] decision; final report repeats them",
+      "npx --yes harness-score --min-level 4 passes (dev harness, scaffolded before feature code)",
+      "Skill gaps found during the project noted in skill-inbox/"
+    ]
+  },
+  "topic_file": "TOPIC.txt"
+}

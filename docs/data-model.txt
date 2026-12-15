@@ -1,0 +1,108 @@
+// Mô hình dữ liệu — Nền tảng Web AI Tư vấn & Sinh Hồ sơ Giải pháp Đồ án IOT102
+
+# users — Tài khoản
+full_name: text! 2..80 — Họ tên
+email: email! unique — Email
+phone: phone — Số điện thoại
+password_hash: text — Mật khẩu đã mã hóa
+role: text! {Sinh viên|Quản trị viên} — Vai trò
+status: text! {Đang hoạt động|Chờ kích hoạt|Đã khóa} = "Đang hoạt động" — Trạng thái
+suspended_reason: text 0..300 — Lý do khóa tài khoản
+avatar_url: file — Ảnh đại diện
+last_login_at: datetime — Đăng nhập gần nhất
+
+# sessions — Phiên đăng nhập
+user_id -> users! — Tài khoản
+token_hash: text! unique — Mã phiên đã mã hóa
+kind: text! {login|invite|reset} — Loại mã
+expires_at: datetime! — Hết hạn
+used_at: datetime — Đã dùng lúc
+
+# audit_logs — Nhật ký hệ thống
+user_id -> users — Người thao tác
+action: text! — Hành động
+table_name: text! — Đối tượng
+record_id: int 0..1000000000 — Mã bản ghi
+before_json: json — Trước
+after_json: json — Sau
+result: text! {Thành công|Bị từ chối} — Kết quả
+
+# system_quotas — Cấu hình hạn mức Quota
+max_active_projects: int! 1..50 = 5 — Số Project tối đa mỗi tài khoản
+max_generations_per_project: int! 1..20 = 5 — Số lần sinh tối đa mỗi Project
+max_daily_chat_messages: int! 5..500 = 40 — Số lượt chat AI mỗi ngày
+note: text 0..300 — Ghi chú điều chỉnh
+updated_by -> users — Người cập nhật
+
+# iot_components — Kho linh kiện chuẩn IOT102
+component_code: text! unique 2..64 — Mã linh kiện
+name_vi: text! 2..150 — Tên linh kiện
+category: text! {MCU|SENSOR|ACTUATOR|DISPLAY|COMMUNICATION|POWER_ACCESSORY} — Nhóm linh kiện
+image_url: url — Ảnh minh họa
+operating_voltage: text! {3.3V|5V|3.3V_5V|5V_12V_EXT} — Điện áp hoạt động
+logic_voltage_v: real! 3.0..5.5 — Điện áp logic (V)
+peak_current_ma: int! 0..2000 — Dòng tiêu thụ đỉnh (mA)
+requires_external_power: bool! = false — Cần nguồn phụ ngoài
+has_builtin_wifi: bool! = false — Có WiFi tích hợp
+is_common_school_issued: bool! = false — Đồ trường thường phát
+reference_price_vnd: money! 0..5000000 — Giá tham khảo (VND)
+purchase_url: url — Link mua tham khảo
+arduino_libraries_json: json! — Thư viện Arduino IDE
+pin_schema_json: json! — Sơ đồ chân pin (JSON)
+status: text! {ACTIVE|ARCHIVED} = "ACTIVE" — Trạng thái
+
+# topic_templates — Chủ đề đồ án mẫu IOT102
+topic_slug: text! unique 2..80 — Mã chủ đề
+title_vi: text! 2..150 — Tên chủ đề
+description_vi: longtext! — Mô tả đề tài
+default_school_kit_json: json! — Linh kiện trường thường phát
+suggested_functions_json: json! — Chức năng gợi ý mẫu
+status: text! {ACTIVE|ARCHIVED} = "ACTIVE" — Trạng thái
+
+#* projects — Đồ án IOT102
+owner_user_id -> users! — Sinh viên sở hữu
+topic_template_id -> topic_templates — Chủ đề mẫu
+project_title: text! 2..200 — Tên đồ án
+mcu_component_code: text! 2..64 — Mạch vi điều khiển chính
+connectivity_mode: text! {OFFLINE|BLYNK|SUPABASE_WEB} = "OFFLINE" — Chế độ điều khiển từ xa
+status: text! {DRAFT|SPEC_LOCKED|GENERATED|EDITING|ARCHIVED} = "DRAFT" — Trạng thái
+spec_card_json: json! — Bảng phương án chốt (Spec Card)
+generation_count: int! 0..20 = 0 — Số lần đã sinh giải pháp
+latest_version_no: int! 0..20 = 0 — Phiên bản mới nhất
++history
+~ people:users place:none(hệ thống web trực tuyến) catalog:topic_templates,iot_components history:+ events:chat_messages,project_owned_items,unmet_component_requests papers:project_version_snapshots money:project_version_snapshots measures:none(dòng tải và chân cắm lưu trong bản chụp)
+
+# project_owned_items — Linh kiện sẵn có (đồ trường phát)
+project_id -> projects! — Đồ án
+component_id -> iot_components! — Linh kiện
+component_code: text! 2..64 — Mã linh kiện
+qty_owned: int! 0..20 — Số lượng đang có
+
+# chat_messages — Lịch sử hội thoại AI
+project_id -> projects! — Đồ án
+user_id -> users! — Người gửi
+sender_role: text! {USER|ASSISTANT|SYSTEM} — Vai trò gửi
+content: longtext! — Nội dung tin nhắn
+spec_delta_json: json — Thay đổi Spec Card
+model_name: text 0..64 — Model AI xử lý
+tokens_used: int! 0..500000 = 0 — Số token tiêu thụ
+
+# project_version_snapshots — Bản chụp giải pháp bất biến
+project_id -> projects! — Đồ án
+version_number: int! 1..20 — Phiên bản
+locked_spec_json: json! — Spec đã khóa
+bom_json: json! — Bảng BOM 2 nhóm
+total_additional_cost_vnd: money! 0..50000000 — Chi phí mua thêm (VND)
+wiring_view_json: json! — Sơ đồ nối dây 2D & Checklist
+firmware_ino_code: longtext! — Mã nguồn firmware (.ino)
+remote_setup_guide_md: longtext! — Hướng dẫn điều khiển Mức 1
+diff_summary_json: json — So sánh thay đổi bản trước
+checklist_progress_json: json! — Tiến độ cắm dây
+
+# unmet_component_requests — Nhu cầu linh kiện ngoài kho
+project_id -> projects! — Đồ án
+user_id -> users! — Sinh viên yêu cầu
+requested_keyword: text! 2..150 — Từ khóa linh kiện ngoài kho
+user_message_excerpt: longtext! — Câu yêu cầu gốc
+suggested_alternative: text 0..150 — Phương án thay thế gợi ý
+resolution_status: text! {OPEN|ADDED_TO_CATALOG|WONT_SUPPORT} = "OPEN" — Trạng thái xử lý
