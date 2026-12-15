@@ -1,0 +1,91 @@
+{"circuit_id": "picow-veml7700-i2c", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "picow-veml7700-i2c", "reference": "U2", "component_id": "veml7700", "value": null}
+{"circuit_id": "picow-veml7700-i2c", "reference": "R1", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "picow-veml7700-i2c", "reference": "R2", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "picow-veml7700-i2c", "reference": "C1", "component_id": null, "value": "100 nF"}
+{"circuit_id": "picow-pir-motion", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "picow-pir-motion", "reference": "U2", "component_id": "ekmc1609111", "value": null}
+{"circuit_id": "uno-soil-moisture", "reference": "U1", "component_id": "arduino-uno-r3", "value": null}
+{"circuit_id": "uno-soil-moisture", "reference": "U2", "component_id": "dfrobot-sen0193", "value": null}
+{"circuit_id": "esp32-hcsr04-divider", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-hcsr04-divider", "reference": "U2", "component_id": "hc-sr04", "value": null}
+{"circuit_id": "esp32-hcsr04-divider", "reference": "R1", "component_id": null, "value": "1 kohm"}
+{"circuit_id": "esp32-hcsr04-divider", "reference": "R2", "component_id": null, "value": "2 kohm"}
+{"circuit_id": "picow-servo-buffered", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "picow-servo-buffered", "reference": "U2", "component_id": "sn74ahct125n", "value": null}
+{"circuit_id": "picow-servo-buffered", "reference": "M1", "component_id": "parallax-900-00005", "value": null}
+{"circuit_id": "picow-servo-buffered", "reference": "C1", "component_id": null, "value": "100 nF"}
+{"circuit_id": "picow-servo-buffered", "reference": "PS1", "component_id": null, "value": "Nguồn 5 V DC, tối thiểu 1 A"}
+{"circuit_id": "pico2-oled-status", "reference": "U1", "component_id": "raspberry-pi-pico-2", "value": null}
+{"circuit_id": "pico2-oled-status", "reference": "U2", "component_id": "dfrobot-dfr0486", "value": null}
+{"circuit_id": "esp32-nfc-uart", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-nfc-uart", "reference": "U2", "component_id": "dfrobot-dfr0231", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "U2", "component_id": "drv8833pwp", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "M1", "component_id": "adafruit-4547", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "BT1", "component_id": "energizer-a91", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "BT2", "component_id": "energizer-a91", "value": null}
+{"circuit_id": "picow-drv8833-pump", "reference": "C1", "component_id": null, "value": "10 uF gốm"}
+{"circuit_id": "picow-drv8833-pump", "reference": "C2", "component_id": null, "value": "2.2 uF 6.3 V"}
+{"circuit_id": "picow-drv8833-pump", "reference": "C3", "component_id": null, "value": "0.01 uF 16 V X7R"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "U2", "component_id": "drv8825pwp", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "M1", "component_id": "soyo-sy42sth47-1206a", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "PS1", "component_id": null, "value": "Nguồn 12 V DC, tối thiểu 2 A"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C1", "component_id": null, "value": "100 uF 35 V"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C2", "component_id": "vishay-k104-x7r", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C3", "component_id": "vishay-k104-x7r", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C4", "component_id": null, "value": "0.01 uF 50 V"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C5", "component_id": "vishay-k104-x7r", "value": null}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "C6", "component_id": null, "value": "0.47 uF 6.3 V"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "R1", "component_id": null, "value": "1 Mohm"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "R2", "component_id": null, "value": "22 kohm 1%"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "R3", "component_id": null, "value": "10 kohm 1%"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "R4", "component_id": null, "value": "0.2 ohm 0.5 W 1%"}
+{"circuit_id": "esp32-drv8825-stepper", "reference": "R5", "component_id": null, "value": "0.2 ohm 0.5 W 1%"}
+{"circuit_id": "picow-adapter-input", "reference": "PS1", "component_id": "adafruit-276", "value": null}
+{"circuit_id": "picow-adapter-input", "reference": "J1", "component_id": "samesky-pj-002a", "value": null}
+{"circuit_id": "picow-adapter-input", "reference": "F1", "component_id": "bourns-mf-r050", "value": null}
+{"circuit_id": "picow-adapter-input", "reference": "D1", "component_id": "1n5819", "value": null}
+{"circuit_id": "picow-adapter-input", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "esp32-scd41-co2", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-scd41-co2", "reference": "U2", "component_id": "scd41", "value": null}
+{"circuit_id": "esp32-scd41-co2", "reference": "U3", "component_id": "tlv1117-33", "value": null}
+{"circuit_id": "esp32-scd41-co2", "reference": "C1", "component_id": null, "value": "10 uF"}
+{"circuit_id": "esp32-scd41-co2", "reference": "C2", "component_id": null, "value": "10 uF gốm"}
+{"circuit_id": "esp32-scd41-co2", "reference": "R1", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "esp32-scd41-co2", "reference": "R2", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "esp32-water-valve-12v", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-water-valve-12v", "reference": "U2", "component_id": "uln2003an", "value": null}
+{"circuit_id": "esp32-water-valve-12v", "reference": "Y1", "component_id": "adafruit-997", "value": null}
+{"circuit_id": "esp32-water-valve-12v", "reference": "PS1", "component_id": null, "value": "Nguồn 12 V DC, tối thiểu 1 A"}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "U1", "component_id": "raspberry-pi-pico-w", "value": null}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "U2", "component_id": "drv8833pwp", "value": null}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "M1", "component_id": "pololu-2212", "value": null}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "PS1", "component_id": null, "value": "Nguồn 6 V DC, tối thiểu 2 A"}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "C1", "component_id": null, "value": "10 uF 25 V gốm"}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "C2", "component_id": null, "value": "2.2 uF 6.3 V"}
+{"circuit_id": "picow-gearmotor-drv8833", "reference": "C3", "component_id": null, "value": "0.01 uF 16 V X7R"}
+{"circuit_id": "pico2-hall-door", "reference": "U1", "component_id": "raspberry-pi-pico-2", "value": null}
+{"circuit_id": "pico2-hall-door", "reference": "U2", "component_id": "drv5023ajlpg", "value": null}
+{"circuit_id": "pico2-hall-door", "reference": "R1", "component_id": null, "value": "10 kohm"}
+{"circuit_id": "pico2-hall-door", "reference": "C1", "component_id": "vishay-k104-x7r", "value": null}
+{"circuit_id": "uno-dht22", "reference": "U1", "component_id": "arduino-uno-r3", "value": null}
+{"circuit_id": "uno-dht22", "reference": "U2", "component_id": "dfrobot-sen0137", "value": null}
+{"circuit_id": "esp32-bme280-i2c", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-bme280-i2c", "reference": "U2", "component_id": "bme280", "value": null}
+{"circuit_id": "esp32-bme280-i2c", "reference": "R1", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "esp32-bme280-i2c", "reference": "R2", "component_id": null, "value": "4.7 kohm"}
+{"circuit_id": "esp32-bme280-i2c", "reference": "C1", "component_id": null, "value": "100 nF"}
+{"circuit_id": "esp32-bme280-i2c", "reference": "C2", "component_id": null, "value": "100 nF"}
+{"circuit_id": "pico-sht31-i2c", "reference": "U1", "component_id": "raspberry-pi-pico", "value": null}
+{"circuit_id": "pico-sht31-i2c", "reference": "U2", "component_id": "sht31-dis", "value": null}
+{"circuit_id": "pico-sht31-i2c", "reference": "R1", "component_id": null, "value": "10 kohm"}
+{"circuit_id": "pico-sht31-i2c", "reference": "R2", "component_id": null, "value": "10 kohm"}
+{"circuit_id": "pico-sht31-i2c", "reference": "C1", "component_id": null, "value": "100 nF"}
+{"circuit_id": "uno-lm35-analog", "reference": "U1", "component_id": "arduino-uno-r3", "value": null}
+{"circuit_id": "uno-lm35-analog", "reference": "U2", "component_id": "lm35dz", "value": null}
+{"circuit_id": "esp32-uln2003-relay-12v", "reference": "U1", "component_id": "esp32-devkitc-32e", "value": null}
+{"circuit_id": "esp32-uln2003-relay-12v", "reference": "U2", "component_id": "uln2003an", "value": null}
+{"circuit_id": "esp32-uln2003-relay-12v", "reference": "K1", "component_id": null, "value": "Cuộn relay 12 V DC, tối đa 200 mA"}
+{"circuit_id": "esp32-uln2003-relay-12v", "reference": "PS1", "component_id": null, "value": "Nguồn 12 V DC"}

@@ -1,0 +1,84 @@
+sht40-ad1b|1|SDA|bidirectional|VDD||i2c|pull-up-required
+sht40-ad1b|2|SCL|input|VDD||i2c|pull-up-required
+sht40-ad1b|3|VDD|power|VDD||supply|
+sht40-ad1b|4|VSS|ground|GND|||
+scd41|6|GND|ground|GND|||
+scd41|7|VDD|power|VDD||supply|same-supply-as-vddh
+scd41|9|SCL|input|VDD||i2c|pull-up-required
+scd41|10|SDA|bidirectional|VDD||i2c|pull-up-required
+scd41|19|VDDH|power|VDD||supply|same-supply-as-vdd
+scd41|20|GND|ground|GND|||
+scd41|21|GND|ground|GND||thermal-pad|
+tmp117aidrv|1|SCL|input|IO||i2c|pull-up-required
+tmp117aidrv|2|GND|ground|GND|||
+tmp117aidrv|3|ALERT|output|OPEN_DRAIN||interrupt|pull-up-required
+tmp117aidrv|4|ADD0|input|IO||i2c-address|must-not-float
+tmp117aidrv|5|V+|power|VDD||supply|
+tmp117aidrv|6|SDA|bidirectional|IO||i2c|pull-up-required
+opt3001dnp|1|VDD|power|VDD||supply|
+opt3001dnp|2|ADDR|input|IO||i2c-address|must-not-float
+opt3001dnp|3|GND|ground|GND|||
+opt3001dnp|4|SCL|input|IO||i2c|pull-up-required
+opt3001dnp|5|INT|output|OPEN_DRAIN||interrupt|pull-up-required
+opt3001dnp|6|SDA|bidirectional|IO||i2c|pull-up-required
+ina226aidgs|1|A1|input|VS||i2c-address|
+ina226aidgs|2|A0|input|VS||i2c-address|
+ina226aidgs|3|Alert|output|OPEN_DRAIN||interrupt|pull-up-required
+ina226aidgs|4|SDA|bidirectional|VS||i2c|pull-up-required
+ina226aidgs|5|SCL|input|VS||i2c|pull-up-required
+ina226aidgs|6|VS|power|VS||supply|
+ina226aidgs|7|GND|ground|GND|||
+ina226aidgs|8|VBUS|input|BUS||bus-voltage|max-36v
+ina226aidgs|9|IN-|input|BUS||shunt-sense|max-40v
+ina226aidgs|10|IN+|input|BUS||shunt-sense|max-40v
+drv5023ajlpg|1|VCC|power|VCC||supply|0.01uf-to-gnd
+drv5023ajlpg|2|GND|ground|GND|||
+drv5023ajlpg|3|OUT|output|OPEN_DRAIN||digital-out|pull-up-required
+bmp390|1|VDDIO|power|VDDIO||supply|
+bmp390|2|SCK|input|VDDIO|SCL|i2c,spi|
+bmp390|3|VSS|ground|GND|||
+bmp390|4|SDI|bidirectional|VDDIO|SDA|i2c,spi|pull-up-required-for-i2c
+bmp390|5|SDO|bidirectional|VDDIO|I2C_ADDR0|i2c,spi|must-not-float-for-i2c
+bmp390|6|CSB|input|VDDIO||spi-chip-select|tie-to-vddio-for-i2c
+bmp390|7|INT|output|VDDIO||interrupt|float-if-unused
+bmp390|8|VSS|ground|GND|||
+bmp390|9|VSS|ground|GND|||
+bmp390|10|VDD|power|VDD||supply|
+dfrobot-sen0137|1|S|bidirectional|VCC||single-wire|pulled-up-to-vcc
+dfrobot-sen0137|2|VCC|power|VCC||supply|
+dfrobot-sen0137|3|GND|ground|GND|||
+dfrobot-sen0127|1|Output|output|5V||analog-out|
+dfrobot-sen0127|2|5V|power|5V||supply|
+dfrobot-sen0127|3|GND|ground|GND|||
+dfrobot-sen0171|1|OUT|output|3V0||digital-out|
+dfrobot-sen0171|2|VCC|power|VCC||supply|
+dfrobot-sen0171|3|GND|ground|GND|||
+dfrobot-dfr0198|RED|VCC|power|VCC||supply|
+dfrobot-dfr0198|BLACK|GND|ground|GND|||
+dfrobot-dfr0198|YELLOW|DATA|bidirectional|VCC||one-wire|
+dfrobot-dfr0076|1|D|output|VCC||analog-out|
+dfrobot-dfr0076|2|GND|ground|GND|||
+dfrobot-dfr0076|3|VCC|power|VCC||supply|
+dfrobot-sen0204|1|VCC (brown)|power|VCC||supply|
+dfrobot-sen0204|2|OUT (yellow)|output|VCC||digital-out|high-equals-supply-voltage
+dfrobot-sen0204|3|GND (blue)|ground|GND|||
+dfrobot-sen0204|4|ADJ (black)|input|VCC||sensitivity|
+dfrobot-dfr0034|BLUE|Signal|output|VCC||analog-out|
+dfrobot-dfr0034|RED|VCC|power|VCC||supply|
+dfrobot-dfr0034|BLACK|GND|ground|GND|||
+adafruit-169|ORANGE|Signal|input|VSERVO||servo-pwm|
+adafruit-169|PLUS|V+|power|VSERVO||supply|wire-colour-not-stated-in-source,not-from-mcu-io
+adafruit-169|MINUS|GND|ground|GND|||wire-colour-not-stated-in-source
+adafruit-1201|RED|+|bidirectional|LOAD||motor|
+adafruit-1201|BLUE|-|bidirectional|LOAD||motor|
+adafruit-412|A|Coil A|bidirectional|LOAD||coil|polarity-not-stated-in-source
+adafruit-412|B|Coil B|bidirectional|LOAD||coil|polarity-not-stated-in-source
+adafruit-997|A|Coil A|bidirectional|LOAD||coil|polarity-not-stated-in-source
+adafruit-997|B|Coil B|bidirectional|LOAD||coil|polarity-not-stated-in-source
+pololu-2212|A|Terminal A|bidirectional|LOAD||motor|polarity-sets-direction
+pololu-2212|B|Terminal B|bidirectional|LOAD||motor|polarity-sets-direction
+dfrobot-fit0441|1|PWM|input|5V||speed-control|
+dfrobot-fit0441|2|Power -|ground|GND|||
+dfrobot-fit0441|3|Direction|input|5V||direction|
+dfrobot-fit0441|4|FG|output|OPEN_DRAIN||pulse-out|pull-up-required
+dfrobot-fit0441|5|Power +|power|12V||supply|

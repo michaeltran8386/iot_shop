@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "protocols",
+  "type": "object",
+  "required": [
+    "protocol_id",
+    "name",
+    "purpose",
+    "topology",
+    "node_roles",
+    "addressing",
+    "speed_and_range",
+    "security",
+    "constraints",
+    "source_ids",
+    "source_location"
+  ],
+  "properties": {
+    "protocol_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "purpose": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topology": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "node_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "addressing": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "speed_and_range": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "security": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "constraints": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}

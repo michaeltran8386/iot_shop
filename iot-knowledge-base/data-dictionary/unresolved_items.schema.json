@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "unresolved_items",
+  "type": "object",
+  "required": [
+    "item_id",
+    "kind",
+    "component_id",
+    "field",
+    "detail",
+    "source_ids"
+  ],
+  "properties": {
+    "item_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "missing",
+        "conflict",
+        "blocked_source",
+        "license_review"
+      ]
+    },
+    "component_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "field": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+sen0193-output-range|conflict|dfrobot-sen0193|output_voltage|Wiki của DFRobot ghi ngõ ra 0-3.0 V, trang bán hàng ghi 1.2-2.5 V. Đang lưu theo wiki, cần đo thực tế.|dfrobot-sen0193-wiki,dfrobot-sen0193-store
+hcsr04-frequency|conflict|hc-sr04|working_frequency|Bảng thông số ghi 40Hz, phần mô tả ghi 40 kHz. Chưa lưu thông số này.|elecfreaks-hcsr04-ds
+hcsr04-logic-levels|missing|hc-sr04|logic_vih|Datasheet không nêu ngưỡng số của Trig và mức HIGH của Echo, chỉ ghi TTL.|elecfreaks-hcsr04-ds
+pico-2-logic-levels|missing|raspberry-pi-pico-2|gpio_vih|Cần trích mức logic và giới hạn dòng từ datasheet RP2350.|raspberrypi-pico-2-ds
+veml7700-i2c-address|missing|veml7700|i2c_address|Chưa trích địa chỉ I2C của VEML7700.|vishay-veml7700-ds
+dfr0486-i2c-address|missing|dfrobot-dfr0486|i2c_address|Trang wiki không nêu địa chỉ I2C dạng chữ.|dfrobot-dfr0486-wiki
+stepper-center-taps|missing|soyo-sy42sth47-1206a|pins|Trang nguồn không ghi dây vàng và trắng thuộc cuộn nào. Cần đọc datasheet SY42STH47-1206A.|pololu-1200-page
+pump-start-current|missing|adafruit-4547|start_current|Nguồn không nêu dòng khởi động và màu dây, chưa đủ để thiết kế mạch lái bơm.|adafruit-4547-page
+microchip-robots|blocked_source|arduino-uno-r3|gpio_current|robots.txt của ww1.microchip.com cấm công cụ tự động nên không tải datasheet ATmega328P. Cần người dùng tải thủ công.|
+nxp-mfrc522|blocked_source|||Datasheet MFRC522 trả về HTTP 404 tại nxp.com. Bản trên Farnell chỉ là tờ giới thiệu 2 trang.|
+omron-403|blocked_source|omron-g5le-1-dc5||components.omron.com trả về HTTP 403. Đã dùng bản tài liệu Omron do Farnell lưu.|omron-g5le-ds
+maxbotix-429|blocked_source|||maxbotix.com trả về HTTP 429 hai lần, đã dừng lại. Đã dùng HC-SR04 và SEN0388 thay thế.|
+hosted-copies|license_review|||Tài liệu Panasonic, Parallax, Omron và Elecfreaks lấy từ bản do nhà phân phối lưu. Cần kiểm tra có phải bản mới nhất.|panasonic-ekmc160911-ds,parallax-servo-guide,omron-g5le-ds,elecfreaks-hcsr04-ds

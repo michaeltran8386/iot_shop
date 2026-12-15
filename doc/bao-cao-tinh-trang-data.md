@@ -36,7 +36,7 @@ Data đi qua ba dạng:
 
 | Dạng | Dùng để làm gì |
 |---|---|
-| File seed `.psv` (các cột cách nhau bằng dấu `\|`) | Bản gốc, sửa dữ liệu ở đây |
+| File seed `.psv` trong [iot-knowledge-base/seed](../iot-knowledge-base/seed) (các cột cách nhau bằng dấu `\|`) | Bản gốc, sửa dữ liệu ở đây |
 | Bảng PostgreSQL | Nơi ứng dụng truy vấn |
 | File `.jsonl` và JSON Schema | Bản xuất tự động cho công cụ khác và AI |
 
@@ -195,7 +195,7 @@ Mạch cấp nguồn từ adapter không cần firmware.
 | 0 bản ghi được duyệt | Chưa thể coi là dữ liệu tin cậy |
 | Mạch chưa mô phỏng và chưa lắp thật | Có thể còn lỗi mà quy tắc không bắt được |
 | Firmware chưa biên dịch và chưa chạy trên board | Có thể lỗi khi nạp vào thiết bị |
-| 79 trên 89 nguồn chưa xác định được giấy phép | Rủi ro pháp lý khi phát hành công khai |
+| 79 trên 89 nguồn chưa xác định được giấy phép, trong khi data đã công khai trong repo này | Rủi ro pháp lý, có thể phải gỡ một số dữ liệu |
 | Mới có 2 giao thức: I2C và MQTT | AI chưa có kiến thức về UART, SPI, Wi-Fi, BLE, HTTP, LoRaWAN, Zigbee, Modbus |
 | Chưa có dữ liệu xử lý sự cố | Chưa hỗ trợ được tính năng debug |
 | Chưa có ảnh, giá và tồn kho | Chưa đủ cho trang bán hàng và ước tính chi phí |
@@ -235,7 +235,7 @@ Data cơ bản được coi là hoàn thiện khi xong các việc ưu tiên 1 v
 
 5. **Bổ sung 14 mục thiếu.** Cần tải thủ công datasheet ATmega328P, vì trang của Microchip chặn công cụ tự động.
 6. **Rà soát giấy phép nguồn** và chọn giấy phép cho firmware của dự án.
-7. **Đưa file gốc vào repo** sau khi rà soát giấy phép. Hiện file gốc chỉ nằm trên một máy và bản sao trong Neon, mà Neon chỉ khôi phục được 6 giờ gần nhất.
+7. **Giữ file gốc và Neon khớp nhau.** File gốc nằm trong [iot-knowledge-base](../iot-knowledge-base). Neon chỉ khôi phục được 6 giờ gần nhất, nên mọi thay đổi phải sửa ở file gốc trước rồi mới nạp lên.
 
 ### Ưu tiên 3: mở rộng cho tính năng
 

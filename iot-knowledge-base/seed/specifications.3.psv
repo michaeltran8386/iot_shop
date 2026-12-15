@@ -1,0 +1,46 @@
+raspberry-pi-pico-2|gpio_vih|2||3.6|V|characteristic|2 to IOVDD + 0.3|Standard IO (GP26 to GP28), IOVDD = 3.3 V|raspberrypi-rp2350-ds|PDF p1337 Table 1683
+raspberry-pi-pico-2|gpio_ft_vih|2||5.5|V|characteristic||Fault-tolerant IO (GP0 to GP22), IOVDD = 3.3 V and must be powered|raspberrypi-rp2350-ds|PDF p1337 Table 1683
+raspberry-pi-pico-2|gpio_vil|-0.3||0.8|V|characteristic||IOVDD = 3.3 V|raspberrypi-rp2350-ds|PDF p1337 Table 1683
+raspberry-pi-pico-2|gpio_voh|2.62||3.3|V|characteristic|2.62 to IOVDD|IOVDD = 3.3 V|raspberrypi-rp2350-ds|PDF p1337 Table 1683
+raspberry-pi-pico-2|gpio_vol|0||0.5|V|characteristic||IOVDD = 3.3 V|raspberrypi-rp2350-ds|PDF p1337 Table 1683
+raspberry-pi-pico-2|gpio_total_source_current|||100|mA|characteristic||Sum over all GPIO pins|raspberrypi-rp2350-ds|PDF p1338 Table 1683
+raspberry-pi-pico-2|gpio_total_sink_current|||100|mA|characteristic||Sum over all GPIO pins|raspberrypi-rp2350-ds|PDF p1338 Table 1683
+raspberry-pi-pico-2|gpio_ft_unpowered_voltage_abs|-0.5||3.63|V|absolute_maximum||Fault-tolerant IO when IOVDD = 0 V|raspberrypi-rp2350-ds|PDF p1336 absolute maximum ratings
+raspberry-pi-pico-2|adc_input_voltage|0||3.3|V|characteristic|0 to ADC_AVDD|ADC_AVDD = 3.3 V|raspberrypi-rp2350-ds|PDF p1339 Table 1685
+bme280|logic_vih|2.64|||V|characteristic|80% of VDDIO|VDDIO = 3.3 V|bosch-bme280-ds|PDF p35 Table 32
+bme280|logic_vil|||0.66|V|characteristic|20% of VDDIO|VDDIO = 3.3 V|bosch-bme280-ds|PDF p35 Table 32
+veml7700|i2c_address||||hex|characteristic|0x10|Fixed 7-bit address|vishay-veml7700-ds|PDF p6 Device Address
+dfrobot-dfr0486|i2c_address||||hex|characteristic|0x3C|Derived: D/C# (SA0) is tied to GND on the module|dfrobot-dfr0486-schematic|Schematic V1.0, R2; SSD1306 datasheet section 8.1.5
+dfrobot-dfr0486|i2c_pullup_resistance||10||kohm|characteristic||On board, from SCL and SDA to VCC|dfrobot-dfr0486-schematic|Schematic V1.0, R11 and R12
+soyo-sy42sth47-1206a|phase_inductance||2.8||mH|typical|+/-20%|Per phase|soyo-sy42sth47-ds|PDF p1 Electrical specifications
+soyo-sy42sth47-1206a|ambient_temperature|-20||50|degC|recommended|||soyo-sy42sth47-ds|PDF p1 General specifications
+dfrobot-dfr0231|supply_voltage|3.3||5.5|V|recommended|||dfrobot-dfr0231-wiki|Specification table
+dfrobot-dfr0231|rf_frequency||13.56||MHz|characteristic||ISO 14443A/MIFARE, ISO 14443B reader/writer|dfrobot-dfr0231-wiki|Specification table
+dfrobot-dfr0231|logic_voltage||3.3||V|typical||PN532 PVDD is fed by the on-board 3.3 V regulator|dfrobot-dfr0231-schematic|Schematic V1.0, U1 and U2
+energizer-a91|nominal_voltage||1.5||V|typical|||energizer-a91-ds|PDF p1 Specifications
+energizer-a91|operating_temperature|-18||55|degC|recommended|||energizer-a91-ds|PDF p1 Specifications
+adafruit-1578|battery_voltage|3.0|3.7|4.2|V|characteristic||Protection cuts off at 3.0 V, fully charged at 4.2 V|adafruit-1578-page|Product description
+adafruit-1578|capacity||500||mAh|typical|||adafruit-1578-page|Product description
+adafruit-1578|charge_current|||500|mA|recommended|500 mA or less|Constant-voltage, constant-current Li-Ion charger only|adafruit-1578-page|Product description
+bq21040dbv|input_voltage|4.45||6.45|V|recommended|||ti-bq21040-ds|PDF p4 section 7.3
+bq21040dbv|input_voltage_abs|-0.3||30|V|absolute_maximum|||ti-bq21040-ds|PDF p3 section 7.1
+bq21040dbv|charge_voltage|4.16|4.2|4.23|V|characteristic|||ti-bq21040-ds|PDF p5 section 7.5
+bq21040dbv|charge_current|||0.8|A|recommended||Set by RISET|ti-bq21040-ds|PDF p4 section 7.3
+bq21040dbv|iset_resistance|0.675||10.8|kohm|recommended||Charge current = 540 / RISET (ohm)|ti-bq21040-ds|PDF p4 section 7.3
+adafruit-276|output_voltage||5||V|typical|about 5 V||adafruit-276-page|Technical Details
+adafruit-276|output_current|||2|A|characteristic|up to 2 A||adafruit-276-page|Technical Details
+samesky-pj-002a|rated_voltage||24||V|characteristic|24 Vdc||samesky-pj002a-ds|PDF p1 Specifications
+samesky-pj-002a|rated_current|||2.5|A|characteristic|||samesky-pj002a-ds|PDF p1 Specifications
+jst-b2b-ph-k-s|rated_voltage|||100|V|characteristic|100 V AC/DC||jst-ph-ds|PDF p1 Specifications
+jst-b2b-ph-k-s|rated_current|||2|A|characteristic|2 A AC/DC|AWG 24 wire|jst-ph-ds|PDF p1 Specifications
+busboard-bb830|rated_voltage|||36|V|characteristic|||busboard-bb830-page|Product description
+busboard-bb830|rated_current|||2|A|characteristic|||busboard-bb830-page|Product description
+vishay-mbb0207|rated_dissipation|||0.6|W|characteristic||70 C ambient, power operation mode|vishay-mbb0207-ds|PDF p1 Technical Specifications
+vishay-mbb0207|max_voltage|||350|V|characteristic|||vishay-mbb0207-ds|PDF p1 Technical Specifications
+vishay-k104-x7r|capacitance||100||nF|typical|100 000 pF||vishay-kseries-ds|PDF p4 Ordering Codes X7R
+vishay-k104-x7r|rated_voltage|||50|V|characteristic|50 VDC||vishay-kseries-ds|PDF p4 Ordering Codes X7R
+vishay-k104-x7r|operating_temperature|-55||125|degC|recommended|||vishay-kseries-ds|PDF p1 Quick Reference Data
+1n5819|reverse_voltage_abs|||40|V|absolute_maximum|||vishay-1n5817-ds|PDF p1 Maximum Ratings
+1n5819|forward_current_abs|||1.0|A|absolute_maximum||Average, lead temperature 90 C|vishay-1n5817-ds|PDF p1 Maximum Ratings
+1n5819|forward_voltage|||0.6|V|characteristic||1 A, 25 C|vishay-1n5817-ds|PDF p1 Electrical Characteristics
+1n5819|reverse_current|||1.0|mA|characteristic||Rated reverse voltage, 25 C; 10 mA at 100 C|vishay-1n5817-ds|PDF p1 Electrical Characteristics

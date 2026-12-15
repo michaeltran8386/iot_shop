@@ -1,0 +1,7 @@
+mvp-volume|missing|||Mỗi nhóm P0 đã có ít nhất một linh kiện, nhưng số lượng còn dưới mục tiêu Phase 1: 10/20-30 cảm biến, 6/10-15 cơ cấu chấp hành.|
+dfr0486-pin-order|conflict|dfrobot-dfr0486|pins|Wiki đánh số 1 VCC, 2 GND, 3 SCL, 4 SDA; sơ đồ nguyên lý đánh số ngược lại (4 VCC, 1 SDA). Đang theo wiki, khi lắp phải nối theo nhãn in.|dfrobot-dfr0486-wiki,dfrobot-dfr0486-schematic
+pn532-logic-levels|missing|dfrobot-dfr0231|logic_vih|Nguồn của module không nêu VIH, VOH và dòng tiêu thụ của PN532.|dfrobot-dfr0231-wiki
+pico-2-stepping|missing|raspberry-pi-pico-2|rp2350_stepping|Lỗi RP2350-E9 chỉ ảnh hưởng bản A2, nhưng datasheet Pico 2 không nêu board dùng bản nào. Đang cảnh báo cho mọi board.|raspberrypi-rp2350-ds,raspberrypi-pico-2-ds
+a91-capacity|missing|energizer-a91|capacity|Datasheet A91 không nêu dung lượng và nội trở, chưa tính được thời gian dùng pin.|energizer-a91-ds
+meanwell-robots|blocked_source|||robots.txt của MEAN WELL cấm thư mục upload. Một file đã được tải trước khi đọc quy định này; file đã xóa và không dùng dữ liệu.|
+energizer-404|blocked_source|energizer-a91||data.energizer.com trả về HTTP 404 cho hai URL đã thử. Đã dùng bản tài liệu A91 do Farnell lưu.|energizer-a91-ds

@@ -1,0 +1,111 @@
+esp32-devkitc-32e|module_supply_voltage|3.0|3.3|3.6|V|recommended||VDD33 of the ESP32-WROOM-32E module|espressif-wroom32e-ds|PDF p28 Table 14
+esp32-devkitc-32e|module_supply_voltage_abs|-0.3||3.6|V|absolute_maximum||VDD33 of the ESP32-WROOM-32E module|espressif-wroom32e-ds|PDF p28 Table 13
+esp32-devkitc-32e|external_supply_current|0.5|||A|recommended||Current the external 3.3 V supply must deliver|espressif-wroom32e-ds|PDF p28 Table 14
+esp32-devkitc-32e|gpio_vih|2.475||3.6|V|characteristic|0.75 x VDD to VDD + 0.3|VDD = 3.3 V, 25 C|espressif-wroom32e-ds|PDF p28 Table 15
+esp32-devkitc-32e|gpio_vil|-0.3||0.825|V|characteristic|-0.3 to 0.25 x VDD|VDD = 3.3 V, 25 C|espressif-wroom32e-ds|PDF p28 Table 15
+esp32-devkitc-32e|gpio_voh|2.64|||V|characteristic|0.8 x VDD min|VDD = 3.3 V, 25 C|espressif-wroom32e-ds|PDF p28 Table 15
+esp32-devkitc-32e|gpio_vol|||0.33|V|characteristic|0.1 x VDD max|VDD = 3.3 V, 25 C|espressif-wroom32e-ds|PDF p28 Table 15
+esp32-devkitc-32e|gpio_source_current||40||mA|typical||VOH >= 2.64 V, max drive strength, CPU and RTC domains; falls to about 29 mA as more pins source|espressif-wroom32e-ds|PDF p29 Table 15
+esp32-devkitc-32e|gpio_sink_current||28||mA|typical||VOL = 0.495 V, max drive strength|espressif-wroom32e-ds|PDF p29 Table 15
+esp32-devkitc-32e|gpio_pullup_resistance||45||kohm|typical||Internal pull-up|espressif-wroom32e-ds|PDF p29 Table 15
+esp32-devkitc-32e|wifi_tx_current||239|379|mA|characteristic|average 239, peak 379|802.11b 1 Mbps at 19.5 dBm, 3.3 V, 25 C|espressif-wroom32e-ds|PDF p29 Table 16
+esp32-devkitc-32e|ambient_temperature|-40||85|degC|recommended||85 C module version|espressif-wroom32e-ds|PDF p28 Table 14
+esp32-devkitc-32e|adc_resolution||12||bit|characteristic||Two SAR ADCs|espressif-esp32-ds|PDF p43 section 4.9.1
+arduino-uno-r3|vin_voltage|7||12|V|recommended||DC barrel jack|arduino-uno-r3-ds|PDF p5 section 2.2
+arduino-uno-r3|vin_voltage_abs|||20|V|absolute_maximum||Not recommended for operation|arduino-uno-r3-ds|PDF p5 section 2.2 note
+arduino-uno-r3|usb_voltage|||5.5|V|recommended||USB connector|arduino-uno-r3-ds|PDF p5 section 2.2
+arduino-uno-r3|logic_voltage||5||V|typical||IOREF is connected to 5 V|arduino-uno-r3-ds|PDF p10 section 5.1
+arduino-uno-r3|board_temperature|-40||85|degC|recommended||Conservative thermal limits for the whole board|arduino-uno-r3-ds|PDF p5 section 2.1
+arduino-uno-r3|pwm_channels||6||count|characteristic|||arduino-uno-r3-ds|PDF p2 Features
+raspberry-pi-pico|vsys_voltage|1.8||5.5|V|recommended|||raspberrypi-pico-ds|PDF p12 section 2.3
+raspberry-pi-pico|vbus_voltage|4.5|5|5.5|V|recommended|5 V +/- 10%||raspberrypi-pico-ds|PDF p11 section 2.3
+raspberry-pi-pico|rail_3v3_external_load|||300|mA|recommended|less than 300 mA|External load on 3V3(OUT)|raspberrypi-pico-ds|PDF p9 section 2.1
+raspberry-pi-pico|gpio_voltage||3.3||V|characteristic||GPIO bank fixed at 3.3 V|raspberrypi-pico-ds|PDF p20 section 4.2
+raspberry-pi-pico|gpio_vih|2||3.6|V|characteristic|2 to IOVDD + 0.3|IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p592 Table 646
+raspberry-pi-pico|gpio_vil|-0.3||0.8|V|characteristic||IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico|gpio_voh|2.62||3.3|V|characteristic|2.62 to IOVDD|IOVDD = 3.3 V, IOH 2, 4, 8 or 12 mA by setting|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico|gpio_vol|0||0.5|V|characteristic||IOVDD = 3.3 V, IOL 2, 4, 8 or 12 mA by setting|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico|gpio_total_source_current|||50|mA|characteristic||Sum over all GPIO and QSPI pins|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico|gpio_total_sink_current|||50|mA|characteristic||Sum over all GPIO and QSPI pins|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico|gpio_voltage_abs|-0.5||3.8|V|absolute_maximum|-0.5 to IOVDD + 0.5|IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p592 Table 643
+raspberry-pi-pico|adc_input_voltage|0||3.3|V|characteristic|0 to ADC_AVDD|ADC_AVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p594 Table 648
+raspberry-pi-pico|operating_temperature|-20||85|degC|recommended||Includes self-heating; minimum conflicts with changelog, see unresolved items|raspberrypi-pico-ds|PDF p11 section 2.3
+raspberry-pi-pico|ambient_temperature|||70|degC|recommended|||raspberrypi-pico-ds|PDF p12 section 2.3
+bme280|supply_voltage|1.71|1.8|3.6|V|recommended||VDD, ripple max 50 mVpp|bosch-bme280-ds|PDF p8 Table 1
+bme280|io_supply_voltage|1.2|1.8|3.6|V|recommended||VDDIO|bosch-bme280-ds|PDF p8 Table 1
+bme280|supply_voltage_abs|-0.3||4.25|V|absolute_maximum||VDD and VDDIO pins|bosch-bme280-ds|PDF p13 Table 5
+bme280|interface_pin_voltage_abs|-0.3|||V|absolute_maximum|-0.3 to VDDIO + 0.3|Any interface pin|bosch-bme280-ds|PDF p13 Table 5
+bme280|supply_current_1hz||3.6||uA|typical||Humidity, pressure and temperature at 1 Hz|bosch-bme280-ds|PDF p2 key features
+bme280|supply_current_pressure||714||uA|typical||During pressure measurement; highest at -40 C|bosch-bme280-ds|PDF p8 Table 1
+bme280|i2c_address||||hex|characteristic|0x76 (SDO = GND), 0x77 (SDO = VDDIO)|7-bit address|bosch-bme280-ds|PDF p32 section 6.2
+bme280|i2c_clock|||3400|kHz|characteristic|||bosch-bme280-ds|PDF p2 key features
+bme280|temperature_range|-40||85|degC|recommended||Full accuracy 0 to 65 C|bosch-bme280-ds|PDF p10 Table 3
+bme280|humidity_range|0||100|%RH|recommended||Limited below 0 C and above 60 C|bosch-bme280-ds|PDF p9 Table 2
+bme280|pressure_range|300||1100|hPa|recommended||Full accuracy|bosch-bme280-ds|PDF p10 Table 3
+bme280|humidity_accuracy||3||%RH|typical|+/-3|20 to 80 %RH, 25 C, including hysteresis|bosch-bme280-ds|PDF p9 Table 2
+sht31-dis|supply_voltage|2.15|3.3|5.5|V|recommended|||sensirion-sht3x-dis-ds|PDF p6 Table 3
+sht31-dis|supply_voltage_abs|-0.3||6|V|absolute_maximum|||sensirion-sht3x-dis-ds|PDF p7 Table 6
+sht31-dis|pin_voltage_abs|-0.3|||V|absolute_maximum|-0.3 to VDD + 0.3|SDA, ADDR, ALERT, SCL, nRESET|sensirion-sht3x-dis-ds|PDF p7 Table 6
+sht31-dis|supply_current_measuring||600|1500|uA|characteristic|||sensirion-sht3x-dis-ds|PDF p6 Table 3
+sht31-dis|supply_current_idle||0.2|2.0|uA|characteristic||Single shot mode, 25 C|sensirion-sht3x-dis-ds|PDF p6 Table 3
+sht31-dis|i2c_address||||hex|characteristic|0x44 (ADDR low), 0x45 (ADDR high)|7-bit address|sensirion-sht3x-dis-ds|PDF p9 Table 8
+sht31-dis|i2c_clock|0||1000|kHz|characteristic|||sensirion-sht3x-dis-ds|PDF p8 section 3.2
+sht31-dis|humidity_accuracy||2||%RH|typical|+/-2||sensirion-sht3x-dis-ds|PDF p2 Table 1
+sht31-dis|temperature_accuracy||0.2||degC|typical|+/-0.2|0 to 90 C|sensirion-sht3x-dis-ds|PDF p2 Table 2
+sht31-dis|temperature_range|-40||125|degC|recommended||Best performance 5 to 60 C|sensirion-sht3x-dis-ds|PDF p2 Table 2
+ina219a|supply_voltage|3||5.5|V|recommended||VS pin|ti-ina219-ds|PDF p3 Pin Functions
+ina219a|supply_voltage_abs|||6|V|absolute_maximum|||ti-ina219-ds|PDF p4 section 7.1
+ina219a|common_mode_voltage_abs|-0.3||26|V|absolute_maximum||IN+ and IN- pins|ti-ina219-ds|PDF p4 section 7.1
+ina219a|shunt_voltage_range|-320||320|mV|characteristic|0 to +/-320|PGA = /8|ti-ina219-ds|PDF p5 section 7.5
+ina219a|logic_vih|2.31||6|V|characteristic|0.7 x VS to 6|VS = 3.3 V|ti-ina219-ds|PDF p5 section 7.5
+ina219a|logic_vil|-0.3||0.99|V|characteristic|-0.3 to 0.3 x VS|VS = 3.3 V|ti-ina219-ds|PDF p5 section 7.5
+ina219a|i2c_address||||hex|characteristic|0x40 to 0x4F (A1, A0 strapping)|7-bit address|ti-ina219-ds|PDF p14 Table 1
+ina219a|ambient_temperature|-25||85|degC|recommended|||ti-ina219-ds|PDF p4 section 7.3
+lm35dz|supply_voltage|4||30|V|recommended|||ti-lm35-ds|PDF p4 section 6.3
+lm35dz|supply_voltage_abs|-0.2||35|V|absolute_maximum|||ti-lm35-ds|PDF p4 section 6.1
+lm35dz|output_slope||10||mV/degC|typical|||ti-lm35-ds|PDF p13 section 7.3.1
+lm35dz|temperature_range|0||100|degC|recommended||LM35D grade|ti-lm35-ds|PDF p4 section 6.3
+lm35dz|output_sink_current|||1|uA|characteristic||Output can only source current|ti-lm35-ds|PDF p13 section 7.1
+uln2003an|output_voltage|0||50|V|recommended||Collector-emitter|ti-uln2003a-ds|PDF p4 section 5.3
+uln2003an|input_voltage_abs|||30|V|absolute_maximum|||ti-uln2003a-ds|PDF p4 section 5.1
+uln2003an|collector_current_peak_abs|||500|mA|absolute_maximum||Single output|ti-uln2003a-ds|PDF p4 section 5.1
+uln2003an|emitter_current_total_abs|||2.5|A|absolute_maximum|-2.5||ti-uln2003a-ds|PDF p4 section 5.1
+uln2003an|input_on_voltage_200ma|||2.4|V|characteristic||VCE = 2 V, IC = 200 mA|ti-uln2003a-ds|PDF p5 section 5.6
+uln2003an|input_on_voltage_250ma|||2.7|V|characteristic||VCE = 2 V, IC = 250 mA|ti-uln2003a-ds|PDF p5 section 5.6
+uln2003an|input_on_voltage_300ma|||3|V|characteristic||VCE = 2 V, IC = 300 mA|ti-uln2003a-ds|PDF p5 section 5.6
+uln2003an|vce_sat_200ma||1|1.3|V|characteristic||II = 350 uA, IC = 200 mA|ti-uln2003a-ds|PDF p5 section 5.6
+uln2003an|ambient_temperature_abs|-40||70|degC|absolute_maximum||ULN200xA|ti-uln2003a-ds|PDF p4 section 5.1
+drv8833pwp|motor_supply_voltage|2.7||10.8|V|recommended||VM|ti-drv8833-ds|PDF p5 section 6.3
+drv8833pwp|motor_supply_voltage_abs|-0.3||11.8|V|absolute_maximum||VM|ti-drv8833-ds|PDF p5 section 6.1
+drv8833pwp|output_current_rms|||1.5|A|characteristic||Per bridge, PWP package, VM = 5 V, 25 C|ti-drv8833-ds|PDF p1 Features
+drv8833pwp|output_current_peak|||2|A|characteristic||Per bridge, PWP package, VM = 5 V, 25 C|ti-drv8833-ds|PDF p1 Features
+drv8833pwp|logic_vih|2|||V|characteristic||All logic inputs except nSLEEP|ti-drv8833-ds|PDF p6 section 6.5
+drv8833pwp|nsleep_vih|2.5|||V|characteristic||nSLEEP|ti-drv8833-ds|PDF p6 section 6.5
+drv8833pwp|logic_vil|||0.7|V|characteristic||All logic inputs except nSLEEP (0.5 V)|ti-drv8833-ds|PDF p6 section 6.5
+drv8833pwp|digital_input_voltage|-0.3||5.75|V|recommended|||ti-drv8833-ds|PDF p5 section 6.3
+tlv1117-33|input_voltage|4.7||15|V|recommended|||ti-tlv1117-ds|PDF p5 section 5.3
+tlv1117-33|input_voltage_abs|-0.3||16|V|absolute_maximum|||ti-tlv1117-ds|PDF p4 section 5.1
+tlv1117-33|output_current|||0.8|A|recommended|||ti-tlv1117-ds|PDF p5 section 5.3
+tlv1117-33|junction_temperature|0||125|degC|recommended||TLV1117C grade|ti-tlv1117-ds|PDF p5 section 5.3
+tlv1117-33|thermal_resistance_ja||95.4||degC/W|characteristic||DCY package, new chip, fixed output (legacy chip: 104.3)|ti-tlv1117-ds|PDF p6 section 5.5
+lm2596t-5.0|input_voltage|7||40|V|characteristic||Range over which the 5 V output is specified, 0.2 to 3 A|ti-lm2596-ds|PDF p6 section 7.6
+lm2596t-5.0|input_voltage_abs|||45|V|absolute_maximum|||ti-lm2596-ds|PDF p5 section 7.1
+lm2596t-5.0|output_voltage|4.8|5|5.2|V|characteristic||TJ = 25 C|ti-lm2596-ds|PDF p6 section 7.6
+lm2596t-5.0|output_current|||3|A|characteristic|||ti-lm2596-ds|PDF p1 Features
+bss138|drain_source_voltage_abs|||50|V|absolute_maximum|||onsemi-bss138-ds|PDF p2
+bss138|gate_source_voltage_abs|-20||20|V|absolute_maximum|||onsemi-bss138-ds|PDF p2
+bss138|drain_current_abs|||0.22|A|absolute_maximum||Continuous|onsemi-bss138-ds|PDF p2
+bss138|gate_threshold_voltage|0.8|1.3|1.5|V|characteristic||ID = 1 mA|onsemi-bss138-ds|PDF p2
+bss138|rds_on_4v5||1.0|6.0|ohm|characteristic||VGS = 4.5 V, ID = 0.22 A|onsemi-bss138-ds|PDF p2
+1n4001|reverse_voltage_abs|||50|V|absolute_maximum|||onsemi-1n4001-ds|PDF p2
+1n4001|forward_current_abs|||1.0|A|absolute_maximum||Average rectified, 60 Hz, TA = 75 C|onsemi-1n4001-ds|PDF p2
+1n4001|surge_current_abs|||30|A|absolute_maximum||Non-repetitive, 1 cycle|onsemi-1n4001-ds|PDF p2
+1n4007|reverse_voltage_abs|||1000|V|absolute_maximum|||onsemi-1n4001-ds|PDF p2
+1n4007|forward_current_abs|||1.0|A|absolute_maximum||Average rectified, 60 Hz, TA = 75 C|onsemi-1n4001-ds|PDF p2
+1n4007|surge_current_abs|||30|A|absolute_maximum||Non-repetitive, 1 cycle|onsemi-1n4001-ds|PDF p2
+irlz44|drain_source_voltage_abs|||60|V|absolute_maximum|||vishay-irlz44-ds|PDF p1
+irlz44|gate_source_voltage_abs|-10||10|V|absolute_maximum|||vishay-irlz44-ds|PDF p1
+irlz44|drain_current_abs|||50|A|absolute_maximum||Continuous, VGS = 5 V, TC = 25 C|vishay-irlz44-ds|PDF p1
+irlz44|gate_threshold_voltage|1.0||2.0|V|characteristic||ID = 250 uA|vishay-irlz44-ds|PDF p2
+irlz44|rds_on_4v|||0.039|ohm|characteristic||VGS = 4.0 V, ID = 25 A|vishay-irlz44-ds|PDF p2
+irlz44|rds_on_5v|||0.028|ohm|characteristic||VGS = 5.0 V, ID = 31 A|vishay-irlz44-ds|PDF p2

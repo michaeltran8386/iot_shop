@@ -1,0 +1,113 @@
+{"circuit_id": "picow-veml7700-i2c", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 2.5, "v_max": 3.6}}
+{"circuit_id": "picow-veml7700-i2c", "rule_id": "i2c-pullup-range", "inputs": {"rp_ohm": 4700, "vcc": 3.3, "vol_max": 0.4, "iol_a": 0.003, "rise_time_s": 1e-06, "bus_capacitance_f": 1e-10}}
+{"circuit_id": "picow-veml7700-i2c", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "picow-pir-motion", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 3, "v_max": 6}}
+{"circuit_id": "picow-pir-motion", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 2.8, "receiver_vih_min": 2}}
+{"circuit_id": "picow-pir-motion", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 3.3, "receiver_v_max": 3.6}}
+{"circuit_id": "picow-pir-motion", "rule_id": "pir-warm-up", "inputs": {"ignored_seconds": 30}}
+{"circuit_id": "picow-pir-motion", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "uno-soil-moisture", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 5, "v_min": 3.3, "v_max": 5.5}}
+{"circuit_id": "uno-soil-moisture", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 3, "receiver_v_max": 5}}
+{"circuit_id": "uno-soil-moisture", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 3.334, "receiver_v_max": 3.6}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 3.33, "receiver_vih_min": 2.475}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "esp32-input-only-pins", "inputs": {"gpio": 25, "is_output": true}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "esp32-strapping-pins", "inputs": {"gpio": 25}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "hcsr04-measurement-cycle", "inputs": {"cycle_ms": 100}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-hcsr04-divider", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 5, "v_min": 4.5, "v_max": 5.5}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 2.62, "receiver_vih_min": 2}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "logic-low-compatible", "inputs": {"driver_vol_max": 0.5, "receiver_vil_max": 0.8}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "servo-supply-capacity", "inputs": {"servo_supply_v": 5, "supply_capacity_a": 1, "servo_count": 1}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "cmos-unused-inputs-tied", "inputs": {"floating_input_count": 0}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "picow-servo-buffered", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "pico2-oled-status", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 3.3, "v_max": 5}}
+{"circuit_id": "pico2-oled-status", "rule_id": "i2c-pullup-range", "inputs": {"rp_ohm": 10000, "vcc": 3.3, "vol_max": 0.4, "iol_a": 0.003, "rise_time_s": 1e-06, "bus_capacitance_f": 1e-10}}
+{"circuit_id": "pico2-oled-status", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 3.3, "receiver_v_max": 3.6}}
+{"circuit_id": "pico2-oled-status", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 5, "v_min": 3.3, "v_max": 5.5}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 3.3, "receiver_v_max": 3.6}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "esp32-input-only-pins", "inputs": {"gpio": 17, "is_output": true}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "esp32-strapping-pins", "inputs": {"gpio": 17}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-nfc-uart", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3, "v_min": 2.7, "v_max": 10.8}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 2.62, "receiver_vih_min": 2.5}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "logic-low-compatible", "inputs": {"driver_vol_max": 0.5, "receiver_vil_max": 0.5}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "inductive-load-clamp", "inputs": {"is_inductive": true, "has_clamp": true}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "lithium-needs-expert-review", "inputs": {"charges_lithium": false, "expert_reviewed": false}}
+{"circuit_id": "picow-drv8833-pump", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 12, "v_min": 8.2, "v_max": 45}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "drv8825-current-limit", "inputs": {"vref": 1.0625, "rsense": 0.2, "motor_rated_a": 1.2}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "resistor-dissipation", "inputs": {"current_a": 1.0625, "resistance_ohm": 0.2, "rated_w": 0.5}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "capacitor-voltage-rating", "inputs": {"applied_v": 12, "rated_v": 35}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 2.64, "receiver_vih_min": 2.2}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "logic-low-compatible", "inputs": {"driver_vol_max": 0.33, "receiver_vil_max": 0.7}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "esp32-strapping-pins", "inputs": {"gpio": 25}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-drv8825-stepper", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 12, "has_mains": false}}
+{"circuit_id": "picow-adapter-input", "rule_id": "barrel-polarity", "inputs": {"adapter_center_positive": true, "circuit_center_positive": true}}
+{"circuit_id": "picow-adapter-input", "rule_id": "connector-rating", "inputs": {"current_a": 0.3, "rated_a": 2.5, "voltage_v": 5, "rated_v": 24}}
+{"circuit_id": "picow-adapter-input", "rule_id": "resettable-fuse-selection", "inputs": {"load_a": 0.3, "hold_a": 0.5, "fault_a": 2, "trip_a": 1, "supply_v": 5, "v_max": 60}}
+{"circuit_id": "picow-adapter-input", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 4.05, "v_min": 1.8, "v_max": 5.5}}
+{"circuit_id": "picow-adapter-input", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 2.4, "v_max": 5.5}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "supply-current-budget", "inputs": {"supply_capacity_a": 0.8, "total_peak_load_a": 0.205}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "ldo-dissipation", "inputs": {"vin": 5, "vout": 3.3, "iout_a": 0.205, "tj_max": 125, "ta": 25, "rth_ja": 95.4}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "i2c-pullup-range", "inputs": {"rp_ohm": 4700, "vcc": 3.3, "vol_max": 0.4, "iol_a": 0.003, "rise_time_s": 1e-06, "bus_capacitance_f": 1e-10}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "pullup-voltage-safe", "inputs": {"pullup_supply_v": 3.3, "receiver_v_max": 3.6}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "no-sole-life-safety-use", "inputs": {"is_life_safety": false, "expert_reviewed": false}}
+{"circuit_id": "esp32-scd41-co2", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "parallel-darlington-share", "inputs": {"load_ma": 320, "channel_count": 2, "rated_ic_ma": 200}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "uln2003a-input-drive", "inputs": {"driver_voh_min": 2.64, "vi_on_max": 2.4, "load_ma": 160, "rated_ic_ma": 200}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "supply-current-budget", "inputs": {"supply_capacity_a": 1, "total_peak_load_a": 0.32}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "inductive-load-clamp", "inputs": {"is_inductive": true, "has_clamp": true}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "esp32-strapping-pins", "inputs": {"gpio": 26}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-water-valve-12v", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 12, "has_mains": false}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 6, "v_min": 2.7, "v_max": 10.8}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "motor-stall-within-driver", "inputs": {"running_a": 0.1, "driver_rms_a": 1.5, "stall_a": 1.6, "driver_peak_a": 2}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "supply-current-budget", "inputs": {"supply_capacity_a": 2, "total_peak_load_a": 1.6}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "capacitor-voltage-rating", "inputs": {"applied_v": 6, "rated_v": 25}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "logic-high-compatible", "inputs": {"driver_voh_min": 2.62, "receiver_vih_min": 2.5}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "logic-low-compatible", "inputs": {"driver_vol_max": 0.5, "receiver_vil_max": 0.5}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "open-drain-needs-pullup", "inputs": {"is_open_drain": true, "has_pullup": true}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "inductive-load-clamp", "inputs": {"is_inductive": true, "has_clamp": true}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "picow-gearmotor-drv8833", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 6, "has_mains": false}}
+{"circuit_id": "pico2-hall-door", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 2.5, "v_max": 38}}
+{"circuit_id": "pico2-hall-door", "rule_id": "open-drain-needs-pullup", "inputs": {"is_open_drain": true, "has_pullup": true}}
+{"circuit_id": "pico2-hall-door", "rule_id": "pullup-voltage-safe", "inputs": {"pullup_supply_v": 3.3, "receiver_v_max": 3.6}}
+{"circuit_id": "pico2-hall-door", "rule_id": "rp2350-pulldown-erratum", "inputs": {"uses_internal_pulldown": false, "external_pulldown_ohm": 0}}
+{"circuit_id": "pico2-hall-door", "rule_id": "capacitor-voltage-rating", "inputs": {"applied_v": 3.3, "rated_v": 50}}
+{"circuit_id": "pico2-hall-door", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "uno-dht22", "rule_id": "pullup-voltage-safe", "inputs": {"pullup_supply_v": 5, "receiver_v_max": 5}}
+{"circuit_id": "uno-dht22", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 1.71, "v_max": 3.6}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "below-absolute-maximum", "inputs": {"applied_v": 3.3, "abs_min": -0.3, "abs_max": 4.25}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "i2c-pullup-range", "inputs": {"rp_ohm": 4700, "vcc": 3.3, "vol_max": 0.4, "iol_a": 0.003, "rise_time_s": 1e-06, "bus_capacitance_f": 1e-10}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "address-pin-not-floating", "inputs": {"address_pin_tied": true}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "bme280-csb-high-for-i2c", "inputs": {"uses_i2c": true, "csb_tied_to_vddio": true}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-bme280-i2c", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "pico-sht31-i2c", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 3.3, "v_min": 2.15, "v_max": 5.5}}
+{"circuit_id": "pico-sht31-i2c", "rule_id": "pico-3v3-load-limit", "inputs": {"load_ma": 1.5}}
+{"circuit_id": "pico-sht31-i2c", "rule_id": "i2c-pullup-range", "inputs": {"rp_ohm": 10000, "vcc": 3.3, "vol_max": 0.4, "iol_a": 0.003, "rise_time_s": 1e-06, "bus_capacitance_f": 1e-10}}
+{"circuit_id": "pico-sht31-i2c", "rule_id": "address-pin-not-floating", "inputs": {"address_pin_tied": true}}
+{"circuit_id": "pico-sht31-i2c", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "uno-lm35-analog", "rule_id": "supply-within-recommended", "inputs": {"supply_v": 5, "v_min": 4, "v_max": 30}}
+{"circuit_id": "uno-lm35-analog", "rule_id": "input-voltage-not-exceeded", "inputs": {"signal_v_max": 1, "receiver_v_max": 5}}
+{"circuit_id": "uno-lm35-analog", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 5, "has_mains": false}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "uln2003a-input-drive", "inputs": {"driver_voh_min": 2.64, "vi_on_max": 2.4, "load_ma": 200, "rated_ic_ma": 200}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "inductive-load-clamp", "inputs": {"is_inductive": true, "has_clamp": true}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "shared-ground-required", "inputs": {"is_isolated": false, "shares_ground": true}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "esp32-strapping-pins", "inputs": {"gpio": 26}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "esp32-input-only-pins", "inputs": {"gpio": 26, "is_output": true}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "devkitc-single-power-source", "inputs": {"power_source_count": 1}}
+{"circuit_id": "esp32-uln2003-relay-12v", "rule_id": "mvp-low-voltage-only", "inputs": {"max_circuit_v": 12, "has_mains": false}}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "circuits",
+  "type": "object",
+  "required": [
+    "circuit_id",
+    "name",
+    "description",
+    "use_cases",
+    "power_configuration",
+    "test_procedure",
+    "known_limitations",
+    "safety_notes",
+    "source_ids"
+  ],
+  "properties": {
+    "circuit_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "use_cases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "power_configuration": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "test_procedure": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "known_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "safety_notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}

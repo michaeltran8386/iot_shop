@@ -1,0 +1,24 @@
+esp32-scd41-co2|U1|esp32-devkitc-32e|
+esp32-scd41-co2|U2|scd41|
+esp32-scd41-co2|U3|tlv1117-33|
+esp32-scd41-co2|C1||10 uF
+esp32-scd41-co2|C2||10 uF gốm
+esp32-scd41-co2|R1||4.7 kohm
+esp32-scd41-co2|R2||4.7 kohm
+esp32-water-valve-12v|U1|esp32-devkitc-32e|
+esp32-water-valve-12v|U2|uln2003an|
+esp32-water-valve-12v|Y1|adafruit-997|
+esp32-water-valve-12v|PS1||Nguồn 12 V DC, tối thiểu 1 A
+picow-gearmotor-drv8833|U1|raspberry-pi-pico-w|
+picow-gearmotor-drv8833|U2|drv8833pwp|
+picow-gearmotor-drv8833|M1|pololu-2212|
+picow-gearmotor-drv8833|PS1||Nguồn 6 V DC, tối thiểu 2 A
+picow-gearmotor-drv8833|C1||10 uF 25 V gốm
+picow-gearmotor-drv8833|C2||2.2 uF 6.3 V
+picow-gearmotor-drv8833|C3||0.01 uF 16 V X7R
+pico2-hall-door|U1|raspberry-pi-pico-2|
+pico2-hall-door|U2|drv5023ajlpg|
+pico2-hall-door|R1||10 kohm
+pico2-hall-door|C1|vishay-k104-x7r|
+uno-dht22|U1|arduino-uno-r3|
+uno-dht22|U2|dfrobot-sen0137|

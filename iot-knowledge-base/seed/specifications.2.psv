@@ -1,0 +1,96 @@
+raspberry-pi-pico-w|vsys_voltage|1.8||5.5|V|recommended|||raspberrypi-pico-w-ds|PDF p13 section 2.3
+raspberry-pi-pico-w|vbus_voltage|4.5|5|5.5|V|recommended|5 V +/- 10%||raspberrypi-pico-w-ds|PDF p13 section 2.3
+raspberry-pi-pico-w|rail_3v3_external_load|||300|mA|recommended|under 300 mA|External load on 3V3(OUT)|raspberrypi-pico-w-ds|PDF p9 section 2.1
+raspberry-pi-pico-w|gpio_voltage||3.3||V|characteristic||I/O voltage fixed at 3.3 V|raspberrypi-pico-w-ds|PDF p5 note
+raspberry-pi-pico-w|gpio_vih|2||3.6|V|characteristic|2 to IOVDD + 0.3|RP2040, IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p592 Table 646
+raspberry-pi-pico-w|gpio_vil|-0.3||0.8|V|characteristic||RP2040, IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico-w|gpio_voh|2.62||3.3|V|characteristic|2.62 to IOVDD|RP2040, IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico-w|gpio_vol|0||0.5|V|characteristic||RP2040, IOVDD = 3.3 V|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico-w|gpio_total_source_current|||50|mA|characteristic||RP2040, sum over all GPIO and QSPI pins|raspberrypi-rp2040-ds|PDF p593 Table 646
+raspberry-pi-pico-w|operating_temperature|-20||70|degC|recommended||Includes self-heating|raspberrypi-pico-w-ds|PDF p12 section 2.3
+raspberry-pi-pico-2|vsys_voltage|1.8||5.5|V|recommended|||raspberrypi-pico-2-ds|PDF p5 below Figure 2
+raspberry-pi-pico-2|rail_3v3_external_load|||300|mA|recommended|less than 300 mA|External load on 3V3(OUT)|raspberrypi-pico-2-ds|PDF p10
+raspberry-pi-pico-2|gpio_voltage||3.3||V|characteristic||I/O voltage fixed at 3.3 V|raspberrypi-pico-2-ds|PDF p5 note
+raspberry-pi-pico-2|operating_temperature|-20||85|degC|recommended||Includes self-heating|raspberrypi-pico-2-ds|Section 2.3
+bme680|supply_voltage|1.71|1.8|3.6|V|recommended||VDD, ripple max 50 mVpp|bosch-bme680-ds|PDF p7 Table 1
+bme680|io_supply_voltage|1.2|1.6|3.6|V|recommended||VDDIO|bosch-bme680-ds|PDF p7 Table 1
+bme680|supply_voltage_abs|-0.3||4.25|V|absolute_maximum||VDD and VDDIO pins|bosch-bme680-ds|PDF p13 Table 9
+bme680|interface_pin_voltage_abs|-0.3|||V|absolute_maximum|-0.3 to VDDIO + 0.3|Any interface pin|bosch-bme680-ds|PDF p13 Table 9
+bme680|heater_current|9|12|13|mA|characteristic||Heater at 320 C, constant operation, VDD <= 1.8 V, 25 C|bosch-bme680-ds|PDF p8 Table 2
+bme680|heater_peak_current|15|17|18|mA|characteristic||First ms after switching on the hotplate|bosch-bme680-ds|PDF p8 Table 2
+bme680|supply_current_pressure||714|849|uA|characteristic||During pressure measurement, max at -40 C|bosch-bme680-ds|PDF p7 Table 1
+bme680|i2c_address||||hex|characteristic|0x76 (SDO = GND), 0x77 (SDO = VDDIO)|7-bit address|bosch-bme680-ds|PDF p38 section 6.2
+bme680|gas_temperature_range|-40||85|degC|recommended||Gas sensor, 10 to 95 %RH|bosch-bme680-ds|PDF p8 Table 2
+veml7700|supply_voltage|2.5|3.3|3.6|V|recommended|||vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|supply_voltage_abs|0||4|V|absolute_maximum|||vishay-veml7700-ds|PDF p2 Absolute Maximum Ratings
+veml7700|logic_vih|1.3||3.6|V|characteristic||VDD = 3.3 V|vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|logic_vil|-0.3||0.4|V|characteristic||VDD = 3.3 V|vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|i2c_clock|10||400|kHz|characteristic|||vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|supply_current||45||uA|typical||VDD = 3.3 V, refresh time 100 ms|vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|illuminance_max||140000||lx|typical||Gain 1/8, integration 25 ms|vishay-veml7700-ds|PDF p2 Basic Characteristics
+veml7700|temperature_range_abs|-25||85|degC|absolute_maximum||Listed under Absolute Maximum Ratings|vishay-veml7700-ds|PDF p2 Absolute Maximum Ratings
+ekmc1609111|supply_voltage|3.0||6.0|V|recommended|||panasonic-ekmc160911-ds|PDF p4 section 4-3
+ekmc1609111|supply_voltage_abs|-0.3||7.0|V|absolute_maximum|||panasonic-ekmc160911-ds|PDF p4 section 4-2
+ekmc1609111|supply_current||170|300|uA|characteristic||Iout = 0|panasonic-ekmc160911-ds|PDF p4 section 4-3
+ekmc1609111|output_current|||100|uA|characteristic||Vout >= Vdd - 0.5|panasonic-ekmc160911-ds|PDF p4 section 4-3
+ekmc1609111|output_voltage_high|2.8|||V|characteristic|Vdd - 0.5 min|Vdd = 3.3 V|panasonic-ekmc160911-ds|PDF p4 section 4-3
+ekmc1609111|stabilization_time|||30|s|characteristic||Output undefined during this time|panasonic-ekmc160911-ds|PDF p4 section 4-3
+dfrobot-sen0193|supply_voltage|3.3||5.5|V|recommended|||dfrobot-sen0193-wiki|Specification table
+dfrobot-sen0193|output_voltage|0||3.0|V|characteristic||Store page says 1.2 to 2.5 V, see unresolved items|dfrobot-sen0193-wiki|Specification table
+dfrobot-sen0193|supply_current||5||mA|typical|||dfrobot-sen0193-wiki|Specification table
+hc-sr04|supply_voltage||5||V|typical|DC 5 V||elecfreaks-hcsr04-ds|PDF p1 Electric Parameter
+hc-sr04|supply_current||15||mA|typical|||elecfreaks-hcsr04-ds|PDF p1 Electric Parameter
+hc-sr04|measuring_range|2||400|cm|characteristic|||elecfreaks-hcsr04-ds|PDF p1 Electric Parameter
+hc-sr04|trigger_pulse|10|||us|characteristic|at least 10 us||elecfreaks-hcsr04-ds|PDF p1
+hc-sr04|measurement_cycle|60|||ms|recommended|over 60 ms||elecfreaks-hcsr04-ds|PDF p2
+dfrobot-sen0388|supply_voltage|3.3||5.5|V|recommended|||dfrobot-sen0388-wiki|Specification table
+dfrobot-sen0388|supply_current|||20|mA|characteristic|below 20 mA|Max instantaneous|dfrobot-sen0388-wiki|Specification table
+dfrobot-sen0388|measuring_range|2||500|cm|characteristic|||dfrobot-sen0388-wiki|Specification table
+drv8825pwp|motor_supply_voltage|8.2||45|V|recommended||VMA and VMB on the same supply|ti-drv8825-ds|PDF p4 section 7.3
+drv8825pwp|motor_supply_voltage_abs|-0.3||47|V|absolute_maximum|||ti-drv8825-ds|PDF p4 section 7.1
+drv8825pwp|output_current_abs|0||2.5|A|absolute_maximum||Continuous, thermal limits apply|ti-drv8825-ds|PDF p4 section 7.1
+drv8825pwp|vref_voltage|1||3.5|V|recommended|||ti-drv8825-ds|PDF p4 section 7.3
+drv8825pwp|logic_vih|2.2||5.25|V|characteristic|||ti-drv8825-ds|PDF p6 section 7.5
+drv8825pwp|logic_vil|0||0.7|V|characteristic|||ti-drv8825-ds|PDF p6 section 7.5
+drv8825pwp|step_frequency|||250|kHz|characteristic|||ti-drv8825-ds|PDF p7 section 7.6
+sn74ahct125n|supply_voltage|4.5||5.5|V|recommended|||ti-sn74ahct125-ds|PDF p5 section 5.2
+sn74ahct125n|supply_voltage_abs|-0.5||7|V|absolute_maximum|||ti-sn74ahct125-ds|PDF p5 section 5.1
+sn74ahct125n|logic_vih|2|||V|recommended|||ti-sn74ahct125-ds|PDF p5 section 5.2
+sn74ahct125n|logic_vil|||0.8|V|recommended|||ti-sn74ahct125-ds|PDF p5 section 5.2
+sn74ahct125n|logic_voh|3.8|||V|characteristic||VCC = 4.5 V, IOH = -8 mA|ti-sn74ahct125-ds|PDF p6 section 5.4
+sn74ahct125n|logic_vol|||0.44|V|characteristic||VCC = 4.5 V, IOL = 8 mA|ti-sn74ahct125-ds|PDF p6 section 5.4
+sn74ahct125n|output_current|-8||8|mA|recommended|IOH -8, IOL 8||ti-sn74ahct125-ds|PDF p5 section 5.2
+parallax-900-00005|supply_voltage|4.0|5.0|6.0|V|recommended||Red wire|parallax-servo-guide|PDF p3 Voltage Specifications
+parallax-900-00005|signal_voltage_high|3.3|5.0||V|recommended|3.3 to Vservo + 0.2|White wire|parallax-servo-guide|PDF p3 Voltage Specifications
+parallax-900-00005|no_load_current||100||mA|typical||6 V, moving; 20 mA at rest|parallax-servo-guide|PDF p1 Key Specifications
+parallax-900-00005|peak_current||500||mA|typical|500 mA or more|Brief, under load|parallax-servo-guide|PDF p1 footnote
+parallax-900-00005|pulse_width|500||2530|us|characteristic|500 to 2530 us +/- 20 us|620 us = 0 deg, 2420 us = 180 deg|parallax-servo-guide|PDF p1 Key Specifications
+parallax-900-00005|operating_temperature|-10||50|degC|recommended|||parallax-servo-guide|PDF p1 Key Specifications
+soyo-sy42sth47-1206a|rated_current||1.2||A|characteristic||Per coil|pololu-1200-page|Specifications
+soyo-sy42sth47-1206a|rated_voltage||4||V|characteristic|||pololu-1200-page|Specifications
+soyo-sy42sth47-1206a|coil_resistance||3.3||ohm|typical||Per coil|pololu-1200-page|Specifications
+soyo-sy42sth47-1206a|steps_per_revolution||200||count|characteristic||1.8 deg per step|pololu-1200-page|Specifications
+omron-g5le-1-dc5|coil_rated_voltage||5||V|characteristic|||omron-g5le-ds|PDF p1 Ratings, Coil
+omron-g5le-1-dc5|coil_rated_current||79.4||mA|characteristic||Tolerance +/-10%, coil at 23 C|omron-g5le-ds|PDF p1 Ratings, Coil
+omron-g5le-1-dc5|coil_resistance||63||ohm|characteristic||Tolerance +/-10%, coil at 23 C|omron-g5le-ds|PDF p1 Ratings, Coil
+omron-g5le-1-dc5|coil_must_operate_voltage|||3.75|V|characteristic|75% max. of rated voltage|Coil at 23 C|omron-g5le-ds|PDF p1 Ratings, Coil
+omron-g5le-1-dc5|coil_voltage_abs|||8.5|V|absolute_maximum|170% of rated voltage at 23 C|Not a continuous voltage|omron-g5le-ds|PDF p1 Ratings, Coil
+omron-g5le-1-dc5|contact_current_30vdc|||8|A|characteristic|8 A at 30 VDC|Resistive load; 4 A inductive|omron-g5le-ds|PDF p1 Ratings, Contacts
+samesky-cem-1203-42|operating_voltage|3.0|3.5|5.0|V|recommended|Vo-p|Square wave|samesky-cem1203-ds|PDF p1 Specifications
+samesky-cem-1203-42|supply_current|||35|mA|characteristic||3.5 Vo-p, 2048 Hz square wave, 1/2 duty|samesky-cem1203-ds|PDF p1 Specifications
+samesky-cem-1203-42|rated_frequency||2048||Hz|characteristic|||samesky-cem1203-ds|PDF p1 Specifications
+samesky-cem-1203-42|coil_resistance|36|42|48|ohm|characteristic|||samesky-cem1203-ds|PDF p1 Specifications
+dfrobot-dfr0486|supply_voltage|3.3||5|V|recommended|||dfrobot-dfr0486-wiki|Specification table
+dfrobot-dfr0486|supply_current||22.75||mA|typical|about 22.75 mA|Full screen lit|dfrobot-dfr0486-wiki|Specification table
+dfrobot-dfr0473|supply_voltage|2.8||5.5|V|recommended|||dfrobot-dfr0473-wiki|Specification table
+dfrobot-dfr0473|logic_vih|2.8|||V|characteristic|||dfrobot-dfr0473-wiki|Specification table
+dfrobot-dfr0473|logic_vil|||0.5|V|characteristic|||dfrobot-dfr0473-wiki|Specification table
+dfrobot-dfr0473|contact_voltage_dc|||30|V|characteristic|35 VAC; 30 VDC||dfrobot-dfr0473-wiki|Specification table
+dfrobot-dfr0473|contact_current|||10|A|characteristic|10 A at 35 VAC; 10 A at 28 VDC||dfrobot-dfr0473-wiki|Specification table
+adafruit-4547|supply_voltage||3||V|typical|||adafruit-4547-page|Product description
+adafruit-4547|supply_current||100||mA|typical|||adafruit-4547-page|Product description
+bourns-mf-r050|hold_current||0.5||A|characteristic||23 C|bourns-mfr-ds|PDF p1 Electrical Characteristics
+bourns-mf-r050|trip_current||1.0||A|characteristic||23 C|bourns-mfr-ds|PDF p1 Electrical Characteristics
+bourns-mf-r050|max_voltage|||60|V|characteristic|Vmax||bourns-mfr-ds|PDF p1 Electrical Characteristics
+bourns-mf-r050|max_fault_current|||40|A|characteristic|Imax||bourns-mfr-ds|PDF p1 Electrical Characteristics
+bourns-mf-r050|resistance|0.41||0.77|ohm|characteristic||Initial, 23 C; 1.17 ohm max one hour after a trip|bourns-mfr-ds|PDF p1 Electrical Characteristics

@@ -1,0 +1,73 @@
+sht40-ad1b|supply_voltage|1.08|3.3|3.6|V|recommended|||sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|logic_vih|2.31||3.3|V|characteristic|0.7 x VDD to VDD|VDD = 3.3 V|sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|logic_vil|0||0.99|V|characteristic|0 to 0.3 x VDD|VDD = 3.3 V|sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|supply_current_measuring||320|500|uA|characteristic||Heater off|sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|heater_current||60|100|mA|characteristic||200 mW heater setting|sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|pullup_resistance_min|390|||ohm|characteristic||VDD >= 1.62 V|sensirion-sht4x-ds|PDF p9 Table 4
+sht40-ad1b|i2c_address||||hex|characteristic|0x44|AD1B variant, 7-bit address|sensirion-sht4x-ds|PDF p1
+scd41|supply_voltage|2.4||5.5|V|recommended|typical 3.3 or 5.0 V|VDD and VDDH at the same voltage|sensirion-scd4x-ds|PDF p4 Table 4
+scd41|supply_voltage_abs|-0.3||6.0|V|absolute_maximum|||sensirion-scd4x-ds|PDF p4 Table 5
+scd41|peak_supply_current||175|205|mA|characteristic||VDD = 3.3 V|sensirion-scd4x-ds|PDF p4 Table 4
+scd41|average_supply_current||15|18|mA|characteristic||VDD = 3.3 V, one measurement every 5 s|sensirion-scd4x-ds|PDF p4 Table 4
+scd41|supply_ripple|||30|mV|characteristic||Unloaded, peak to peak|sensirion-scd4x-ds|PDF p4 Table 4
+scd41|logic_vih|2.145||3.3|V|characteristic|0.65 x VDD to VDD|VDD = 3.3 V|sensirion-scd4x-ds|PDF p4 Table 4
+scd41|i2c_address||||hex|characteristic|0x62|7-bit address|sensirion-scd4x-ds|PDF p7 Table 8
+tmp117aidrv|supply_voltage|1.8|3.3|5.5|V|recommended||-55 to 150 C|ti-tmp117-ds|PDF p5 section 6.3
+tmp117aidrv|supply_voltage_abs|-0.3||6|V|absolute_maximum|||ti-tmp117-ds|PDF p5 section 6.1
+tmp117aidrv|io_voltage|0||5.5|V|recommended||SCL, SDA, ALERT, ADD0|ti-tmp117-ds|PDF p5 section 6.3
+tmp117aidrv|temperature_range|-55||150|degC|recommended|||ti-tmp117-ds|PDF p5 section 6.3
+tmp117aidrv|i2c_address||||hex|characteristic|0x48 (ADD0 = GND)|7-bit address; other ADD0 connections give other addresses|ti-tmp117-ds|PDF p21 slave address table
+opt3001dnp|supply_voltage|1.6||3.6|V|recommended|||ti-opt3001-ds|PDF p4 section 6.3
+opt3001dnp|supply_voltage_abs|-0.5||6|V|absolute_maximum|||ti-opt3001-ds|PDF p4 section 6.1
+opt3001dnp|i2c_pullup_voltage|1.6||5.5|V|characteristic||Pull-up supply must be at or above VDD|ti-opt3001-ds|PDF p5 section 6.5
+opt3001dnp|illuminance_max||83865.6||lx|typical||Full scale|ti-opt3001-ds|PDF p5 section 6.5
+opt3001dnp|i2c_address||||hex|characteristic|0x44 (ADDR = GND)|7-bit address|ti-opt3001-ds|PDF p12 slave address table
+ina226aidgs|supply_voltage|2.7||5.5|V|recommended|||ti-ina226-ds|PDF p3 Table 4-1
+ina226aidgs|supply_voltage_abs|||6|V|absolute_maximum|||ti-ina226-ds|PDF p4 section 5.1
+ina226aidgs|bus_voltage|0||36|V|characteristic|||ti-ina226-ds|PDF p5 section 5.5
+ina226aidgs|bus_voltage_abs|-0.3||40|V|absolute_maximum|||ti-ina226-ds|PDF p4 section 5.1
+ina226aidgs|shunt_voltage_range|-81.9175||81.92|mV|characteristic|||ti-ina226-ds|PDF p5 section 5.5
+ina226aidgs|logic_vih|2.31||6|V|characteristic|0.7 x VS to 6|VS = 3.3 V|ti-ina226-ds|PDF p5 section 5.5
+drv5023ajlpg|supply_voltage|2.5||38|V|recommended|||ti-drv5023-ds|PDF p5 section 6.3
+drv5023ajlpg|supply_voltage_abs|-22||40|V|absolute_maximum|||ti-drv5023-ds|PDF p5 section 6.1
+drv5023ajlpg|output_sink_current|0||30|mA|recommended|||ti-drv5023-ds|PDF p5 section 6.3
+drv5023ajlpg|supply_current||2.7||mA|typical||25 C; 3.5 mA max at 125 C|ti-drv5023-ds|PDF p6 section 6.5
+bmp390|supply_voltage|1.65|1.8|3.6|V|recommended||VDD|bosch-bmp390-ds|PDF p7 Table 2
+bmp390|io_supply_voltage|1.2|1.8|3.6|V|recommended||VDDIO|bosch-bmp390-ds|PDF p7 Table 2
+bmp390|supply_voltage_abs|-0.3||3.6|V|absolute_maximum||VDD and VDDIO pins|bosch-bmp390-ds|PDF p9 Table 3
+bmp390|pressure_range|300||1250|hPa|recommended||Full accuracy|bosch-bmp390-ds|PDF p7 Table 2
+bmp390|supply_current_pressure||660|730|uA|characteristic||Peak during pressure measurement|bosch-bmp390-ds|PDF p7 Table 2
+bmp390|i2c_address||||hex|characteristic|0x76 (SDO = GND), 0x77 (SDO = VDDIO)|7-bit address|bosch-bmp390-ds|PDF p40
+dfrobot-sen0137|supply_voltage||5||V|typical|||dfrobot-sen0137-wiki|Specification table
+dfrobot-sen0137|signal_pullup_resistance||10||kohm|characteristic||Pull-up from signal to VCC on the module|dfrobot-sen0137-schematic|Schematic V2.0, R1
+dfrobot-sen0137|temperature_range|-40||80|degC|characteristic||Error below 0.5 C|dfrobot-sen0137-wiki|Specification table
+dfrobot-sen0137|humidity_range|0||100|%RH|characteristic||Error 2 %RH|dfrobot-sen0137-wiki|Specification table
+dfrobot-sen0127|supply_voltage||5||V|typical|||dfrobot-sen0127-wiki|Specification table
+dfrobot-sen0171|supply_voltage|3.3||5|V|recommended|||dfrobot-sen0171-wiki|Specification table
+dfrobot-sen0171|supply_voltage_abs|||6|V|absolute_maximum|6 V maximum||dfrobot-sen0171-wiki|Specification table
+dfrobot-sen0171|output_voltage_high||3||V|typical|||dfrobot-sen0171-wiki|Specification table
+dfrobot-sen0171|detection_range||7||m|typical||Angle 100 degrees|dfrobot-sen0171-wiki|Specification table
+dfrobot-dfr0198|supply_voltage|3.0||5.5|V|recommended|||dfrobot-dfr0198-wiki|Specification table
+dfrobot-dfr0198|temperature_range|-55||125|degC|characteristic||Accuracy 0.5 C from -10 to 85 C|dfrobot-dfr0198-wiki|Specification table
+dfrobot-dfr0198|conversion_time|||750|ms|characteristic|||dfrobot-dfr0198-wiki|Specification table
+dfrobot-dfr0076|supply_voltage|3.3||5|V|recommended|||dfrobot-dfr0076-wiki|Specification table
+dfrobot-dfr0076|detection_distance|20||100|cm|characteristic|20 cm (4.8 V) to 100 cm (1 V)||dfrobot-dfr0076-wiki|Specification table
+dfrobot-sen0204|supply_voltage|5||24|V|recommended|||dfrobot-sen0204-wiki|Specification table
+dfrobot-sen0204|supply_current||5||mA|typical|||dfrobot-sen0204-wiki|Specification table
+dfrobot-sen0204|output_current|1||50|mA|characteristic||Output HIGH equals the supply voltage|dfrobot-sen0204-wiki|Specification table
+dfrobot-dfr0034|supply_voltage|3.3||5|V|recommended|||dfrobot-dfr0034-wiki|Specification table
+adafruit-169|supply_voltage|3|4.8|6|V|recommended|||adafruit-169-page|Technical Details
+adafruit-169|pulse_width|1000||2000|us|characteristic|about 1 ms to 2 ms|1.5 ms = centre|adafruit-169-page|Product description
+adafruit-1201|supply_voltage|2||5|V|recommended|||adafruit-1201-page|Technical Details
+adafruit-1201|supply_current||60|100|mA|characteristic||60 mA at 3 V, 100 mA at 5 V|adafruit-1201-page|Technical Details
+adafruit-412|supply_voltage||12||V|typical|||adafruit-412-page|Technical Details
+adafruit-412|supply_current||300||mA|typical|about 300 mA|12 V|adafruit-412-page|Technical Details
+adafruit-412|coil_resistance||40||ohm|typical|||adafruit-412-page|Technical Details
+adafruit-997|supply_voltage|6|12||V|characteristic|12 V rated|Works down to 6 V in the seller's test|adafruit-997-page|Product description
+adafruit-997|supply_current||320||mA|typical||12 V; 160 mA at 6 V|adafruit-997-page|Product description
+adafruit-997|water_pressure|0.02||0.8|MPa|recommended|||adafruit-997-page|Technical Details
+pololu-2212|rated_voltage||6||V|characteristic|||pololu-2212-page|Key specifications
+pololu-2212|no_load_current||100||mA|typical||6 V, 1000 RPM|pololu-2212-page|Key specifications
+pololu-2212|stall_current||1.6||A|typical||6 V, theoretical value|pololu-2212-page|Key specifications
+dfrobot-fit0441|supply_voltage||12||V|typical|||dfrobot-fit0441-wiki|Specification table
+dfrobot-fit0441|pwm_frequency|20||30|kHz|characteristic||PWM input 0 to 5 V|dfrobot-fit0441-wiki|Pinout table

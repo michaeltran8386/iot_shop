@@ -28,7 +28,14 @@ Những điểm cần lưu ý:
 - Mạch mẫu chưa mô phỏng và chưa lắp thật. Firmware chưa biên dịch và chưa chạy trên board.
 - Còn 39 mục tồn đọng, gồm dữ liệu thiếu, tài liệu mâu thuẫn và giấy phép cần rà soát.
 
-Báo cáo đầy đủ: [doc/bao-cao-tinh-trang-data.md](doc/bao-cao-tinh-trang-data.md)
+## Cấu trúc repo
+
+| Đường dẫn | Nội dung |
+|---|---|
+| [doc/bao-cao-tinh-trang-data.md](doc/bao-cao-tinh-trang-data.md) | Báo cáo đầy đủ về tình trạng data |
+| [iot-knowledge-base](iot-knowledge-base) | Data gốc, SQL tạo bảng, script kiểm tra và firmware mẫu |
+
+Cách sửa và nạp data nằm trong [iot-knowledge-base/README.md](iot-knowledge-base/README.md).
 
 ## Quy ước commit
 

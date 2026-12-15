@@ -1,0 +1,14 @@
+pico-min-temperature|conflict|raspberry-pi-pico|operating_temperature|Mục 2.3 (PDF p11) ghi tối thiểu -20 °C, changelog 17/06/2022 ghi RP2040 đã được nâng lên -40 °C. Giữ -20 °C cho tới khi có người duyệt.|raspberrypi-pico-ds
+bme280-ds-revision|conflict|bme280||Bìa ghi revision 1.24 (02/2024), chân trang ghi 1.23 (01/2022). Cần xác nhận bản hiện hành với Bosch.|bosch-bme280-ds
+uno-i2c-pin-label|conflict|arduino-uno-r3|pins|Bảng 5.2 ghi A4/SD4 và A5/SD5, hình pinout ghi D18/SDA và D19/SCL. Đã dùng nhãn theo hình.|arduino-uno-r3-ds
+uno-clock|conflict|arduino-uno-r3|clock|PDF p2 ghi tối đa 16 MHz, p8 (mục 3.2) ghi tối đa 20 MHz. Chưa lưu thông số clock.|arduino-uno-r3-ds
+uno-gpio-current|missing|arduino-uno-r3|gpio_current|Datasheet của board không nêu dòng mỗi chân và để trống công suất tối đa (xx mA). Cần datasheet ATmega328P của Microchip.|arduino-uno-r3-ds
+bme280-logic-levels|missing|bme280|logic_vih|Chưa trích VIH và VIL của chân giao tiếp.|bosch-bme280-ds
+irlz44-3v3-drive|missing|irlz44|rds_on_3v3|Không có RDS(on) ở VGS 3.3 V, không kết luận được khi lái trực tiếp từ GPIO 3.3 V.|vishay-irlz44-ds
+p0-coverage|missing|||Chưa có: RFID, pin, adapter, connector, breadboard, điện trở và tụ cụ thể.|
+nxp-um10204|blocked_source|||Đặc tả I2C UM10204 của NXP trả về HTTP 404 tại URL đã thử. Đang dùng TI SLVA689A thay thế.|
+analog-ds18b20|blocked_source|||Không kết nối được www.analog.com để lấy datasheet DS18B20.|
+rohm-bh1750|blocked_source|||Datasheet BH1750 của ROHM trả về HTTP 404 tại URL đã thử.|
+raspberrypi-docs-403|blocked_source|raspberry-pi-pico||Trang tài liệu trên raspberrypi.com trả về HTTP 403, không thử vượt. Đã dùng PDF chính thức.|
+raspberrypi-licence|license_review|raspberry-pi-pico||CC BY-ND 4.0 và thông báo pháp lý chỉ cho dùng tài liệu cùng sản phẩm Raspberry Pi. Cần pháp lý xác nhận trước khi phát hành dữ liệu.|raspberrypi-pico-ds,raspberrypi-rp2040-ds
+manufacturer-licences|license_review|||Espressif, Bosch, Sensirion, TI, onsemi, Vishay, Arduino: chưa xác nhận điều khoản tái sử dụng. Hiện chỉ lưu dữ kiện và trích dẫn, không lưu PDF.|

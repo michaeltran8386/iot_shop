@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "specifications",
+  "type": "object",
+  "required": [
+    "component_id",
+    "spec_key",
+    "min",
+    "typical",
+    "max",
+    "unit",
+    "rating_type",
+    "original_value",
+    "conditions",
+    "source_id",
+    "source_location"
+  ],
+  "properties": {
+    "component_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "spec_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "min": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "typical": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "max": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "unit": {
+      "enum": [
+        "V",
+        "mV",
+        "A",
+        "mA",
+        "uA",
+        "kohm",
+        "ohm",
+        "degC",
+        "degC/W",
+        "mV/degC",
+        "bit",
+        "count",
+        "hex",
+        "Hz",
+        "kHz",
+        "%RH",
+        "hPa",
+        "lx",
+        "cm",
+        "us",
+        "ms",
+        "s",
+        "mH",
+        "W",
+        "nF",
+        "MHz",
+        "mAh",
+        "m",
+        "MPa"
+      ]
+    },
+    "rating_type": {
+      "enum": [
+        "recommended",
+        "typical",
+        "absolute_maximum",
+        "characteristic",
+        "measured",
+        "unknown"
+      ]
+    },
+    "original_value": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "conditions": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}
