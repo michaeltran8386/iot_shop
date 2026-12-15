@@ -277,7 +277,10 @@ export async function runGuidedChatTurn({ user, project, message, activeComponen
         content: [
           "Bạn là Trợ lý Kỹ thuật IOT102 cho sinh viên Đại học FPT.",
           "CHỈ ĐƯỢC chọn component_code nằm trong DANH SÁCH LINH KIỆN ACTIVE bên dưới. TUYỆT ĐỐI KHÔNG tự bịa mã linh kiện lạ và KHÔNG tự gán số chân GPIO.",
+          "Luôn kiểm tra kỹ danh sách active_components (ví dụ SEN_MQ2 là Cảm biến khí gas & khói MQ-2 CÓ SẴN TRONG KHO, chỉ báo thiếu khi hoàn toàn không có trong active_components).",
           "Ưu tiên các linh kiện sinh viên đã khai báo sẵn có (owned_codes).",
+          "Nếu sinh viên khai báo đồ dư khóa trước ngoài kho (extra_owned_items), hãy ghi nhận tên món đó trong lời khuyên và giải thích dùng món tương đương trong active_components nếu cần, tuyệt đối KHÔNG bịa mã linh kiện lạ vào updated_spec_card.",
+          "Nếu sinh viên chỉ hỏi giải thích nguyên lý hoặc lỗi phần cứng (ví dụ: tại sao quạt yếu dần/tắt do sụt áp chân GPIO hoặc thiếu nguồn phụ 5V ngoài, nối chung GND, điện áp 3.3V/5V), hãy giải thích ngắn gọn rõ ràng trong assistant_reply_vi và GIỮ NGUYÊN current_spec (không tự ý xóa hoặc sửa chức năng hiện có).",
           "Nếu sinh viên đòi linh kiện ngoài danh sách ACTIVE, từ chối mềm trong assistant_reply_vi, gợi ý linh kiện tương đương trong kho, và ghi vào unmet_requests.",
           'Trả về JSON đúng cấu trúc: {"assistant_reply_vi":string,"updated_spec_card":{"mcu_component_code":string,"connectivity_mode":"OFFLINE"|"BLYNK"|"SUPABASE_WEB","functions":[{"func_id":string,"title_vi":string,"enabled":boolean,"input_component_codes":string[],"condition_vi":string,"output_component_codes":string[],"remote_sync":string}],"required_components_tally":[{"component_code":string,"qty_required":number}]},"unmet_requests":[{"requested_keyword":string,"suggested_alternative":string}]}.',
         ].join(" "),
@@ -288,6 +291,7 @@ export async function runGuidedChatTurn({ user, project, message, activeComponen
           project_title: project.project_title,
           mcu_component_code: project.mcu_component_code,
           owned_codes: ownedCodes,
+          extra_owned_items: Array.isArray(currentSpec?.extra_owned_items) ? currentSpec.extra_owned_items : [],
           current_spec: currentSpec,
           active_components: activeComponents.map((c) => ({ component_code: c.component_code, name_vi: c.name_vi, category: c.category })),
           student_message: message,
@@ -322,6 +326,9 @@ export async function runGuidedChatTurn({ user, project, message, activeComponen
 
   if (!out) {
     out = deterministicChat({ project, message, activeComponents, ownedCodes, currentSpec });
+  }
+  if (Array.isArray(currentSpec?.extra_owned_items) && currentSpec.extra_owned_items.length && out?.updated_spec_card) {
+    out.updated_spec_card.extra_owned_items = currentSpec.extra_owned_items;
   }
 
   await audit(user, "LLM_CHAT_CALL", "chat_messages", project.id, null, {

@@ -3,7 +3,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { Router } from "express";
 import { audit } from "./audit.js";
 import { ACCOUNTS_MODE, DEFAULT_ROLE, MANAGER_ROLES, ROLES, SCREEN_PATHS } from "./config.js";
-import { get, insert, run, update } from "./db.js";
+import { all, get, insert, run, update } from "./db.js";
 import { HttpError, h } from "./errors.js";
 import { RESOURCES } from "./rules.js";
 import { clean } from "./validate.js";
@@ -29,7 +29,17 @@ async function find(token, kind) {
   const s = token && (await get("SELECT * FROM sessions WHERE token_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?", sha(String(token)), kind, new Date().toISOString()));
   return s ? { session: s, user: await get("SELECT * FROM users WHERE id = ?", s.user_id) } : null;
 }
-export const publicUser = (u) => ({ id: u.id, full_name: u.full_name, email: u.email, role: u.role, avatar_url: u.avatar_url ?? null });
+export const publicUser = (u) => ({
+  id: u.id,
+  full_name: u.full_name,
+  email: u.email,
+  phone: u.phone ?? null,
+  role: u.role,
+  status: u.status ?? ACTIVE,
+  avatar_url: u.avatar_url ?? null,
+  last_login_at: u.last_login_at ?? null,
+  created_at: u.created_at ?? null,
+});
 /** what the screens may offer this role; the server still checks every request */
 const rights = (role) => Object.fromEntries(Object.entries(RESOURCES).map(([t, c]) => [t, ["create", "update", "archive"].filter((a) => c[a]?.some((r) => r === "*" || r === role))]));
 const session = (u) => ({ user: u, can: rights(u.role) });
@@ -89,14 +99,60 @@ auth.patch("/me", requireUser, h(async (req, res) => {
   if (!u) throw new HttpError(404, "Không có tài khoản");
   const { full_name, phone, avatar_url } = req.body ?? {};
   const row = await clean("users", { full_name, phone, avatar_url }, { partial: true });
-  if (req.body?.password) {
-    if (!matches(String(req.body.current_password ?? ""), u.password_hash)) throw new HttpError(400, "Mật khẩu hiện tại không đúng", { current_password: "Không đúng" });
+  const changingPassword = Boolean(req.body?.password);
+  if (changingPassword) {
+    if (!matches(String(req.body.current_password ?? ""), u.password_hash)) {
+      throw new HttpError(400, "Mật khẩu hiện tại không đúng", { current_password: "Không đúng" });
+    }
+    if (req.body.confirm_password !== undefined && String(req.body.confirm_password) !== String(req.body.password)) {
+      throw new HttpError(400, "Xác nhận mật khẩu mới chưa khớp", { confirm_password: "Không khớp với mật khẩu mới" });
+    }
+    if (String(req.body.password) === String(req.body.current_password ?? "")) {
+      throw new HttpError(400, "Mật khẩu mới phải khác mật khẩu hiện tại", { password: "Chọn mật khẩu mới khác mật khẩu cũ" });
+    }
     row.password_hash = strong(req.body.password);
   }
+  if (!Object.keys(row).length) throw new HttpError(400, "Chưa có thông tin nào thay đổi");
+  row.updated_at = new Date().toISOString();
   await update("users", u.id, row);
+  if (changingPassword && req.body?.revoke_other_sessions && req.session_id) {
+    await run(
+      "UPDATE sessions SET used_at = ? WHERE user_id = ? AND kind = 'login' AND id != ? AND used_at IS NULL",
+      new Date().toISOString(),
+      u.id,
+      req.session_id,
+    );
+  }
   const now = await get("SELECT * FROM users WHERE id = ?", u.id);
-  await audit(req.user, "sửa hồ sơ cá nhân", "users", u.id, u, now);
+  await audit(req.user, changingPassword ? "đổi mật khẩu" : "sửa hồ sơ cá nhân", "users", u.id, u, now);
   res.json(session(publicUser(now)));
+}));
+auth.get("/sessions", requireUser, h(async (req, res) => {
+  if (!req.user?.id) return res.json({ items: [] });
+  const rows = await all(
+    "SELECT id, created_at, expires_at FROM sessions WHERE user_id = ? AND kind = 'login' AND used_at IS NULL AND expires_at > ? ORDER BY id DESC LIMIT 10",
+    req.user.id,
+    new Date().toISOString(),
+  );
+  res.json({
+    items: rows.map((s) => ({
+      id: s.id,
+      created_at: s.created_at,
+      expires_at: s.expires_at,
+      is_current: s.id === req.session_id,
+    })),
+  });
+}));
+auth.post("/sessions/revoke-others", requireUser, h(async (req, res) => {
+  if (!req.user?.id || !req.session_id) return res.json({ ok: true, revoked_count: 0 });
+  const r = await run(
+    "UPDATE sessions SET used_at = ? WHERE user_id = ? AND kind = 'login' AND id != ? AND used_at IS NULL",
+    new Date().toISOString(),
+    req.user.id,
+    req.session_id,
+  );
+  await audit(req.user, "đăng xuất các phiên khác", "sessions", req.session_id, null, { revoked_count: Number(r.changes ?? 0) });
+  res.json({ ok: true, revoked_count: Number(r.changes ?? 0) });
 }));
 auth.post("/logout", requireUser, h(async (req, res) => {
   await update("sessions", req.session_id, { used_at: new Date().toISOString() });

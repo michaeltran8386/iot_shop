@@ -5,6 +5,12 @@ const DATETIME = fmt({ day: "2-digit", month: "2-digit", year: "numeric", hour: 
 const NUM = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 export const number = (n) => NUM.format(n ?? 0);
 export const money = (n) => `${number(n)} đ`;
+export function initials(name) {
+  const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 export const date = (v) => (v ? DATE.format(new Date(v)) : "—");
 export const datetime = (v) => (v ? DATETIME.format(new Date(v)) : "—");
 export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });

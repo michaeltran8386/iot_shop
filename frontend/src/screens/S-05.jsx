@@ -1,18 +1,18 @@
 // S-05 Hồ sơ mạch & Nối dây — Xem 4 tab kết quả giải pháp IOT102: BOM 2 nhóm, Sơ đồ nối dây 2D theo màu + Checklist cắm dây, Code .ino khớp 100% chân, và Hướng dẫn Blynk/Supabase Mức 1 (US-008, US-009, US-010)
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Empty, Failed, Loading } from "../components/States.jsx";
 import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
-import { changed, moment as playMoment } from "../lib/motion.js";
+import { changed, moment as playMoment, rise } from "../lib/motion.js";
 import access from "../ux-access.json";
 
 const TABS = [
   { id: "bom", label: "1. Bảng linh kiện (BOM)" },
-  { id: "wiring", label: "2. Sơ đồ nối dây 2D & Checklist" },
-  { id: "code", label: "3. Code .ino (Output Gate)" },
-  { id: "guide", label: "4. Hướng dẫn Blynk/Supabase & Phiên bản" },
+  { id: "wiring", label: "2. Sơ đồ 2D & Checklist" },
+  { id: "code", label: "3. Code .ino" },
+  { id: "guide", label: "4. Cài Blynk/Supabase" },
 ];
 
 function parseJson(raw, fallback) {
@@ -60,24 +60,24 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
       else rightMods.push(m);
     }
 
-    const rowHeight = 76;
-    const modPad = 36;
-    const leftHeight = leftMods.length * rowHeight + 40;
-    const rightHeight = rightMods.length * rowHeight + 40;
+    const rowHeight = 74;
+    const modPad = 78;
+    const leftHeight = modPad + leftMods.length * rowHeight + 24;
+    const rightHeight = modPad + rightMods.length * rowHeight + 24;
     const pinRows = Math.max(leftPins.length, rightPins.length, 4);
-    const mcuHeight = Math.max(180, pinRows * 26 + 68);
-    const totalHeight = Math.max(leftHeight, rightHeight, mcuHeight + (hasExt5v ? 120 : 50), 300);
+    const mcuHeight = Math.max(200, pinRows * 26 + 76);
+    const totalHeight = Math.max(leftHeight, rightHeight, mcuHeight + (hasExt5v ? 120 : 50), 320);
 
-    const mcuBox = { x: 330, y: 36, w: 200, h: mcuHeight };
+    const mcuBox = { x: 385, y: 36, w: 250, h: mcuHeight };
     const mcuPinCoords = new Map();
     leftPins.forEach((pin, idx) => {
-      mcuPinCoords.set(pin, { x: mcuBox.x, y: mcuBox.y + 52 + idx * 24, side: "left" });
+      mcuPinCoords.set(pin, { x: mcuBox.x, y: mcuBox.y + 60 + idx * 24, side: "left" });
     });
     rightPins.forEach((pin, idx) => {
-      mcuPinCoords.set(pin, { x: mcuBox.x + mcuBox.w, y: mcuBox.y + 52 + idx * 24, side: "right" });
+      mcuPinCoords.set(pin, { x: mcuBox.x + mcuBox.w, y: mcuBox.y + 60 + idx * 24, side: "right" });
     });
 
-    const extBox = { x: 345, y: mcuBox.y + mcuBox.h + 26, w: 170, h: 52 };
+    const extBox = { x: 415, y: mcuBox.y + mcuBox.h + 26, w: 190, h: 52 };
     if (hasExt5v) {
       mcuPinCoords.set("EXT_5V", { x: extBox.x + extBox.w / 2, y: extBox.y, side: "bottom" });
     }
@@ -87,7 +87,7 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
     const placeColumn = (colMods, x, side) => {
       colMods.forEach((m, idx) => {
         const y = modPad + idx * rowHeight;
-        const box = { ...m, x, y, w: 215, h: 58, side };
+        const box = { ...m, x, y, w: 260, h: 58, side };
         modBoxes.push(box);
         modAnchorMap.set(m.node_id, {
           x: side === "left" ? x + box.w : x,
@@ -96,8 +96,8 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
         });
       });
     };
-    placeColumn(leftMods, 18, "left");
-    placeColumn(rightMods, 627, "right");
+    placeColumn(leftMods, 16, "left");
+    placeColumn(rightMods, 744, "right");
 
     // Spread multiple wires leaving the same module vertically by +/- 10px
     const modWireIndex = new Map();
@@ -127,7 +127,7 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
     <div className="schematic-box">
       <svg
         className="schematic-svg"
-        viewBox={`0 0 860 ${layout.totalHeight}`}
+        viewBox={`0 0 1020 ${layout.totalHeight}`}
         role="img"
         aria-label="Sơ đồ nối dây 2D chuẩn màu IOT102"
       >
@@ -136,7 +136,7 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
             <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5ebe8" strokeWidth="0.8" />
           </pattern>
         </defs>
-        <rect x="0" y="0" width="860" height={layout.totalHeight} fill="url(#pcb-grid)" rx="8" />
+        <rect x="0" y="0" width="1020" height={layout.totalHeight} fill="url(#pcb-grid)" rx="8" />
 
         {/* MCU Center Hub */}
         <rect
@@ -222,7 +222,7 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
               strokeWidth="1.5"
             />
             <text x={m.x + 12} y={m.y + 23} fill="#14201f" fontSize="11.5" fontWeight="600">
-              {(m.instance_label_vi ?? m.component_code).slice(0, 27)}
+              {(m.instance_label_vi ?? m.component_code).slice(0, 34)}
             </text>
             <text x={m.x + 12} y={m.y + 41} fill="#4b5e5b" fontSize="10" fontFamily="JetBrains Mono, monospace">
               {m.component_code}
@@ -277,7 +277,14 @@ export default function Screen() {
   const [selectedVer, setSelectedVer] = useState(null);
   const [tab, setTab] = useState("wiring");
   const [activeWireId, setActiveWireId] = useState(null);
+  const [checklistOpen, setChecklistOpen] = useState(false);
   const [progress, setProgress] = useState({});
+  const tabPanelRef = useRef(null);
+
+  useEffect(() => {
+    void tab;
+    if (tabPanelRef.current) rise(tabPanelRef.current);
+  }, [tab]);
 
   useEffect(() => {
     setSelectedVer(snapshots[0]?.version_number ?? null);
@@ -357,40 +364,44 @@ export default function Screen() {
   };
 
   return (
-    <main className="page" data-screen="S-05">
-      <header>
+    <main className="page compact" data-screen="S-05">
+      <header className="compact-header">
         <div>
-          <h1>Hồ sơ mạch & Nối dây</h1>
-          <p>Xem 4 tab kết quả giải pháp IOT102: BOM 2 nhóm, Sơ đồ nối dây 2D theo màu + Checklist cắm dây, Code .ino khớp 100% chân, và Hướng dẫn Blynk/Supabase Mức 1</p>
+          <h1>Hồ sơ mạch &amp; Nối dây</h1>
+          <p>BOM, sơ đồ nối dây 2D, code <code>.ino</code> và hướng dẫn Blynk/Supabase</p>
         </div>
-        <div className="row-actions" style={{ alignItems: "flex-end" }}>
+        <div className="row-actions">
           {projects.length > 0 && (
-            <label className="field" style={{ minWidth: "220px" }}>
-              <span>Đồ án</span>
-              <select value={activeId ?? ""} onChange={(e) => go(`/ho-so-mach-noi-day/${e.target.value}`)}>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.project_title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <select
+              className="compact-select"
+              aria-label="Đồ án"
+              value={activeId ?? ""}
+              onChange={(e) => go(`/ho-so-mach-noi-day/${e.target.value}`)}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.project_title}
+                </option>
+              ))}
+            </select>
           )}
           {snapshots.length > 0 && (
-            <label className="field" style={{ minWidth: "150px" }}>
-              <span>Phiên bản</span>
-              <select value={snapshot?.version_number ?? ""} onChange={(e) => setSelectedVer(Number(e.target.value))}>
-                {snapshots.map((s) => (
-                  <option key={s.id} value={s.version_number}>
-                    v{s.version_number} ({s.created_at?.slice(0, 10)})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <select
+              className="compact-select"
+              aria-label="Phiên bản"
+              value={snapshot?.version_number ?? ""}
+              onChange={(e) => setSelectedVer(Number(e.target.value))}
+            >
+              {snapshots.map((s) => (
+                <option key={s.id} value={s.version_number}>
+                  v{s.version_number} ({s.created_at?.slice(0, 10)})
+                </option>
+              ))}
+            </select>
           )}
           {snapshot && (
-            <button type="button" data-motion="save" className="btn primary" onClick={downloadFirmware}>
-              Tải file code .ino
+            <button type="button" data-motion="save" className="btn primary sm" onClick={downloadFirmware}>
+              Tải code .ino
             </button>
           )}
         </div>
@@ -418,39 +429,37 @@ export default function Screen() {
 
       {snapshot && (
         <>
-          <section className="quota-strip" aria-label="Tóm tắt BOM và tiến độ nối dây">
-            <div className="quota-pill">
-              <span>Tiết kiệm từ đồ trường phát</span>
-              <strong>{Number(bom.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+          <div className="tab-strip-row">
+            <div className="tab-bar" role="tablist" aria-label="4 phần hồ sơ giải pháp IOT102">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  className="tab-btn"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
-            <div className="quota-pill">
-              <span>Tổng dự toán mua thêm</span>
-              <strong>{Number(bom.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
-            </div>
-            <div className="quota-pill">
-              <span>Tiến độ cắm dây an toàn</span>
-              <strong>
-                {completedCount} / {checklist.length} bước
-              </strong>
-            </div>
-          </section>
 
-          <div className="tab-bar" role="tablist" aria-label="4 phần hồ sơ giải pháp IOT102">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                className="tab-btn"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
+            <section className="inline-quotas" aria-label="Tóm tắt BOM và tiến độ nối dây">
+              <span className="tag status-ok">
+                Tiết kiệm: <strong>{Number(bom.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+              </span>
+              <span className="tag status-warn">
+                Mua thêm: <strong>{Number(bom.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+              </span>
+              <span className="tag status-info">
+                Cắm dây: <strong>{completedCount}/{checklist.length} bước</strong>
+              </span>
+            </section>
           </div>
 
-          {tab === "bom" && (
+          <div ref={tabPanelRef} className="tab-stage">
+            {tab === "bom" && (
             <section role="tabpanel" className="bom-split">
               <div className="panel" style={{ display: "grid", gap: "10px" }}>
                 <div className="fn-head">
@@ -529,6 +538,43 @@ export default function Screen() {
                   </tbody>
                 </table>
               </div>
+
+              {((bom.unused_owned_items?.length ?? 0) > 0 || (bom.extra_owned_items?.length ?? 0) > 0) && (
+                <div className="panel" style={{ display: "grid", gap: "10px", gridColumn: "1 / -1" }}>
+                  <div className="fn-head">
+                    <h2>Đồ trường phát còn dư &amp; Linh kiện ngoài danh sách</h2>
+                    <span className="tag status-info">Dự phòng / Chưa đưa vào mạch</span>
+                  </div>
+                  <table className="bom-table">
+                    <thead>
+                      <tr>
+                        <th>Tên linh kiện</th>
+                        <th>Loại nguồn</th>
+                        <th>SL còn dư</th>
+                        <th>Ghi chú</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(bom.unused_owned_items ?? []).map((u) => (
+                        <tr key={`unused-${u.component_code}`}>
+                          <td>{u.name_vi}</td>
+                          <td className="mono">{u.component_code}</td>
+                          <td>{u.qty}</td>
+                          <td>Đã khai báo sẵn có nhưng phương án hiện tại chưa dùng hết</td>
+                        </tr>
+                      ))}
+                      {(bom.extra_owned_items ?? []).map((ex) => (
+                        <tr key={`extra-${ex.name_vi}`}>
+                          <td>{ex.name_vi}</td>
+                          <td>Ngoài kho chuẩn</td>
+                          <td>{ex.qty_owned}</td>
+                          <td>Đồ dư khóa trước / đồ cá nhân (giữ dự phòng hoặc tự nối thủ công)</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 
@@ -541,11 +587,25 @@ export default function Screen() {
                 </div>
               ))}
 
-              <div className="wiring-grid">
+              <div className={`wiring-grid ${checklistOpen ? "with-checklist" : "schematic-wide"}`}>
                 <div className="panel" style={{ display: "grid", gap: "10px" }}>
                   <div className="fn-head">
-                    <h2>Sơ đồ nối dây 2D (Hub-and-Spoke)</h2>
-                    <small className="muted">Rê chuột hoặc bấm từng bước bên phải để làm sáng dây</small>
+                    <div>
+                      <h2>Sơ đồ nối dây 2D (Hub-and-Spoke)</h2>
+                      <small className="muted">
+                        {checklistOpen ? "Rê chuột hoặc bấm từng bước bên phải để làm sáng dây" : "Mở Checklist ở thanh bên phải để vừa tick bước vừa làm sáng dây"}
+                      </small>
+                    </div>
+                    {!checklistOpen && (
+                      <button
+                        type="button"
+                        className="btn quiet sm"
+                        aria-expanded={false}
+                        onClick={() => setChecklistOpen(true)}
+                      >
+                        ⟨ Mở Checklist ({completedCount}/{checklist.length})
+                      </button>
+                    )}
                   </div>
                   <WiringSchematicSvg wiring={wiring} activeWireId={activeWireId} />
                   <section className="chip-row" aria-label="Quy ước màu dây">
@@ -557,45 +617,72 @@ export default function Screen() {
                   </section>
                 </div>
 
-                <div className="panel" style={{ display: "grid", gap: "10px" }}>
-                  <div className="fn-head">
-                    <h2>Checklist cắm dây từng bước</h2>
+                {!checklistOpen ? (
+                  <button
+                    type="button"
+                    className="checklist-rail-toggle"
+                    aria-expanded={false}
+                    aria-label={`Mở Checklist cắm dây (${completedCount}/${checklist.length})`}
+                    title="Mở Checklist cắm dây từng bước"
+                    onClick={() => setChecklistOpen(true)}
+                  >
+                    <span className="rail-arrow" aria-hidden="true">⟨</span>
+                    <span className="rail-label">Checklist</span>
                     <span className="tag status-info">{completedCount}/{checklist.length}</span>
-                  </div>
-                  <ol className="checklist-ol">
-                    {checklist.map((step, idx) => {
-                      const wire = (wiring.wires ?? []).find((x) => x.wire_id === step.wire_id);
-                      const checked = Boolean(progress[step.step_id]);
-                      const isLit = activeWireId === step.wire_id;
-                      return (
-                        <li
-                          key={step.step_id}
-                          className={`checklist-step ${isLit ? "active" : ""} ${checked ? "checked" : ""}`}
-                          onMouseEnter={() => setActiveWireId(step.wire_id)}
-                          onMouseLeave={() => setActiveWireId(null)}
-                        >
-                          <input
-                            type="checkbox"
-                            data-motion="status"
-                            checked={checked}
-                            aria-label={`Hoàn thành bước ${idx + 1}: ${step.instruction_vi}`}
-                            onChange={(ev) => toggleChecklistStep(step, ev)}
-                          />
-                          <div style={{ display: "grid", gap: "3px" }}>
-                            <small className="muted">
-                              <span
-                                className="wire-swatch"
-                                style={{ background: wire?.color_hex ?? "#0d6e6e" }}
-                              />
-                              {String(step.phase_vi ?? "").startsWith("Bước") ? step.phase_vi : `Bước ${idx + 1}: ${step.phase_vi}`}
-                            </small>
-                            <span>{step.instruction_vi}</span>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
+                  </button>
+                ) : (
+                  <aside className="panel" style={{ display: "grid", gap: "10px" }} aria-label="Checklist cắm dây từng bước">
+                    <div className="fn-head">
+                      <div className="chip-row" style={{ alignItems: "center" }}>
+                        <h2>Checklist cắm dây</h2>
+                        <span className="tag status-info">{completedCount}/{checklist.length}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn quiet sm"
+                        aria-expanded={true}
+                        aria-label="Thu gọn Checklist"
+                        title="Thu gọn để xem rộng sơ đồ 2D"
+                        onClick={() => setChecklistOpen(false)}
+                      >
+                        ⟩ Thu gọn
+                      </button>
+                    </div>
+                    <ol className="checklist-ol compact-checklist">
+                      {checklist.map((step, idx) => {
+                        const wire = (wiring.wires ?? []).find((x) => x.wire_id === step.wire_id);
+                        const checked = Boolean(progress[step.step_id]);
+                        const isLit = activeWireId === step.wire_id;
+                        return (
+                          <li
+                            key={step.step_id}
+                            className={`checklist-step ${isLit ? "active" : ""} ${checked ? "checked" : ""}`}
+                            onMouseEnter={() => setActiveWireId(step.wire_id)}
+                            onMouseLeave={() => setActiveWireId(null)}
+                          >
+                            <input
+                              type="checkbox"
+                              data-motion="status"
+                              checked={checked}
+                              aria-label={`Hoàn thành bước ${idx + 1}: ${step.instruction_vi}`}
+                              onChange={(ev) => toggleChecklistStep(step, ev)}
+                            />
+                            <div style={{ display: "grid", gap: "3px" }}>
+                              <small className="muted">
+                                <span
+                                  className="wire-swatch"
+                                  style={{ background: wire?.color_hex ?? "#0d6e6e" }}
+                                />
+                                {String(step.phase_vi ?? "").startsWith("Bước") ? step.phase_vi : `Bước ${idx + 1}: ${step.phase_vi}`}
+                              </small>
+                              <span>{step.instruction_vi}</span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </aside>
+                )}
               </div>
             </section>
           )}
@@ -679,6 +766,7 @@ export default function Screen() {
               </div>
             </section>
           )}
+          </div>
         </>
       )}
     </main>

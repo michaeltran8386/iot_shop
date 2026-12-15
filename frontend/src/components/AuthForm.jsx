@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { changed, shake } from "../lib/motion.js";
+import { markPendingOnboardingTour } from "./OnboardingTour.jsx";
 
 const PATH = { login: "login", register: "register", forgot: "forgot-password", reset: "reset-password", invite: "accept-invite" };
 const isPassword = (n) => n.startsWith("password");
@@ -36,6 +37,7 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
       const r = await api.post(`/auth/${PATH[kind]}`, { ...v, token: sp.get("token") ?? undefined });
       changed(formRef.current);
       if (r.token) {
+        if (kind === "register") markPendingOnboardingTour(r.user?.id);
         signIn(r, remember ? !!v.remember : true);
         go("/");
       } else setMsg({ text: r.message ?? "Đã đặt mật khẩu. Bạn có thể đăng nhập ngay.", link: r.dev_link, login: kind !== "forgot" });

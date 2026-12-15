@@ -418,6 +418,21 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     }
   }
 
+  const unusedOwnedItems = [];
+  for (const [code, qtyOwned] of ownedMap.entries()) {
+    const qtyUsed = tally.get(code) ?? 0;
+    const qtyUnused = qtyOwned - qtyUsed;
+    if (qtyUnused > 0) {
+      const comp = componentsMap.get(code);
+      unusedOwnedItems.push({
+        component_code: code,
+        name_vi: comp?.name_vi ?? code,
+        qty: qtyUnused,
+      });
+    }
+  }
+  const extraOwnedItems = Array.isArray(specCard.extra_owned_items) ? specCard.extra_owned_items : [];
+
   // Diff summary against previous snapshot (UC-05)
   let diffSummary = null;
   if (previousSnapshot) {
@@ -456,7 +471,14 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   return {
     ok: true,
     lockedSpec: { ...specCard, mcu_component_code: mcu.component_code, connectivity_mode: mode, required_components_tally: [...tally.entries()].map(([component_code, qty_required]) => ({ component_code, qty_required })) },
-    bom: { reused_items: reusedItems, to_buy_items: toBuyItems, total_additional_cost_vnd: totalAdditionalCostVnd, total_saved_vnd: totalSavedVnd },
+    bom: {
+      reused_items: reusedItems,
+      to_buy_items: toBuyItems,
+      unused_owned_items: unusedOwnedItems,
+      extra_owned_items: extraOwnedItems,
+      total_additional_cost_vnd: totalAdditionalCostVnd,
+      total_saved_vnd: totalSavedVnd,
+    },
     wiringView: {
       layout_mode: "HUB_AND_SPOKE_2D",
       power_warnings: powerWarnings,
