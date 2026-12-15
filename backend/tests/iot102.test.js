@@ -325,4 +325,117 @@ test("REQ-14, REQ-16: state resilience — duplicate generate when GENERATED ret
   const ws = await call("GET", `/v1/projects/${pid}/workspace`, undefined, tok);
   assert.equal(ws.body.snapshots.length, 1);
   assert.equal(ws.body.project.generation_count, 1);
+
+  // Archive frees active slot; restore moves ARCHIVED -> DRAFT (BR-10, BR-09)
+  const arch = await call("POST", `/v1/projects/${pid}/archive`, {}, tok);
+  assert.equal(arch.status, 200);
+  assert.equal(arch.body.project.status, "ARCHIVED");
+  const rest = await call("POST", `/v1/projects/${pid}/restore`, {}, tok);
+  assert.equal(rest.status, 200);
+  assert.equal(rest.body.project.status, "DRAFT");
+});
+
+test("REQ-04 & REQ-12: extra out-of-catalog owned items and surplus standard items are preserved and shown in BOM", async () => {
+  // @spec REQ-04, REQ-12
+  const email = `extra-${Date.now()}@fpt.edu.vn`;
+  const reg = await call("POST", "/auth/register", { full_name: "SV Đồ Dư", email, password: "Password123" });
+  assert.equal(reg.status, 201);
+  const tok = reg.body.token;
+
+  const init = await call(
+    "POST",
+    "/v1/projects/init",
+    {
+      project_title: "Dự án có đồ dư khóa trước",
+      mcu_component_code: "MCU_ESP32_DEVKIT_V1",
+      connectivity_mode: "OFFLINE",
+      owned_items: [
+        { component_code: "SEN_DHT11", qty_owned: 3 },
+        { component_code: "ACT_BUZZER_ACTIVE", qty_owned: 1 },
+      ],
+      extra_owned_items: [{ name_vi: "Cảm biến nhịp tim MAX30102", qty_owned: 1 }],
+    },
+    tok,
+  );
+  assert.equal(init.status, 201);
+  const pid = init.body.project.id;
+
+  // Chat turn preserves extra_owned_items inside spec_card_json
+  const chat = await call("POST", `/v1/projects/${pid}/chat`, { message: "Đo nhiệt độ DHT11 trên 32 độ bật LED" }, tok);
+  assert.equal(chat.status, 200);
+  const specAfterChat = JSON.parse(chat.body.project.spec_card_json);
+  assert.equal(specAfterChat.extra_owned_items[0].name_vi, "Cảm biến nhịp tim MAX30102");
+
+  const gen = await call("POST", `/v1/projects/${pid}/generate`, {}, tok);
+  assert.equal(gen.status, 201);
+  const bom = JSON.parse(gen.body.snapshot.bom_json);
+  const unusedDht = bom.unused_owned_items.find((u) => u.component_code === "SEN_DHT11");
+  const unusedBuzzer = bom.unused_owned_items.find((u) => u.component_code === "ACT_BUZZER_ACTIVE");
+  assert.equal(unusedDht.qty, 2);
+  assert.equal(unusedBuzzer.qty, 1);
+  assert.equal(bom.extra_owned_items[0].name_vi, "Cảm biến nhịp tim MAX30102");
+});
+
+test("REQ-01: account profile update, password confirmation, session revocation, and overview activity", async () => {
+  // @spec REQ-01, BR-01
+  const email = `acct-${Date.now()}@fpt.edu.vn`;
+  const reg = await call("POST", "/auth/register", { full_name: "SV Tài Khoản", email, password: "Password123" });
+  assert.equal(reg.status, 201);
+  const tok1 = reg.body.token;
+
+  // Second login creates a second active session
+  const login2 = await call("POST", "/auth/login", { email, password: "Password123" });
+  assert.equal(login2.status, 200);
+  const tok2 = login2.body.token;
+
+  // Profile update persists phone & keeps role locked to Sinh viên
+  const patchProfile = await call("PATCH", "/auth/me", { full_name: "SV Đã Đổi Tên", phone: "0912345678", role: "Quản trị viên" }, tok2);
+  assert.equal(patchProfile.status, 200);
+  assert.equal(patchProfile.body.user.full_name, "SV Đã Đổi Tên");
+  assert.equal(patchProfile.body.user.phone, "0912345678");
+  assert.equal(patchProfile.body.user.role, "Sinh viên");
+
+  // Reloading /auth/me returns persisted phone and timestamps
+  const me = await call("GET", "/auth/me", undefined, tok2);
+  assert.equal(me.status, 200);
+  assert.equal(me.body.user.phone, "0912345678");
+  assert.equal(me.body.user.status, "Đang hoạt động");
+  assert.ok(me.body.user.created_at);
+
+  // Active sessions lists 2 sessions with current highlighted and zero token_hash leaks
+  const sessList = await call("GET", "/auth/sessions", undefined, tok2);
+  assert.equal(sessList.status, 200);
+  assert.equal(sessList.body.items.length, 2);
+  assert.equal(sessList.body.items.filter((s) => s.is_current).length, 1);
+  assert.equal(sessList.body.items[0].token_hash, undefined);
+
+  // Mismatched confirm_password is rejected with 400
+  const badConfirm = await call(
+    "PATCH",
+    "/auth/me",
+    { current_password: "Password123", password: "Password456", confirm_password: "Password999" },
+    tok2,
+  );
+  assert.equal(badConfirm.status, 400);
+
+  // Changing password with revoke_other_sessions revokes tok1 while keeping tok2 valid
+  const okPw = await call(
+    "PATCH",
+    "/auth/me",
+    { current_password: "Password123", password: "Password456", confirm_password: "Password456", revoke_other_sessions: true },
+    tok2,
+  );
+  assert.equal(okPw.status, 200);
+
+  const meWithRevokedTok1 = await call("GET", "/auth/me", undefined, tok1);
+  assert.equal(meWithRevokedTok1.status, 401);
+
+  const meWithTok2 = await call("GET", "/auth/me", undefined, tok2);
+  assert.equal(meWithTok2.status, 200);
+
+  // Overview aggregates user quotas and safe recent activity without leaking password hashes
+  const ov = await call("GET", "/v1/me/overview", undefined, tok2);
+  assert.equal(ov.status, 200);
+  assert.ok(ov.body.quotas.limits.max_active_projects >= 1);
+  assert.ok(ov.body.recent_activity.some((a) => a.action === "đổi mật khẩu"));
 });

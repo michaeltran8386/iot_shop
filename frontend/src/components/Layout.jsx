@@ -3,9 +3,11 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
-import { datetime } from "../lib/format.js";
+import { datetime, initials } from "../lib/format.js";
 import { swing } from "../lib/motion.js";
+import { Modal } from "./Modal.jsx";
 import { Badge } from "./Motion.jsx";
+import { OnboardingTour, launchOnboardingTour } from "./OnboardingTour.jsx";
 import { Loading } from "./States.jsx";
 import { Toasts } from "./Toast.jsx";
 
@@ -44,7 +46,77 @@ function Bell() {
     </div>
   );
 }
+
+function HelpDialog({ isStudent, onClose }) {
+  return (
+    <Modal title="Hướng dẫn sử dụng IOT102 Studio" onClose={onClose} wide>
+      <div className="help-modal-body">
+        {isStudent ? (
+          <>
+            <ol className="help-steps">
+              <li>
+                <strong>Bước 1 · Tạo hoặc mở đồ án</strong>
+                <p>Vào <em>Đồ án của tôi</em>, bấm <b>+ Tạo đồ án mới</b> (tối đa 5 đồ án đang hoạt động). Khi chạm trần 5/5, bấm <b>Xóa bớt</b> để chuyển đồ án cũ sang tab <em>Đã lưu trữ</em> (vẫn xem lại hoặc khôi phục bất kỳ lúc nào).</p>
+              </li>
+              <li>
+                <strong>Bước 2 · Chọn mạch &amp; Khai báo đồ trường phát</strong>
+                <p>Chọn 1 mạch chính (Uno R3 / ESP8266 / ESP32) và bấm <b>+</b> vào các cảm biến/module nhóm đã có. AI sẽ ưu tiên tái sử dụng để giảm chi phí mua thêm về 0đ.</p>
+              </li>
+              <li>
+                <strong>Bước 3 · Chat AI &amp; Duyệt Spec Card</strong>
+                <p>Mô tả chức năng theo mẫu <i>Cảm biến → Điều kiện → Thiết bị</i> (hoặc bấm chip gợi ý). Sau khi thấy đủ chức năng ở cột phải, bấm <b>Chốt &amp; Sinh giải pháp</b>.</p>
+              </li>
+              <li>
+                <strong>Bước 4 · Xem BOM, Sơ đồ 2D &amp; Tải Code .ino</strong>
+                <p>Chuyển giữa 4 tab kết quả: danh sách đồ cần mua thêm, sơ đồ nối dây 2D kèm checklist từng bước, code Arduino <code>.ino</code> chuẩn chân GPIO, và hướng dẫn cài Blynk / Supabase.</p>
+              </li>
+            </ol>
+            <section className="help-faq">
+              <h3>Câu hỏi thường gặp</h3>
+              <ul>
+                <li><b>Quản lý / Xóa bớt đồ án ở đâu?</b> Tại màn <em>Đồ án của tôi</em>, bấm nút <b>Xóa bớt</b> ở dòng đồ án không cần nữa. Đồ án sẽ chuyển qua tab <em>Đã lưu trữ</em> và nhường ngay 1 chỗ tạo mới.</li>
+                <li><b>Tại sao Uno R3 bị chặn khi chọn Blynk / Supabase?</b> Arduino Uno R3 không có WiFi tích hợp (`BR-03`). Hãy đổi sang ESP8266 / ESP32 hoặc chọn chế độ Offline.</li>
+              </ul>
+            </section>
+          </>
+        ) : (
+          <ul className="help-steps">
+            <li>
+              <strong>Kho linh kiện (S-06)</strong>
+              <p>Thêm/sửa linh kiện chuẩn IOT102 và thông số chân GPIO/điện áp. Dùng <em>Lưu trữ mềm</em> khi ngừng hỗ trợ linh kiện để giữ nguyên các hồ sơ cũ.</p>
+            </li>
+            <li>
+              <strong>Chủ đề &amp; Quota (S-07)</strong>
+              <p>Cập nhật chủ đề mẫu IOT102 và điều chỉnh giới hạn số đồ án hoạt động, lượt chat AI/ngày và số lần tái sinh cho toàn hệ thống.</p>
+            </li>
+            <li>
+              <strong>Thống kê vận hành (S-08)</strong>
+              <p>Theo dõi top linh kiện sinh viên phải mua thêm và các yêu cầu linh kiện ngoài kho để mở rộng danh mục.</p>
+            </li>
+          </ul>
+        )}
+        <div className="row-actions" style={{ justifyContent: "flex-end" }}>
+          {isStudent && (
+            <button
+              type="button"
+              className="btn quiet"
+              onClick={() => {
+                onClose();
+                launchOnboardingTour();
+              }}
+            >
+              ▶ Chạy tour tương tác
+            </button>
+          )}
+          <button type="button" className="btn primary" onClick={onClose}>Đã hiểu</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg> : null);
+
 /**
  * shell (ux-access.json, chosen per role in the blueprint): sidebar · rail · inbox · cockpit · topnav · tabbar.
  * Phones: ≤ 5 menu items in a frame other than sidebar/topnav → a bottom tab bar; otherwise a drawer.
@@ -53,29 +125,92 @@ const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d
 export function Layout({ nav, shell = "sidebar", count = undefined }) {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const isInlineTop = shell === "topnav";
   const bottom = !["sidebar", "topnav"].includes(shell) && nav.length <= 5;
   const short = ["rail", "inbox"].includes(shell) || bottom;
+  const isStudent = user.role === "Sinh viên";
+
+  const renderNav = (extraClass = "") => (
+    <nav className={`side${extraClass ? ` ${extraClass}` : ""}${open ? " open" : ""}`} aria-label="Menu chính">
+      {nav.map((n, idx) => {
+        const prefix = isStudent && idx < 4 ? `${idx + 1}. ` : "";
+        const fullLabel = `${prefix}${n.name}`;
+        const compactLabel = `${prefix}${n.short ?? n.name}`;
+        return (
+          <NavLink
+            key={n.id}
+            to={n.path}
+            title={short || isInlineTop ? n.name : undefined}
+            data-tour={`nav-${n.id}`}
+            data-fly-target={n.target || undefined}
+            onClick={() => setOpen(false)}
+          >
+            <Icon d={n.icon} />
+            {isInlineTop ? (
+              <>
+                <span className="nav-label-compact">{compactLabel}</span>
+                <span className="nav-label-full">{fullLabel}</span>
+              </>
+            ) : (
+              <span>{short ? compactLabel : fullLabel}</span>
+            )}
+            {n.target && <Badge n={count?.[n.id]} label={`${count?.[n.id] ?? 0} mục`} />}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className="shell" data-shell={shell} data-bottom={bottom || undefined}>
       <a className="skip" href="#main">Tới nội dung chính</a>
-      <header className="top">
-        <button type="button" className="icon menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>☰</button>
-        <strong className="brand">{document.title}</strong>
-        <span className="grow" />
-        <Bell />
-        <span className="who"><b>{user.full_name}</b><small>{user.role}</small></span>
-        {user.id && <button type="button" className="btn quiet" onClick={signOut}>Đăng xuất</button>}
+      <header className={`top${isInlineTop ? " top-unified" : ""}`}>
+        {/* Khu vực 1: Thương hiệu & nhận diện Studio */}
+        <div className="top-zone-brand">
+          <button type="button" className="icon menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>☰</button>
+          <span className="top-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+            </svg>
+          </span>
+          <strong className="brand">{document.title}</strong>
+          <span className="top-brand-tag">FPT Lab</span>
+        </div>
+
+        {/* Khu vực 2: Thanh điều hướng chính đóng khung ở giữa */}
+        {isInlineTop ? (
+          <>
+            <div className="top-zone-nav">
+              {renderNav("top-inline-nav")}
+            </div>
+            <span className="top-mobile-grow" />
+          </>
+        ) : (
+          <span className="grow" />
+        )}
+
+        {/* Khu vực 3: Tiện ích hỗ trợ & cụm tài khoản tách biệt rõ ràng */}
+        <div className="top-actions">
+          <div className="top-utility-group">
+            <button type="button" className="btn quiet help-btn" data-tour="help-btn" onClick={() => setHelpOpen(true)}>? Hướng dẫn</button>
+            <Bell />
+          </div>
+          <span className="top-sep" aria-hidden="true" />
+          <div className="top-account-group">
+            <span className="top-avatar" aria-hidden="true">{initials(user.full_name)}</span>
+            <span className="who"><b>{user.full_name}</b><small>{user.role}</small></span>
+            {user.id && <button type="button" className="btn quiet danger-ghost sm" onClick={signOut}>Đăng xuất</button>}
+          </div>
+        </div>
       </header>
-      <nav className={`side${open ? " open" : ""}`} aria-label="Menu chính">
-        {nav.map((n) => (
-          <NavLink key={n.id} to={n.path} title={short ? n.name : undefined} data-fly-target={n.target || undefined} onClick={() => setOpen(false)}>
-            <Icon d={n.icon} />
-            <span>{short ? (n.short ?? n.name) : n.name}</span>
-            {n.target && <Badge n={count?.[n.id]} label={`${count?.[n.id] ?? 0} mục`} />}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="content" id="main"><Suspense fallback={<Loading />}><Outlet /></Suspense></div>
+      {!isInlineTop && renderNav()}
+      <div className="content" id="main">
+        <Suspense fallback={<Loading />}><Outlet /></Suspense>
+      </div>
+      {helpOpen && <HelpDialog isStudent={isStudent} onClose={() => setHelpOpen(false)} />}
+      {isStudent && <OnboardingTour user={user} />}
       <Toasts />
     </div>
   );

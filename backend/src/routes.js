@@ -34,6 +34,29 @@ const parseJson = (v, fb = {}) => {
   }
 };
 
+function normalizeExtraOwnedItems(raw) {
+  if (!Array.isArray(raw)) return [];
+  if (raw.length > 20) throw new HttpError(400, "Tối đa 20 loại linh kiện ngoài danh sách (BR-09)");
+  const out = [];
+  const seen = new Set();
+  for (const it of raw) {
+    const name = String(it?.name_vi ?? "").trim();
+    if (!name) continue;
+    if (name.length < 2 || name.length > 120) {
+      throw new HttpError(400, "Tên linh kiện ngoài danh sách phải từ 2 đến 120 ký tự");
+    }
+    const qty = Number(it?.qty_owned ?? 1);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
+      throw new HttpError(400, `Số lượng linh kiện ngoài danh sách (${name}) phải từ 1 đến 20 (BR-09)`);
+    }
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name_vi: name, qty_owned: qty });
+  }
+  return out;
+}
+
 const getQuota = async () => (await get("SELECT * FROM system_quotas WHERE id = 1")) ?? { max_active_projects: 5, max_generations_per_project: 5, max_daily_chat_messages: 40 };
 
 function todayVnIsoRange() {
@@ -72,6 +95,38 @@ routes.get("/v1/quotas/me", h(async (req, res) => {
   res.json({
     limits: q,
     usage: { active_projects: activeProjects, daily_chat_messages: dailyChats },
+  });
+}));
+
+routes.get("/v1/me/overview", h(async (req, res) => {
+  const q = await getQuota();
+  const myProjects = req.user?.id ? await all("SELECT status, latest_version_no FROM projects WHERE owner_user_id = ?", req.user.id) : [];
+  const activeProjects = myProjects.filter((p) => p.status !== "ARCHIVED").length;
+  const archivedProjects = myProjects.filter((p) => p.status === "ARCHIVED").length;
+  const generatedProjects = myProjects.filter((p) => p.status === "GENERATED" || Number(p.latest_version_no) > 0).length;
+  const { startUtc, endUtc } = todayVnIsoRange();
+  const dailyChats = req.user?.id
+    ? (await get("SELECT COUNT(*) AS n FROM chat_messages WHERE user_id = ? AND sender_role = 'USER' AND created_at BETWEEN ? AND ?", req.user.id, startUtc, endUtc))?.n ?? 0
+    : 0;
+  const recentActivity = req.user?.id
+    ? await all("SELECT id, action, table_name, record_id, result, created_at FROM audit_logs WHERE user_id = ? ORDER BY id DESC LIMIT 12", req.user.id)
+    : [];
+  const unreadNotifications = req.user?.id && MODEL.notifications
+    ? (await get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL", req.user.id))?.n ?? 0
+    : 0;
+  res.json({
+    quotas: {
+      limits: q,
+      usage: { active_projects: activeProjects, daily_chat_messages: dailyChats },
+    },
+    stats: {
+      total_projects: myProjects.length,
+      active_projects: activeProjects,
+      generated_projects: generatedProjects,
+      archived_projects: archivedProjects,
+      unread_notifications: unreadNotifications,
+    },
+    recent_activity: recentActivity,
   });
 }));
 
@@ -122,12 +177,14 @@ routes.post("/v1/projects/init", requireRole("Sinh viên", "Quản trị viên")
   if (!cleanOwned.some((x) => x.component.component_code === mcuCode)) {
     cleanOwned.push({ component: mcu, qty_owned: 1 });
   }
+  const extraOwned = normalizeExtraOwnedItems(body.extra_owned_items);
 
   const initialSpec = {
     mcu_component_code: mcuCode,
     connectivity_mode: mode,
     functions: [],
     required_components_tally: [{ component_code: mcuCode, qty_required: 1 }],
+    ...(extraOwned.length ? { extra_owned_items: extraOwned } : {}),
   };
 
   const project = await tx(async () => {
@@ -158,7 +215,10 @@ routes.post("/v1/projects/init", requireRole("Sinh viên", "Quản trị viên")
       changed_by: req.user.id,
       changed_at: new Date().toISOString(),
     });
-    const ownedNames = cleanOwned.map((o) => `${o.component.name_vi} (x${o.qty_owned})`).join(", ");
+    const ownedNames = [
+      ...cleanOwned.map((o) => `${o.component.name_vi} (x${o.qty_owned})`),
+      ...extraOwned.map((e) => `${e.name_vi} [ngoài kho] (x${e.qty_owned})`),
+    ].join(", ");
     await insert("chat_messages", {
       project_id: pid,
       user_id: req.user.id,
@@ -182,7 +242,8 @@ routes.get("/v1/projects/:id/workspace", h(async (req, res) => {
   const messages = await all("SELECT * FROM chat_messages WHERE project_id = ? ORDER BY id ASC", p.id);
   const snapshots = await all("SELECT * FROM project_version_snapshots WHERE project_id = ? ORDER BY version_number DESC", p.id);
   const topic = p.topic_template_id ? await get("SELECT * FROM topic_templates WHERE id = ?", p.topic_template_id) : null;
-  res.json({ project: p, topic, owned_items: owned, messages, snapshots });
+  const specObj = parseJson(p.spec_card_json, {});
+  res.json({ project: p, topic, owned_items: owned, extra_owned_items: specObj.extra_owned_items ?? [], messages, snapshots });
 }));
 
 routes.put("/v1/projects/:id/owned-items", h(async (req, res) => {
@@ -191,6 +252,7 @@ routes.put("/v1/projects/:id/owned-items", h(async (req, res) => {
     throw new HttpError(409, "Hãy bấm 'Chỉnh sửa phương án' trước khi thay đổi danh sách linh kiện sẵn có (BR-10)");
   }
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  const extraOwned = req.body?.extra_owned_items !== undefined ? normalizeExtraOwnedItems(req.body.extra_owned_items) : undefined;
   const { map: compMap } = await buildComponentsMap();
   const nextMcuCode = req.body?.mcu_component_code ? String(req.body.mcu_component_code).trim() : p.mcu_component_code;
   const mcu = compMap.get(nextMcuCode);
@@ -210,6 +272,7 @@ routes.put("/v1/projects/:id/owned-items", h(async (req, res) => {
     }
     const spec = parseJson(p.spec_card_json, {});
     spec.mcu_component_code = nextMcuCode;
+    if (extraOwned !== undefined) spec.extra_owned_items = extraOwned;
     await update("projects", p.id, { mcu_component_code: nextMcuCode, spec_card_json: JSON.stringify(spec), updated_at: new Date().toISOString() });
   });
   res.json({ ok: true });
@@ -239,7 +302,14 @@ routes.patch("/v1/projects/:id/spec-card", h(async (req, res) => {
     if (!Number.isInteger(q) || q < 1 || q > 20) throw new HttpError(400, `Số lượng ${item.component_code} phải từ 1 đến 20 (BR-09)`);
   }
 
-  const nextSpec = { ...parseJson(p.spec_card_json, {}), ...incoming, mcu_component_code: nextMcu, connectivity_mode: mode };
+  const prevSpec = parseJson(p.spec_card_json, {});
+  const nextSpec = {
+    ...prevSpec,
+    ...incoming,
+    mcu_component_code: nextMcu,
+    connectivity_mode: mode,
+    ...(prevSpec.extra_owned_items?.length && incoming.extra_owned_items === undefined ? { extra_owned_items: prevSpec.extra_owned_items } : {}),
+  };
   await update("projects", p.id, {
     mcu_component_code: nextMcu,
     connectivity_mode: mode,
@@ -466,6 +536,28 @@ routes.post("/v1/projects/:id/archive", h(async (req, res) => {
       from_status: p.status,
       to_status: "ARCHIVED",
       reason: "Sinh viên lưu trữ đồ án",
+      changed_by: req.user.id,
+      changed_at: new Date().toISOString(),
+    });
+  });
+  res.json({ project: await get("SELECT * FROM projects WHERE id = ?", p.id) });
+}));
+
+routes.post("/v1/projects/:id/restore", h(async (req, res) => {
+  const p = await assertProjectOwner(req.params.id, req.user);
+  if (p.status !== "ARCHIVED") throw new HttpError(409, "Chỉ có thể khôi phục đồ án đang ở trạng thái Đã lưu trữ (BR-10)");
+  const quota = await getQuota();
+  const activeCount = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", req.user.id))?.n ?? 0;
+  if (activeCount >= quota.max_active_projects) {
+    throw new HttpError(429, `Bạn đang có ${activeCount}/${quota.max_active_projects} đồ án hoạt động (BR-09). Hãy lưu trữ bớt đồ án khác trước khi khôi phục.`);
+  }
+  await tx(async () => {
+    await update("projects", p.id, { status: "DRAFT", updated_at: new Date().toISOString() });
+    await insert("project_status_history", {
+      project_id: p.id,
+      from_status: "ARCHIVED",
+      to_status: "DRAFT",
+      reason: "Sinh viên khôi phục đồ án từ kho lưu trữ",
       changed_by: req.user.id,
       changed_at: new Date().toISOString(),
     });

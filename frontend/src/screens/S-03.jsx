@@ -1,28 +1,26 @@
-// S-03 Khai báo đồ án — Chọn chủ đề mẫu IOT102, chọn đúng 1 mạch vi điều khiển chính và khai báo số lượng linh kiện trường phát sẵn có (US-003, US-004)
+// S-03 Khai báo đồ án — Chọn chủ đề, 1 mạch vi điều khiển & tick nhanh linh kiện trường phát gọn trong 1 màn hình (US-003, US-004)
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { DataTable } from "../components/DataTable.jsx";
 import { Failed, Loading } from "../components/States.jsx";
 import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
-import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
-import { changed, shake } from "../lib/motion.js";
+import { bump, changed, shake } from "../lib/motion.js";
 
 const formatVoltage = (v) => String(v ?? "").replace(/_/g, "/");
 
 const MCU_DESCRIPTIONS = {
   MCU_ARDUINO_UNO_R3: {
-    badge: "5V Logic · Không WiFi",
-    note: "Phù hợp đồ án Offline cơ bản (LCD, Servo, Siêu âm, Relay). Không hỗ trợ trực tiếp Blynk/Supabase (BR-03).",
+    badge: "5V · Không WiFi",
+    note: "Dùng cho mạch Offline (không hỗ trợ Blynk/Supabase).",
   },
   MCU_ESP8266_NODEMCU: {
-    badge: "3.3V Logic · WiFi tích hợp",
-    note: "Có WiFi sẵn cho Blynk/Supabase, nhưng ít chân GPIO khả dụng (chú ý nếu nối nhiều cảm biến/relay).",
+    badge: "3.3V · WiFi sẵn",
+    note: "Hỗ trợ Blynk/Supabase cho mạch ít cảm biến.",
   },
   MCU_ESP32_DEVKIT_V1: {
-    badge: "3.3V Logic · WiFi + Bluetooth",
-    note: "Khuyên dùng cho đồ án nhiều cảm biến + Blynk/Supabase Web nhờ nhiều chân GPIO, I2C, PWM và ADC.",
+    badge: "3.3V · WiFi + BT",
+    note: "Khuyên dùng — nhiều chân GPIO, I2C, PWM ổn định.",
   },
 };
 
@@ -39,7 +37,6 @@ function parseJsonArray(raw) {
 export default function Screen() {
   const { id } = useParams();
   const go = useNavigate();
-  const { user } = useAuth();
   const isEdit = Boolean(id);
 
   const { data: topicsData, error: topicsErr, reload: reloadTopics } = useGet("/v1/catalog/topics", ["topic_templates"]);
@@ -57,6 +54,11 @@ export default function Screen() {
   const [mcuCode, setMcuCode] = useState("MCU_ESP32_DEVKIT_V1");
   const [connectivity, setConnectivity] = useState("BLYNK");
   const [ownedQty, setOwnedQty] = useState({});
+  const [extraItems, setExtraItems] = useState([]);
+  const [extraName, setExtraName] = useState("");
+  const [extraQty, setExtraQty] = useState(1);
+  const [kitTab, setKitTab] = useState("all");
+  const [kitQuery, setKitQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
   const [err, setErr] = useState(null);
@@ -74,6 +76,8 @@ export default function Screen() {
       nextMap[item.component_code] = Number(item.qty_owned ?? 0);
     }
     setOwnedQty(nextMap);
+    setExtraItems(Array.isArray(workspace.extra_owned_items) ? workspace.extra_owned_items : []);
+    if (p.topic_template_id) setKitTab("suggested");
   }, [workspace]);
 
   const selectedTopic = useMemo(
@@ -89,7 +93,11 @@ export default function Screen() {
   const handleTopicChange = (nextTopicId) => {
     setTopicId(nextTopicId);
     const t = topics.find((item) => String(item.id) === String(nextTopicId));
-    if (!t) return;
+    if (!t) {
+      setKitTab("all");
+      return;
+    }
+    setKitTab("suggested");
     if (!isEdit && !projectTitle.trim()) {
       setProjectTitle(`${t.title} — Nhóm IOT102`);
     }
@@ -119,23 +127,55 @@ export default function Screen() {
     setOwnedQty((prev) => ({ ...prev, [code]: clamped }));
   };
 
-  const recentColumns = useMemo(
-    () => [
-      { name: "owner_user_id", label: "Sinh viên sở hữu", render: () => user?.full_name ?? "Sinh viên" },
-      { name: "topic_template_id", label: "Chủ đề mẫu", render: (r) => topics.find((t) => t.id === r.topic_template_id)?.title ?? "Tự chọn" },
-      { name: "project_title", label: "Tên đồ án" },
-      { name: "mcu_component_code", label: "Mạch vi điều khiển chính" },
-      { name: "generation_count", label: "Số lần đã sinh giải pháp", render: (r) => `${r.generation_count ?? 0}/5` },
-      { name: "latest_version_no", label: "Phiên bản mới nhất", render: (r) => (r.latest_version_no ? `v${r.latest_version_no}` : "Chưa sinh") },
-    ],
-    [topics, user],
-  );
+  const addExtraItem = (rawName = extraName, rawQty = extraQty) => {
+    const clean = String(rawName ?? "").trim();
+    if (clean.length < 2) {
+      toast("Vui lòng nhập tên linh kiện ngoài danh sách (tối thiểu 2 ký tự)");
+      return;
+    }
+    const qtyNum = Math.max(1, Math.min(20, Math.trunc(Number(rawQty) || 1)));
+    setExtraItems((prev) => {
+      const idx = prev.findIndex((x) => x.name_vi.toLowerCase() === clean.toLowerCase());
+      if (idx >= 0) {
+        return prev.map((x, i) => (i === idx ? { ...x, qty_owned: Math.min(20, x.qty_owned + qtyNum) } : x));
+      }
+      if (prev.length >= 20) {
+        toast("Tối đa 20 loại linh kiện ngoài danh sách");
+        return prev;
+      }
+      return [...prev, { name_vi: clean, qty_owned: qtyNum }];
+    });
+    setExtraName("");
+    setExtraQty(1);
+    setKitQuery("");
+  };
+
+  const removeExtraItem = (idx) => {
+    setExtraItems((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const visiblePeripherals = useMemo(() => {
+    const kw = kitQuery.trim().toLowerCase();
+    return peripherals.filter((c) => {
+      if (kw) {
+        return `${c.name_vi} ${c.component_code} ${c.category}`.toLowerCase().includes(kw);
+      }
+      if (kitTab === "suggested" && suggestedCodes.size > 0) {
+        return suggestedCodes.has(c.component_code) || Number(ownedQty[c.component_code] ?? 0) > 0;
+      }
+      if (kitTab === "owned") {
+        return Number(ownedQty[c.component_code] ?? 0) > 0;
+      }
+      return true;
+    });
+  }, [peripherals, kitTab, kitQuery, suggestedCodes, ownedQty]);
 
   const activeFull = !isEdit && quota && quota.usage.active_projects >= quota.limits.max_active_projects;
   const unoWifiConflict = mcuCode === "MCU_ARDUINO_UNO_R3" && connectivity !== "OFFLINE";
+  const selectedOwnedCount = Object.values(ownedQty).filter((q) => q > 0).length;
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
+  const submitForm = async (e) => {
+    if (e) e.preventDefault();
     setErr(null);
     if (!projectTitle.trim() || projectTitle.trim().length < 2) {
       setErr("Vui lòng nhập Tên đồ án (tối thiểu 2 ký tự).");
@@ -156,6 +196,7 @@ export default function Screen() {
         await api.put(`/v1/projects/${id}/owned-items`, {
           mcu_component_code: mcuCode,
           items: ownedPayload,
+          extra_owned_items: extraItems,
         });
         await api.patch(`/v1/projects/${id}/spec-card`, {
           mcu_component_code: mcuCode,
@@ -169,13 +210,14 @@ export default function Screen() {
           mcu_component_code: mcuCode,
           connectivity_mode: connectivity,
           owned_items: ownedPayload,
+          extra_owned_items: extraItems,
         });
         targetId = res.project.id;
         toast("Đã khởi tạo đồ án IOT102 thành công");
       }
       setSavedOk(true);
       changed(formRef.current);
-      setTimeout(() => go(`/chat-ai-spec-card/${targetId}`), 180);
+      setTimeout(() => go(`/chat-ai-spec-card/${targetId}`), 160);
     } catch (e2) {
       setErr(e2?.message ?? "Không thể lưu đồ án");
       shake(formRef.current);
@@ -192,20 +234,32 @@ export default function Screen() {
   };
 
   return (
-    <main className="page" data-screen="S-03">
-      <header>
+    <main className="page compact" data-screen="S-03">
+      <header className="compact-header">
         <div>
-          <h1>{isEdit ? "Cập nhật linh kiện sẵn có & MCU" : "Khai báo đồ án"}</h1>
-          <p>Chọn chủ đề mẫu IOT102, chọn đúng 1 mạch vi điều khiển chính và khai báo số lượng linh kiện trường phát sẵn có</p>
+          <h1>{isEdit ? "Cập nhật mạch & Linh kiện sẵn có" : "Khai báo đồ án mới"}</h1>
+          <p>Điền tên &amp; chủ đề, chọn 1 vi điều khiển và tick nhanh đồ trường đã phát</p>
         </div>
-        {quota && (
-          <div className="quota-pill">
-            <span>Đồ án hoạt động</span>
-            <strong>
-              {quota.usage.active_projects} / {quota.limits.max_active_projects}
-            </strong>
-          </div>
-        )}
+        <div className="row-actions">
+          {quota && (
+            <span className="tag">
+              Hoạt động: <strong>{quota.usage.active_projects}/{quota.limits.max_active_projects}</strong>
+            </span>
+          )}
+          <button type="button" className="btn quiet" onClick={() => go("/do-an-cua-toi")}>
+            Quay lại
+          </button>
+          <button
+            type="button"
+            data-motion="save"
+            data-tour="submit-init"
+            className={`btn primary${savedOk ? " done" : ""}`}
+            disabled={busy || Boolean(activeFull)}
+            onClick={() => submitForm()}
+          >
+            {busy ? "Đang lưu..." : savedOk ? "✓ Đã lưu" : isEdit ? "Lưu & Mở Chat AI" : "Lưu & Bắt đầu chat AI"}
+          </button>
+        </div>
       </header>
 
       {loadError && (
@@ -217,15 +271,22 @@ export default function Screen() {
 
       {activeFull && (
         <section className="alert-banner warn" role="alert">
-          <strong>Đã chạm trần {quota.limits.max_active_projects} đồ án hoạt động (BR-09)</strong>
-          <span>Vui lòng quay lại Đồ án của tôi để Lưu trữ bớt đồ án cũ trước khi tạo đồ án mới.</span>
+          <div className="fn-head">
+            <div>
+              <strong>Đã đạt giới hạn {quota.limits.max_active_projects} đồ án hoạt động (BR-09)</strong>
+              <div>Bạn cần xóa bớt đồ án cũ để có chỗ tạo đồ án mới.</div>
+            </div>
+            <button type="button" className="btn primary sm" onClick={() => go("/do-an-cua-toi")}>
+              Về Đồ án của tôi để Xóa bớt
+            </button>
+          </div>
         </section>
       )}
 
-      <form ref={formRef} className="panel" onSubmit={onSubmit} noValidate style={{ display: "grid", gap: "18px" }}>
-        <div className="form-grid" style={{ display: "grid", gap: "14px", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+      <form ref={formRef} className="panel compact-form" onSubmit={submitForm} noValidate>
+        <div className="setup-row-3" data-tour="project-title">
           <label className="field">
-            <span>Chủ đề mẫu</span>
+            <span>1. Chủ đề mẫu IOT102</span>
             <select value={topicId} onChange={(e) => handleTopicChange(e.target.value)} disabled={isEdit}>
               <option value="">-- Tự thiết kế chủ đề riêng --</option>
               {topics.map((t) => (
@@ -237,12 +298,12 @@ export default function Screen() {
           </label>
 
           <label className="field field-title">
-            <span>Tên đồ án</span>
+            <span>2. Tên đồ án của nhóm</span>
             <input
               type="text"
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
-              placeholder="Ví dụ: Nhà thông minh chống cháy & mở cửa RFID"
+              placeholder="Ví dụ: Nhà thông minh chống cháy"
               aria-invalid={Boolean(err)}
               required
               disabled={isEdit}
@@ -250,149 +311,232 @@ export default function Screen() {
           </label>
 
           <label className="field">
-            <span>Mạch vi điều khiển chính</span>
-            <select value={mcuCode} onChange={(e) => setMcuCode(e.target.value)}>
-              {mcus.map((m) => (
-                <option key={m.component_code} value={m.component_code}>
-                  {m.name_vi} ({formatVoltage(m.operating_voltage)})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>Chế độ điều khiển từ xa</span>
+            <span>3. Điều khiển từ xa</span>
             <select value={connectivity} onChange={(e) => setConnectivity(e.target.value)}>
-              <option value="OFFLINE">OFFLINE — Chạy độc lập không cần mạng</option>
-              <option value="BLYNK">BLYNK — App Blynk Cloud trên điện thoại</option>
-              <option value="SUPABASE_WEB">SUPABASE_WEB — Web Dashboard qua REST API</option>
+              <option value="OFFLINE">Offline (không cần mạng)</option>
+              <option value="BLYNK">Blynk Cloud (app điện thoại)</option>
+              <option value="SUPABASE_WEB">Supabase Web Dashboard</option>
             </select>
           </label>
         </div>
 
-        <div className="kit-grid" role="radiogroup" aria-label="Chọn 1 vi điều khiển trường phát">
-          {mcus.map((m) => {
-            const active = m.component_code === mcuCode;
-            const meta = MCU_DESCRIPTIONS[m.component_code];
-            return (
-              <button
-                key={m.component_code}
-                type="button"
-                className={`kit-card ${active ? "owned" : ""}`}
-                onClick={() => setMcuCode(m.component_code)}
-                style={{ textAlign: "left", cursor: "pointer" }}
-              >
-                <div className="fn-head">
-                  <strong>{m.name_vi}</strong>
-                  <span className="tag">{active ? "Đang chọn" : formatVoltage(m.operating_voltage)}</span>
-                </div>
-                <small>{meta?.badge ?? m.component_code}</small>
-                <small>{meta?.note ?? m.specs_summary}</small>
-              </button>
-            );
-          })}
-        </div>
-
-        {unoWifiConflict && (
-          <div className="alert-banner" role="alert">
-            <strong>Cảnh báo xung đột phần cứng (BR-03): Arduino Uno R3 không có WiFi tích hợp</strong>
-            <span>Hãy đổi sang ESP8266 NodeMCU / ESP32 DevKit V1 hoặc chọn chế độ OFFLINE trước khi chốt giải pháp.</span>
-          </div>
-        )}
-
-        <section style={{ display: "grid", gap: "10px" }}>
+        <section className="setup-section" data-tour="mcu-picker">
           <div className="fn-head">
-            <div>
-              <h2>Linh kiện trường phát sẵn có (0–20 món/loại)</h2>
-              <p className="muted">
-                {selectedTopic
-                  ? `Đã đánh dấu trước các linh kiện gợi ý cho chủ đề "${selectedTopic.title}". Điều chỉnh số lượng nhóm bạn đã được giáo viên phát.`
-                  : "Chọn các cảm biến và cơ cấu chấp hành nhóm đã có sẵn để AI ưu tiên tái sử dụng trước (tiết kiệm chi phí)."}
-              </p>
-            </div>
-            <span className="tag">
-              Đã khai báo: {Object.values(ownedQty).filter((q) => q > 0).length} loại
-            </span>
+            <strong>4. Chọn đúng 1 mạch vi điều khiển chính</strong>
+            <small className="muted">Bấm chọn 1 thẻ bên dưới</small>
           </div>
-
-          <div className="kit-grid">
-            {peripherals.map((c) => {
-              const qty = Number(ownedQty[c.component_code] ?? 0);
-              const isSuggested = suggestedCodes.has(c.component_code);
+          <div className="mcu-strip" role="radiogroup" aria-label="Chọn 1 vi điều khiển trường phát">
+            {mcus.map((m) => {
+              const active = m.component_code === mcuCode;
+              const meta = MCU_DESCRIPTIONS[m.component_code];
               return (
-                <div key={c.component_code} className={`kit-card ${qty > 0 ? "owned" : ""}`}>
+                <button
+                  key={m.component_code}
+                  type="button"
+                  className={`kit-card mcu-card ${active ? "owned" : ""}`}
+                  onClick={(e) => {
+                    setMcuCode(m.component_code);
+                    changed(e.currentTarget);
+                  }}
+                >
                   <div className="fn-head">
-                    <strong>{c.name_vi}</strong>
-                    {isSuggested && <span className="tag status-info">Gợi ý chủ đề</span>}
+                    <strong>{m.name_vi}</strong>
+                    <span className={`tag ${active ? "status-ok" : ""}`}>
+                      {active ? "✓ Đang chọn" : meta?.badge ?? formatVoltage(m.operating_voltage)}
+                    </span>
                   </div>
-                  <small>
-                    {c.category} · {formatVoltage(c.operating_voltage)} · ~{Number(c.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ
-                  </small>
-                  <label className="field" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                    <span>Số lượng đang có</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={20}
-                      value={qty}
-                      onChange={(e) => setQty(c.component_code, e.target.value)}
-                      style={{ width: "84px" }}
-                    />
-                  </label>
-                </div>
+                  <small className="muted">{meta?.note ?? m.specs_summary}</small>
+                </button>
               );
             })}
           </div>
         </section>
 
-        <details>
-          <summary style={{ cursor: "pointer", fontSize: "var(--text-1)", color: "var(--color-ink-muted)" }}>
-            Thông số mặc định của đồ án mới
-          </summary>
-          <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", marginTop: "10px" }}>
-            <label className="field">
-              <span>Sinh viên sở hữu</span>
-              <input type="text" readOnly value={user?.full_name ?? "Sinh viên"} />
-            </label>
-            <label className="field">
-              <span>Số lần đã sinh giải pháp</span>
-              <input type="number" readOnly value={workspace?.project?.generation_count ?? 0} />
-            </label>
-            <label className="field">
-              <span>Phiên bản mới nhất</span>
-              <input type="number" readOnly value={workspace?.project?.latest_version_no ?? 0} />
-            </label>
-            <label className="field">
-              <span>Bảng phương án chốt (Spec Card)</span>
-              <input type="text" readOnly value={workspace?.project?.spec_card_json ? "Đã có Spec Card" : "Khởi tạo rỗng — chỉnh ở bước Chat AI"} />
-            </label>
+        {unoWifiConflict && (
+          <div className="alert-banner" role="alert">
+            <strong>Cảnh báo xung đột (BR-03): Arduino Uno R3 không có WiFi tích hợp</strong>
+            <span>Hãy chọn ESP8266 / ESP32 hoặc đổi sang chế độ Offline.</span>
           </div>
-        </details>
+        )}
+
+        <section className="setup-section" data-tour="owned-kit">
+          <div className="list-toolbar">
+            <div>
+              <strong>5. Linh kiện trường phát sẵn có (đã chọn: {selectedOwnedCount} loại)</strong>
+              <small className="muted" style={{ display: "block" }}>
+                {selectedTopic
+                  ? `Đang gợi ý bộ đồ mẫu cho "${selectedTopic.title}". Chuyển sang "Tất cả" để tìm thêm.`
+                  : "Bấm + để khai báo món đã có sẵn (giúp AI ưu tiên dùng lại 0đ)."}
+              </small>
+            </div>
+            <div className="toolbar-filters">
+              <div className="seg-tabs" role="tablist" aria-label="Lọc linh kiện sẵn có">
+                {suggestedCodes.size > 0 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    className="seg-tab"
+                    aria-selected={kitTab === "suggested"}
+                    onClick={() => setKitTab("suggested")}
+                  >
+                    Gợi ý chủ đề
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="tab"
+                  className="seg-tab"
+                  aria-selected={kitTab === "owned"}
+                  onClick={() => setKitTab("owned")}
+                >
+                  Đã chọn ({selectedOwnedCount})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className="seg-tab"
+                  aria-selected={kitTab === "all"}
+                  onClick={() => setKitTab("all")}
+                >
+                  Tất cả ({peripherals.length})
+                </button>
+              </div>
+              <input
+                type="search"
+                className="compact-search"
+                value={kitQuery}
+                onChange={(e) => setKitQuery(e.target.value)}
+                placeholder="Tìm nhanh cảm biến, relay..."
+                aria-label="Tìm linh kiện"
+              />
+            </div>
+          </div>
+
+          <div className="kit-scroll-grid">
+            {visiblePeripherals.map((c) => {
+              const qty = Number(ownedQty[c.component_code] ?? 0);
+              const isSuggested = suggestedCodes.has(c.component_code);
+              return (
+                <div key={c.component_code} className={`kit-row ${qty > 0 ? "owned" : ""}`}>
+                  <div className="kit-row-info">
+                    <div className="kit-row-title">
+                      <strong>{c.name_vi}</strong>
+                      {isSuggested && <span className="tag status-info">Gợi ý</span>}
+                    </div>
+                    <small className="muted">
+                      {formatVoltage(c.operating_voltage)} · ~{Number(c.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ
+                    </small>
+                  </div>
+                  <div className="qty-stepper">
+                    <button
+                      type="button"
+                      className="btn quiet step-btn"
+                      onClick={(e) => {
+                        setQty(c.component_code, qty - 1);
+                        bump(e.currentTarget.closest(".kit-row"));
+                      }}
+                      disabled={qty <= 0}
+                      aria-label={`Giảm ${c.name_vi}`}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      max={20}
+                      value={qty}
+                      aria-label={`Nhập số lượng ${c.name_vi}`}
+                      onChange={(e) => setQty(c.component_code, e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn quiet step-btn"
+                      onClick={(e) => {
+                        setQty(c.component_code, qty + 1);
+                        bump(e.currentTarget.closest(".kit-row"));
+                      }}
+                      disabled={qty >= 20}
+                      aria-label={`Tăng ${c.name_vi}`}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {visiblePeripherals.length === 0 && (
+              <div className="muted" style={{ gridColumn: "1 / -1", padding: "12px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                <span>Không thấy linh kiện phù hợp trong kho chuẩn — thử chuyển sang tab <b>Tất cả</b></span>
+                {kitQuery.trim().length >= 2 && (
+                  <button type="button" className="btn quiet sm" onClick={() => addExtraItem(kitQuery.trim(), 1)}>
+                    + Thêm &ldquo;{kitQuery.trim()}&rdquo; vào đồ dư ngoài danh sách
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="setup-section extra-kit-box">
+          <div className="fn-head">
+            <div>
+              <strong>6. Linh kiện ngoài danh sách (đồ dư khóa trước để lại / đồ cá nhân)</strong>
+              <small className="muted" style={{ display: "block" }}>
+                Nếu trong hộp kit có món không nằm ở danh sách trên (VD: OLED 0.96&quot;, MAX30102, HC-05...), ghi thêm vào đây để AI lưu ý &amp; tư vấn thay thế.
+              </small>
+            </div>
+            <span className="tag">Đồ ngoài: {extraItems.length}</span>
+          </div>
+
+          <div className="extra-kit-form">
+            <input
+              type="text"
+              value={extraName}
+              onChange={(e) => setExtraName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addExtraItem();
+                }
+              }}
+              placeholder="Nhập tên linh kiện ngoài kho (VD: Cảm biến nhịp tim MAX30102)..."
+              aria-label="Tên linh kiện ngoài danh sách"
+            />
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={extraQty}
+              onChange={(e) => setExtraQty(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value) || 1))))}
+              aria-label="Số lượng linh kiện ngoài danh sách"
+              style={{ width: "74px" }}
+            />
+            <button type="button" className="btn quiet" onClick={() => addExtraItem()}>
+              + Thêm món ngoài
+            </button>
+          </div>
+
+          {extraItems.length > 0 && (
+            <div className="chip-row">
+              {extraItems.map((it, idx) => (
+                <span key={it.name_vi} className="tag status-info" style={{ gap: "6px", display: "inline-flex", alignItems: "center" }}>
+                  {it.name_vi} (x{it.qty_owned})
+                  <button
+                    type="button"
+                    className="chip-del-btn"
+                    aria-label={`Xóa ${it.name_vi}`}
+                    onClick={() => removeExtraItem(idx)}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
 
         {err && <p className="error" role="alert">{err}</p>}
-
-        <div className="row-actions" style={{ justifyContent: "flex-end" }}>
-          <button type="button" className="btn quiet" onClick={() => go("/do-an-cua-toi")}>
-            Quay lại
-          </button>
-          <button type="submit" data-motion="save" className={`btn primary${savedOk ? " done" : ""}`} disabled={busy || Boolean(activeFull)}>
-            {busy ? "Đang lưu..." : savedOk ? "✓ Đã lưu" : isEdit ? "Cập nhật đồ sẵn có & Mở Chat AI" : "Lưu & Bắt đầu chat AI"}
-          </button>
-        </div>
       </form>
-
-      <section>
-        <h2>Gần đây</h2>
-        <DataTable
-          table="projects"
-          columns={recentColumns}
-          size={5}
-          exportable={false}
-          onOpen={(r) => go(`/chat-ai-spec-card/${r.id}`)}
-          empty="Chưa có đồ án IOT102 nào."
-          error="Không thể tải danh sách đồ án gần đây."
-        />
-      </section>
     </main>
   );
 }

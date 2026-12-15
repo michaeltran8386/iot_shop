@@ -4,1558 +4,9 @@
  "entries": [
   {
    "role": "Sinh viên",
-   "screen": "S-09",
-   "shot": "docs/ui-audit/khach-S-09-1280.jpg",
-   "url": "http://127.0.0.1:53677/dang-ky",
-   "width": 1280,
-   "screens": [
-    "S-09"
-   ],
-   "title": "Đăng ký",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 34,
-   "elements": 35,
-   "nav": [],
-   "junk": [],
-   "textLength": 351,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    64
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:10.853Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-09",
-   "shot": "docs/ui-audit/khach-S-09-375.jpg",
-   "url": "http://127.0.0.1:53677/dang-ky",
-   "width": 375,
-   "screens": [
-    "S-09"
-   ],
-   "title": "Đăng ký",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 34,
-   "elements": 35,
-   "nav": [],
-   "junk": [],
-   "textLength": 351,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:11.528Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-10",
-   "shot": "docs/ui-audit/khach-S-10-1280.jpg",
-   "url": "http://127.0.0.1:53677/quen-mat-khau",
-   "width": 1280,
-   "screens": [
-    "S-10"
-   ],
-   "title": "Quên mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 18,
-   "elements": 19,
-   "nav": [],
-   "junk": [],
-   "textLength": 243,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    64
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:12.195Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-10",
-   "shot": "docs/ui-audit/khach-S-10-375.jpg",
-   "url": "http://127.0.0.1:53677/quen-mat-khau",
-   "width": 375,
-   "screens": [
-    "S-10"
-   ],
-   "title": "Quên mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 18,
-   "elements": 19,
-   "nav": [],
-   "junk": [],
-   "textLength": 243,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:12.908Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-11",
-   "shot": "docs/ui-audit/khach-S-11-1280.jpg",
-   "url": "http://127.0.0.1:53677/dat-lai-mat-khau?token=demo",
-   "width": 1280,
-   "screens": [
-    "S-11"
-   ],
-   "title": "Đặt lại mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
-   "nav": [],
-   "junk": [],
-   "textLength": 259,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    64
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:13.593Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-11",
-   "shot": "docs/ui-audit/khach-S-11-375.jpg",
-   "url": "http://127.0.0.1:53677/dat-lai-mat-khau?token=demo",
-   "width": 375,
-   "screens": [
-    "S-11"
-   ],
-   "title": "Đặt lại mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
-   "nav": [],
-   "junk": [],
-   "textLength": 259,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:14.347Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-02",
-   "shot": "docs/ui-audit/sinh-vien-S-02-1280.jpg",
-   "url": "http://127.0.0.1:53677/do-an-cua-toi",
-   "width": 1280,
-   "screens": [
-    "S-02"
-   ],
-   "title": "Đồ án của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [
-    {
-     "cols": 14,
-     "overflows": false
-    }
-   ],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 50,
-   "elements": 127,
-   "nav": [
-    "Đồ án của tôi",
-    "Khai báo đồ án",
-    "Chat AI & Spec Card",
-    "Hồ sơ mạch & Nối dây",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 991,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:18.523Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": false,
-    "worstFrame": 17,
-    "movingAfterSort": 3,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-02",
-   "shot": "docs/ui-audit/sinh-vien-S-02-375.jpg",
-   "url": "http://127.0.0.1:53677/do-an-cua-toi",
-   "width": 375,
-   "screens": [
-    "S-02"
-   ],
-   "title": "Đồ án của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 46,
-   "elements": 119,
-   "nav": [],
-   "junk": [],
-   "textLength": 1074,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:20.543Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-03",
-   "shot": "docs/ui-audit/sinh-vien-S-03-1280.jpg",
-   "url": "http://127.0.0.1:53677/khai-bao-do-an",
-   "width": 1280,
-   "screens": [
-    "S-03"
-   ],
-   "title": "Khai báo đồ án",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [
-    {
-     "cols": 14,
-     "overflows": false
-    }
-   ],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 122,
-   "elements": 304,
-   "nav": [
-    "Đồ án của tôi",
-    "Khai báo đồ án",
-    "Chat AI & Spec Card",
-    "Hồ sơ mạch & Nối dây",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 3414,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    18,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:21.624Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "flip",
-     "open"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": false,
-    "worstFrame": 17,
-    "movingAfterSort": 0,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-03",
-   "shot": "docs/ui-audit/sinh-vien-S-03-375.jpg",
-   "url": "http://127.0.0.1:53677/khai-bao-do-an",
-   "width": 375,
-   "screens": [
-    "S-03"
-   ],
-   "title": "Khai báo đồ án",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 114,
-   "elements": 296,
-   "nav": [],
-   "junk": [],
-   "textLength": 3499,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    18,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:23.303Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "flip",
-     "open"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-04",
-   "shot": "docs/ui-audit/sinh-vien-S-04-1280.jpg",
-   "url": "http://127.0.0.1:53677/chat-ai-spec-card",
-   "width": 1280,
-   "screens": [
-    "S-04"
-   ],
-   "title": "Chat AI & Spec Card",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 63,
-   "elements": 116,
-   "nav": [
-    "Đồ án của tôi",
-    "Khai báo đồ án",
-    "Chat AI & Spec Card",
-    "Hồ sơ mạch & Nối dây",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 1952,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:24.506Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "approve",
-     "status",
-     "remove"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": false,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-04",
-   "shot": "docs/ui-audit/sinh-vien-S-04-375.jpg",
-   "url": "http://127.0.0.1:53677/chat-ai-spec-card",
-   "width": 401,
-   "screens": [
-    "S-04"
-   ],
-   "title": "Chat AI & Spec Card",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 61,
-   "elements": 93,
-   "nav": [],
-   "junk": [],
-   "textLength": 1839,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:25.607Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "approve",
-     "status",
-     "remove"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-05",
-   "shot": "docs/ui-audit/sinh-vien-S-05-1280.jpg",
-   "url": "http://127.0.0.1:53677/ho-so-mach-noi-day",
-   "width": 1280,
-   "screens": [
-    "S-05"
-   ],
-   "title": "Hồ sơ mạch & Nối dây",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 81,
-   "elements": 241,
-   "nav": [
-    "Đồ án của tôi",
-    "Khai báo đồ án",
-    "Chat AI & Spec Card",
-    "Hồ sơ mạch & Nối dây",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 2297,
-   "spacingValues": [
-    1,
-    3,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:26.716Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "status"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": false,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-05",
-   "shot": "docs/ui-audit/sinh-vien-S-05-375.jpg",
-   "url": "http://127.0.0.1:53677/ho-so-mach-noi-day",
-   "width": 375,
-   "screens": [
-    "S-05"
-   ],
-   "title": "Hồ sơ mạch & Nối dây",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 79,
-   "elements": 218,
-   "nav": [],
-   "junk": [],
-   "textLength": 2184,
-   "spacingValues": [
-    1,
-    3,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:27.817Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save",
-     "status"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-12",
-   "shot": "docs/ui-audit/sinh-vien-S-12-1280.jpg",
-   "url": "http://127.0.0.1:53677/tai-khoan-cua-toi",
-   "width": 1280,
-   "screens": [
-    "S-12"
-   ],
-   "title": "Tài khoản của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 21,
-   "elements": 64,
-   "nav": [
-    "Đồ án của tôi",
-    "Khai báo đồ án",
-    "Chat AI & Spec Card",
-    "Hồ sơ mạch & Nối dây",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 373,
-   "spacingValues": [
-    1,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:28.560Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": false,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-12",
-   "shot": "docs/ui-audit/sinh-vien-S-12-375.jpg",
-   "url": "http://127.0.0.1:53677/tai-khoan-cua-toi",
-   "width": 375,
-   "screens": [
-    "S-12"
-   ],
-   "title": "Tài khoản của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 19,
-   "elements": 41,
-   "nav": [],
-   "junk": [],
-   "textLength": 260,
-   "spacingValues": [
-    1,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:29.319Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save"
-    ],
-    "live": true,
-    "shell": "topnav",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-06",
-   "shot": "docs/ui-audit/quan-tri-vien-S-06-1280.jpg",
-   "url": "http://127.0.0.1:53677/kho-linh-kien",
-   "width": 1280,
-   "screens": [
-    "S-06"
-   ],
-   "title": "Kho linh kiện",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [
-    {
-     "cols": 14,
-     "overflows": false
-    }
-   ],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 96,
-   "elements": 226,
-   "nav": [
-    "Thống kê vận hành",
-    "Kho linh kiện",
-    "Chủ đề & Quota",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 1544,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:33.296Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip",
-     "status"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": false,
-    "worstFrame": 17,
-    "movingAfterSort": 7,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-06",
-   "shot": "docs/ui-audit/quan-tri-vien-S-06-375.jpg",
-   "url": "http://127.0.0.1:53677/kho-linh-kien",
-   "width": 375,
-   "screens": [
-    "S-06"
-   ],
-   "title": "Kho linh kiện",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 92,
-   "elements": 299,
-   "nav": [],
-   "junk": [],
-   "textLength": 2189,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:35.282Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip",
-     "status"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-07",
-   "shot": "docs/ui-audit/quan-tri-vien-S-07-1280.jpg",
-   "url": "http://127.0.0.1:53677/chu-de-quota",
-   "width": 1280,
-   "screens": [
-    "S-07"
-   ],
-   "title": "Chủ đề & Quota",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [
-    {
-     "cols": 10,
-     "overflows": false
-    }
-   ],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 46,
-   "elements": 123,
-   "nav": [
-    "Thống kê vận hành",
-    "Kho linh kiện",
-    "Chủ đề & Quota",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 1507,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:36.441Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": false,
-    "worstFrame": 17,
-    "movingAfterSort": 5,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-07",
-   "shot": "docs/ui-audit/quan-tri-vien-S-07-375.jpg",
-   "url": "http://127.0.0.1:53677/chu-de-quota",
-   "width": 375,
-   "screens": [
-    "S-07"
-   ],
-   "title": "Chủ đề & Quota",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 48,
-   "elements": 125,
-   "nav": [],
-   "junk": [],
-   "textLength": 1577,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:38.081Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "flip"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-08",
-   "shot": "docs/ui-audit/quan-tri-vien-S-08-1280.jpg",
-   "url": "http://127.0.0.1:53677/thong-ke-van-hanh",
-   "width": 1280,
-   "screens": [
-    "S-08"
-   ],
-   "title": "Thống kê vận hành",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [
-    {
-     "cols": 8,
-     "overflows": false
-    }
-   ],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 88,
-   "elements": 251,
-   "nav": [
-    "Thống kê vận hành",
-    "Kho linh kiện",
-    "Chủ đề & Quota",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 1599,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:39.283Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "status",
-     "count",
-     "flip",
-     "approve",
-     "reject"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": false,
-    "worstFrame": 17,
-    "movingAfterSort": 2,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-08",
-   "shot": "docs/ui-audit/quan-tri-vien-S-08-375.jpg",
-   "url": "http://127.0.0.1:53677/thong-ke-van-hanh",
-   "width": 375,
-   "screens": [
-    "S-08"
-   ],
-   "title": "Thống kê vận hành",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 87,
-   "elements": 230,
-   "nav": [],
-   "junk": [],
-   "textLength": 1537,
-   "spacingValues": [
-    1,
-    2,
-    4,
-    6,
-    8,
-    10,
-    12,
-    14,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 22,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:41.103Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "status",
-     "count",
-     "flip",
-     "approve",
-     "reject"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-12",
-   "shot": "docs/ui-audit/quan-tri-vien-S-12-1280.jpg",
-   "url": "http://127.0.0.1:53677/tai-khoan-cua-toi",
-   "width": 1280,
-   "screens": [
-    "S-12"
-   ],
-   "title": "Tài khoản của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 21,
-   "elements": 60,
-   "nav": [
-    "Thống kê vận hành",
-    "Kho linh kiện",
-    "Chủ đề & Quota",
-    "Tài khoản của tôi"
-   ],
-   "junk": [],
-   "textLength": 358,
-   "spacingValues": [
-    1,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24,
-    38
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:41.918Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": false,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Quản trị viên",
-   "screen": "S-12",
-   "shot": "docs/ui-audit/quan-tri-vien-S-12-375.jpg",
-   "url": "http://127.0.0.1:53677/tai-khoan-cua-toi",
-   "width": 375,
-   "screens": [
-    "S-12"
-   ],
-   "title": "Tài khoản của tôi",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 19,
-   "elements": 41,
-   "nav": [],
-   "junk": [],
-   "textLength": 268,
-   "spacingValues": [
-    1,
-    4,
-    6,
-    8,
-    10,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": null,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:13:42.642Z",
-   "motion": {
-    "wired": [
-     "bell",
-     "save"
-    ],
-    "live": true,
-    "shell": "sidebar",
-    "reduce": true,
-    "worstFrame": null,
-    "movingAfterSort": null,
-    "movingNow": 0
-   },
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-09",
-   "shot": "docs/ui-audit/khach-S-09-1280.jpg",
-   "url": "http://127.0.0.1:59467/dang-ky",
-   "width": 1280,
-   "screens": [
-    "S-09"
-   ],
-   "title": "Đăng ký",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 34,
-   "elements": 35,
-   "nav": [],
-   "junk": [],
-   "textLength": 351,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    40,
-    45
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:02.745Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-09",
-   "shot": "docs/ui-audit/khach-S-09-375.jpg",
-   "url": "http://127.0.0.1:59467/dang-ky",
-   "width": 375,
-   "screens": [
-    "S-09"
-   ],
-   "title": "Đăng ký",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 34,
-   "elements": 35,
-   "nav": [],
-   "junk": [],
-   "textLength": 351,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:03.520Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-10",
-   "shot": "docs/ui-audit/khach-S-10-1280.jpg",
-   "url": "http://127.0.0.1:59467/quen-mat-khau",
-   "width": 1280,
-   "screens": [
-    "S-10"
-   ],
-   "title": "Quên mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 18,
-   "elements": 19,
-   "nav": [],
-   "junk": [],
-   "textLength": 243,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    40,
-    45
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:04.340Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-10",
-   "shot": "docs/ui-audit/khach-S-10-375.jpg",
-   "url": "http://127.0.0.1:59467/quen-mat-khau",
-   "width": 375,
-   "screens": [
-    "S-10"
-   ],
-   "title": "Quên mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 18,
-   "elements": 19,
-   "nav": [],
-   "junk": [],
-   "textLength": 243,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:05.205Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-11",
-   "shot": "docs/ui-audit/khach-S-11-1280.jpg",
-   "url": "http://127.0.0.1:59467/dat-lai-mat-khau?token=demo",
-   "width": 1280,
-   "screens": [
-    "S-11"
-   ],
-   "title": "Đặt lại mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
-   "nav": [],
-   "junk": [],
-   "textLength": 259,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24,
-    40,
-    45
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 51.2,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:06.052Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
-   "screen": "S-11",
-   "shot": "docs/ui-audit/khach-S-11-375.jpg",
-   "url": "http://127.0.0.1:59467/dat-lai-mat-khau?token=demo",
-   "width": 375,
-   "screens": [
-    "S-11"
-   ],
-   "title": "Đặt lại mật khẩu",
-   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
-   "serifDefault": false,
-   "overflowX": false,
-   "tables": [],
-   "unlabeled": [],
-   "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
-   "nav": [],
-   "junk": [],
-   "textLength": 259,
-   "spacingValues": [
-    4,
-    8,
-    12,
-    16,
-    20,
-    24
-   ],
-   "typeScale": {
-    "h1": 28,
-    "h2": 28,
-    "body": 16
-   },
-   "lowContrast": [],
-   "at": "2026-12-15T15:15:06.793Z",
-   "consoleErrors": []
-  },
-  {
-   "role": "Sinh viên",
    "screen": "S-01",
    "shot": "docs/ui-audit/khach-S-01-1280.jpg",
-   "url": "http://127.0.0.1:49786/dang-nhap",
+   "url": "http://127.0.0.1:52557/dang-nhap",
    "width": 1280,
    "screens": [
     "S-01"
@@ -1590,14 +41,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T15:15:59.751Z",
+   "at": "2026-12-15T18:03:21.188Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-01",
    "shot": "docs/ui-audit/khach-S-01-375.jpg",
-   "url": "http://127.0.0.1:49786/dang-nhap",
+   "url": "http://127.0.0.1:52557/dang-nhap",
    "width": 375,
    "screens": [
     "S-01"
@@ -1630,7 +81,1354 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T15:16:00.423Z",
+   "at": "2026-12-15T18:03:22.137Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-09",
+   "shot": "docs/ui-audit/khach-S-09-1280.jpg",
+   "url": "http://127.0.0.1:52557/dang-ky",
+   "width": 1280,
+   "screens": [
+    "S-09"
+   ],
+   "title": "Đăng ký",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 34,
+   "elements": 35,
+   "nav": [],
+   "junk": [],
+   "textLength": 351,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    40,
+    45
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 51.2,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:23.399Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-09",
+   "shot": "docs/ui-audit/khach-S-09-375.jpg",
+   "url": "http://127.0.0.1:52557/dang-ky",
+   "width": 375,
+   "screens": [
+    "S-09"
+   ],
+   "title": "Đăng ký",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 34,
+   "elements": 35,
+   "nav": [],
+   "junk": [],
+   "textLength": 351,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 28,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:24.503Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-10",
+   "shot": "docs/ui-audit/khach-S-10-1280.jpg",
+   "url": "http://127.0.0.1:52557/quen-mat-khau",
+   "width": 1280,
+   "screens": [
+    "S-10"
+   ],
+   "title": "Quên mật khẩu",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 18,
+   "elements": 19,
+   "nav": [],
+   "junk": [],
+   "textLength": 243,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    40,
+    45
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 51.2,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:25.845Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-10",
+   "shot": "docs/ui-audit/khach-S-10-375.jpg",
+   "url": "http://127.0.0.1:52557/quen-mat-khau",
+   "width": 375,
+   "screens": [
+    "S-10"
+   ],
+   "title": "Quên mật khẩu",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 18,
+   "elements": 19,
+   "nav": [],
+   "junk": [],
+   "textLength": 243,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 28,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:30.642Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-11",
+   "shot": "docs/ui-audit/khach-S-11-1280.jpg",
+   "url": "http://127.0.0.1:52557/dat-lai-mat-khau?token=demo",
+   "width": 1280,
+   "screens": [
+    "S-11"
+   ],
+   "title": "Đặt lại mật khẩu",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 20,
+   "elements": 21,
+   "nav": [],
+   "junk": [],
+   "textLength": 259,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    40,
+    45
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 51.2,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:32.856Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-11",
+   "shot": "docs/ui-audit/khach-S-11-375.jpg",
+   "url": "http://127.0.0.1:52557/dat-lai-mat-khau?token=demo",
+   "width": 375,
+   "screens": [
+    "S-11"
+   ],
+   "title": "Đặt lại mật khẩu",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 20,
+   "elements": 21,
+   "nav": [],
+   "junk": [],
+   "textLength": 259,
+   "spacingValues": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 28,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:34.096Z",
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-02",
+   "shot": "docs/ui-audit/sinh-vien-S-02-1280.jpg",
+   "url": "http://127.0.0.1:52557/do-an-cua-toi",
+   "width": 1280,
+   "screens": [
+    "S-02"
+   ],
+   "title": "Đồ án của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [
+    {
+     "cols": 8,
+     "overflows": false
+    }
+   ],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 70,
+   "elements": 121,
+   "nav": [
+    "1. Đồ án",
+    "2. Khai báo",
+    "3. Chat AI",
+    "4. Hồ sơ",
+    "Tài khoản"
+   ],
+   "junk": [],
+   "textLength": 881,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24,
+    32
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": null,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:38.725Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip",
+     "open",
+     "remove"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": false,
+    "worstFrame": 19,
+    "movingAfterSort": 2,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-02",
+   "shot": "docs/ui-audit/sinh-vien-S-02-375.jpg",
+   "url": "http://127.0.0.1:52557/do-an-cua-toi",
+   "width": 375,
+   "screens": [
+    "S-02"
+   ],
+   "title": "Đồ án của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 3,
+   "styledElements": 45,
+   "elements": 75,
+   "nav": [],
+   "junk": [],
+   "textLength": 755,
+   "spacingValues": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": null,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:42.650Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip",
+     "open",
+     "remove"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-03",
+   "shot": "docs/ui-audit/sinh-vien-S-03-1280.jpg",
+   "url": "http://127.0.0.1:52557/khai-bao-do-an",
+   "width": 1280,
+   "screens": [
+    "S-03"
+   ],
+   "title": "Khai báo đồ án mới",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 215,
+   "elements": 299,
+   "nav": [
+    "1. Đồ án",
+    "2. Khai báo",
+    "3. Chat AI",
+    "4. Hồ sơ",
+    "Tài khoản"
+   ],
+   "junk": [],
+   "textLength": 2273,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24,
+    32
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": null,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:44.300Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": false,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-03",
+   "shot": "docs/ui-audit/sinh-vien-S-03-375.jpg",
+   "url": "http://127.0.0.1:52557/khai-bao-do-an",
+   "width": 375,
+   "screens": [
+    "S-03"
+   ],
+   "title": "Khai báo đồ án mới",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 3,
+   "styledElements": 203,
+   "elements": 268,
+   "nav": [],
+   "junk": [],
+   "textLength": 2186,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    12,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": null,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:46.248Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-04",
+   "shot": "docs/ui-audit/sinh-vien-S-04-1280.jpg",
+   "url": "http://127.0.0.1:52557/chat-ai-spec-card",
+   "width": 1280,
+   "screens": [
+    "S-04"
+   ],
+   "title": "Phương án & Chat AI",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 75,
+   "elements": 108,
+   "nav": [
+    "1. Đồ án",
+    "2. Khai báo",
+    "3. Chat AI",
+    "4. Hồ sơ",
+    "Tài khoản",
+    "⟨ Mở rộng",
+    "+ Báo cháy khói MQ-2 + còi buzzer",
+    "+ Có người PIR thì bật đèn LED",
+    "+ Đo nhiệt độ DHT11 > 32°C bật quạt",
+    "+ Quẹt thẻ RFID mở cửa servo SG90",
+    "+ Gắn camera AI nhận diện khuôn mặt",
+    "Gửi AI"
+   ],
+   "junk": [],
+   "textLength": 1023,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 18,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:47.604Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "approve",
+     "remove",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": false,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-04",
+   "shot": "docs/ui-audit/sinh-vien-S-04-375.jpg",
+   "url": "http://127.0.0.1:52557/chat-ai-spec-card",
+   "width": 375,
+   "screens": [
+    "S-04"
+   ],
+   "title": "Phương án & Chat AI",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 6,
+   "styledElements": 61,
+   "elements": 75,
+   "nav": [
+    "+ Báo cháy khói MQ-2 + còi buzzer",
+    "+ Có người PIR thì bật đèn LED",
+    "+ Đo nhiệt độ DHT11 > 32°C bật quạt",
+    "+ Quẹt thẻ RFID mở cửa servo SG90",
+    "+ Gắn camera AI nhận diện khuôn mặt",
+    "Gửi AI"
+   ],
+   "junk": [],
+   "textLength": 926,
+   "spacingValues": [
+    1,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 18,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:48.789Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "approve",
+     "remove",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-05",
+   "shot": "docs/ui-audit/sinh-vien-S-05-1280.jpg",
+   "url": "http://127.0.0.1:52557/ho-so-mach-noi-day",
+   "width": 1280,
+   "screens": [
+    "S-05"
+   ],
+   "title": "Hồ sơ mạch & Nối dây",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 76,
+   "elements": 203,
+   "nav": [
+    "1. Đồ án",
+    "2. Khai báo",
+    "3. Chat AI",
+    "4. Hồ sơ",
+    "Tài khoản"
+   ],
+   "junk": [],
+   "textLength": 1171,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    20,
+    24,
+    32
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 22,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:49.980Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": false,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-05",
+   "shot": "docs/ui-audit/sinh-vien-S-05-375.jpg",
+   "url": "http://127.0.0.1:52557/ho-so-mach-noi-day",
+   "width": 375,
+   "screens": [
+    "S-05"
+   ],
+   "title": "Hồ sơ mạch & Nối dây",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 64,
+   "elements": 172,
+   "nav": [],
+   "junk": [],
+   "textLength": 1084,
+   "spacingValues": [
+    1,
+    5,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    20,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 22,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:51.141Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-12",
+   "shot": "docs/ui-audit/sinh-vien-S-12-1280.jpg",
+   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "width": 1280,
+   "screens": [
+    "S-12"
+   ],
+   "title": "Tài khoản của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 98,
+   "elements": 164,
+   "nav": [
+    "1. Đồ án",
+    "2. Khai báo",
+    "3. Chat AI",
+    "4. Hồ sơ",
+    "Tài khoản"
+   ],
+   "junk": [],
+   "textLength": 1224,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    24,
+    32
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 17,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:52.401Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": false,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Sinh viên",
+   "screen": "S-12",
+   "shot": "docs/ui-audit/sinh-vien-S-12-375.jpg",
+   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "width": 375,
+   "screens": [
+    "S-12"
+   ],
+   "title": "Tài khoản của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 86,
+   "elements": 133,
+   "nav": [],
+   "junk": [],
+   "textLength": 1137,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 17,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:53.554Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "topnav",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-06",
+   "shot": "docs/ui-audit/quan-tri-vien-S-06-1280.jpg",
+   "url": "http://127.0.0.1:52557/kho-linh-kien",
+   "width": 1280,
+   "screens": [
+    "S-06"
+   ],
+   "title": "Kho linh kiện",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [
+    {
+     "cols": 14,
+     "overflows": false
+    }
+   ],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 105,
+   "elements": 238,
+   "nav": [
+    "Thống kê vận hành",
+    "Kho linh kiện",
+    "Chủ đề & Quota",
+    "Tài khoản của tôi"
+   ],
+   "junk": [],
+   "textLength": 1567,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24,
+    38
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": null,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:57.611Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip",
+     "status"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": false,
+    "worstFrame": 18,
+    "movingAfterSort": 7,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-06",
+   "shot": "docs/ui-audit/quan-tri-vien-S-06-375.jpg",
+   "url": "http://127.0.0.1:52557/kho-linh-kien",
+   "width": 386,
+   "screens": [
+    "S-06"
+   ],
+   "title": "Kho linh kiện",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 97,
+   "elements": 304,
+   "nav": [],
+   "junk": [],
+   "textLength": 2201,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    12,
+    14,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": null,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:03:59.587Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip",
+     "status"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-07",
+   "shot": "docs/ui-audit/quan-tri-vien-S-07-1280.jpg",
+   "url": "http://127.0.0.1:52557/chu-de-quota",
+   "width": 1280,
+   "screens": [
+    "S-07"
+   ],
+   "title": "Chủ đề & Quota",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [
+    {
+     "cols": 10,
+     "overflows": false
+    }
+   ],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 55,
+   "elements": 135,
+   "nav": [
+    "Thống kê vận hành",
+    "Kho linh kiện",
+    "Chủ đề & Quota",
+    "Tài khoản của tôi"
+   ],
+   "junk": [],
+   "textLength": 1530,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    24,
+    38
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": null,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:00.776Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": false,
+    "worstFrame": 23,
+    "movingAfterSort": 5,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-07",
+   "shot": "docs/ui-audit/quan-tri-vien-S-07-375.jpg",
+   "url": "http://127.0.0.1:52557/chu-de-quota",
+   "width": 386,
+   "screens": [
+    "S-07"
+   ],
+   "title": "Chủ đề & Quota",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 53,
+   "elements": 130,
+   "nav": [],
+   "junk": [],
+   "textLength": 1589,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    12,
+    14,
+    16,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": null,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:04.208Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "flip"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-08",
+   "shot": "docs/ui-audit/quan-tri-vien-S-08-1280.jpg",
+   "url": "http://127.0.0.1:52557/thong-ke-van-hanh",
+   "width": 1280,
+   "screens": [
+    "S-08"
+   ],
+   "title": "Thống kê vận hành",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [
+    {
+     "cols": 8,
+     "overflows": false
+    }
+   ],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 97,
+   "elements": 263,
+   "nav": [
+    "Thống kê vận hành",
+    "Kho linh kiện",
+    "Chủ đề & Quota",
+    "Tài khoản của tôi"
+   ],
+   "junk": [],
+   "textLength": 1622,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    20,
+    24,
+    38
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 22,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:09.757Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "status",
+     "count",
+     "flip",
+     "approve",
+     "reject"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": false,
+    "worstFrame": 17,
+    "movingAfterSort": 2,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-08",
+   "shot": "docs/ui-audit/quan-tri-vien-S-08-375.jpg",
+   "url": "http://127.0.0.1:52557/thong-ke-van-hanh",
+   "width": 386,
+   "screens": [
+    "S-08"
+   ],
+   "title": "Thống kê vận hành",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 92,
+   "elements": 235,
+   "nav": [],
+   "junk": [],
+   "textLength": 1549,
+   "spacingValues": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    20,
+    24
+   ],
+   "typeScale": {
+    "h1": 28,
+    "h2": 22,
+    "body": 16
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:15.133Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "status",
+     "count",
+     "flip",
+     "approve",
+     "reject"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-12",
+   "shot": "docs/ui-audit/quan-tri-vien-S-12-1280.jpg",
+   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "width": 1280,
+   "screens": [
+    "S-12"
+   ],
+   "title": "Tài khoản của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 0,
+   "styledElements": 85,
+   "elements": 148,
+   "nav": [
+    "Thống kê vận hành",
+    "Kho linh kiện",
+    "Chủ đề & Quota",
+    "Tài khoản của tôi"
+   ],
+   "junk": [],
+   "textLength": 1091,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    24,
+    32
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 17,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:18.218Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": false,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "role": "Quản trị viên",
+   "screen": "S-12",
+   "shot": "docs/ui-audit/quan-tri-vien-S-12-375.jpg",
+   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "width": 386,
+   "screens": [
+    "S-12"
+   ],
+   "title": "Tài khoản của tôi",
+   "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
+   "serifDefault": false,
+   "overflowX": false,
+   "tables": [],
+   "unlabeled": [],
+   "smallTargets": 1,
+   "styledElements": 79,
+   "elements": 122,
+   "nav": [],
+   "junk": [],
+   "textLength": 990,
+   "spacingValues": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    24
+   ],
+   "typeScale": {
+    "h1": 22.5,
+    "h2": 17,
+    "body": 13.5
+   },
+   "lowContrast": [],
+   "at": "2026-12-15T18:04:23.207Z",
+   "motion": {
+    "wired": [
+     "bell",
+     "save"
+    ],
+    "live": true,
+    "shell": "sidebar",
+    "reduce": true,
+    "worstFrame": null,
+    "movingAfterSort": null,
+    "movingNow": 0
+   },
    "consoleErrors": []
   }
  ]
