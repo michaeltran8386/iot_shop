@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "firmware",
+  "type": "object",
+  "required": [
+    "circuit_id",
+    "platform",
+    "language",
+    "entry_file",
+    "library_ids",
+    "validation_level",
+    "description",
+    "source_ids"
+  ],
+  "properties": {
+    "circuit_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "platform": {
+      "enum": [
+        "esp32",
+        "rp2",
+        "arduino-avr"
+      ]
+    },
+    "language": {
+      "enum": [
+        "micropython",
+        "arduino-cpp"
+      ]
+    },
+    "entry_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "library_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "validation_level": {
+      "enum": [
+        "static_checked",
+        "host_tested",
+        "compiled",
+        "hardware_tested"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

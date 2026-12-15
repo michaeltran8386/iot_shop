@@ -1,0 +1,9 @@
+sen0137-output-level|conflict|dfrobot-sen0137|output_voltage|Wiki ghi ngõ ra 0-3.3 V, nhưng sơ đồ nguyên lý kéo tín hiệu lên VCC qua 10 kohm, nên cấp 5 V thì tín hiệu lên 5 V. Đang theo sơ đồ vì an toàn hơn.|dfrobot-sen0137-wiki,dfrobot-sen0137-schematic
+sen0127-heater-current|missing|dfrobot-sen0127|heater_current|Nguồn không nêu dòng heater của MQ2, chưa tính được ngân sách nguồn và chưa tạo mạch mẫu.|dfrobot-sen0127-wiki
+dfr0198-pullup|missing|dfrobot-dfr0198|pullup_resistance|Trang nguồn không nêu giá trị điện trở kéo lên cho 1-Wire, chưa tạo mạch mẫu DS18B20.|dfrobot-dfr0198-wiki
+adafruit-412-current|conflict|adafruit-412|supply_current|Phần mô tả ghi khoảng 250 mA, bảng thông số ghi khoảng 300 mA. Đang dùng 300 mA vì khớp với cuộn 40 ohm ở 12 V.|adafruit-412-page
+adafruit-169-peak-current|missing|adafruit-169|peak_current|Nguồn không nêu dòng đỉnh và mức tín hiệu của servo nhỏ.|adafruit-169-page
+fit0441-current|missing|dfrobot-fit0441|supply_current|Nguồn không nêu dòng tiêu thụ, chưa chọn được nguồn cấp.|dfrobot-fit0441-wiki
+drv5023-thresholds|missing|drv5023ajlpg|magnetic_threshold|Chưa trích ngưỡng từ trường của phiên bản AJ.|ti-drv5023-ds
+sht4x-newer-revision|conflict|sht40-ad1b||Đang dùng Version 6.5 (04/2024), trang tải của Sensirion liệt kê bản 04/2025. Cần đối chiếu lại.|sensirion-sht4x-ds
+st-unreachable|blocked_source|||Không kết nối được www.st.com, chưa lấy được VL53L0X và LIS3DH.|

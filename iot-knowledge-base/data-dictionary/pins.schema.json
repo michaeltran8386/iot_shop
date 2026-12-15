@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pins",
+  "type": "object",
+  "required": [
+    "component_id",
+    "physical_pin",
+    "pin_name",
+    "direction",
+    "voltage_domain",
+    "alternate_functions",
+    "capabilities",
+    "restrictions"
+  ],
+  "properties": {
+    "component_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "physical_pin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pin_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "direction": {
+      "enum": [
+        "input",
+        "output",
+        "bidirectional",
+        "power",
+        "ground",
+        "unknown"
+      ]
+    },
+    "voltage_domain": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "alternate_functions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "restrictions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_location": {
+      "type": "string"
+    },
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+drv8833pwp|PPAD|GND|ground|GND||thermal-pad|solder-to-gnd
+drv8825pwp|PPAD|GND|ground|GND||thermal-pad|solder-to-gnd
+dfrobot-dfr0231|1|TX|output|3V3|HSU_TX|uart|
+dfrobot-dfr0231|2|RX|input|3V3|HSU_RX|uart|
+dfrobot-dfr0231|3|+5V|power|5V||supply|
+dfrobot-dfr0231|4|GND|ground|GND|||
+dfrobot-dfr0231|5|VDD|power|3V3||regulator-output|
+energizer-a91|PLUS|+|power|1V5||supply|
+energizer-a91|MINUS|-|ground|GND|||
+adafruit-1578|PLUS|+|power|VBAT||supply|check-connector-polarity
+adafruit-1578|MINUS|-|ground|GND|||check-connector-polarity
+bq21040dbv|1|TS|input|3V3||temperature-sense|10k-ntc-or-10k-to-gnd
+bq21040dbv|2|OUT|power|VBAT||battery|1uf-to-10uf-to-gnd
+bq21040dbv|3|CHG|output|OPEN_DRAIN||status|low-while-charging
+bq21040dbv|4|ISET|input|3V3||current-set|675ohm-to-10.8kohm-to-gnd
+bq21040dbv|5|GND|ground|GND|||
+bq21040dbv|6|VIN|power|5V||supply|1uf-to-10uf-to-gnd
+adafruit-276|TIP|+5V|power|5V||supply-output|center-positive
+adafruit-276|SLEEVE|GND|ground|GND|||
+samesky-pj-002a|1|Center pin|bidirectional|LOAD||barrel-center|
+samesky-pj-002a|2|Sleeve|bidirectional|LOAD||barrel-sleeve|
+samesky-pj-002a|3|Switch|bidirectional|LOAD||switched-contact|opens-when-plug-inserted
+jst-b2b-ph-k-s|1|1|bidirectional|LOAD||connector|polarity-not-defined-by-standard
+jst-b2b-ph-k-s|2|2|bidirectional|LOAD||connector|polarity-not-defined-by-standard
+busboard-bb830|STRIP|Tie strip|bidirectional|LOAD||prototyping|
+busboard-bb830|RAIL|Power rail|bidirectional|LOAD||prototyping|
+vishay-mbb0207|1|1|bidirectional|LOAD|||no-polarity
+vishay-mbb0207|2|2|bidirectional|LOAD|||no-polarity
+vishay-k104-x7r|1|1|bidirectional|LOAD|||no-polarity
+vishay-k104-x7r|2|2|bidirectional|LOAD|||no-polarity
+1n5819|A|Anode|bidirectional|LOAD|||
+1n5819|K|Cathode|bidirectional|LOAD|||marked-by-color-band

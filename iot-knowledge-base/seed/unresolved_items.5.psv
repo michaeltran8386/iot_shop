@@ -1,0 +1,3 @@
+firmware-not-compiled|missing|||15 file MicroPython mới chạy với phần cứng giả lập trên máy tính, 3 file Arduino mới kiểm tra tĩnh. Chưa biên dịch và chưa chạy trên board thật.|
+firmware-licence|license_review|||Firmware do AI viết cho dự án này, chưa chọn giấy phép phát hành. Chủ dự án cần quyết định trước khi chia sẻ.|
+soil-calibration|missing|dfrobot-sen0193|calibration|Hai hằng số DRY và WET trong firmware là giá trị ví dụ, phải đo lại trên cảm biến thật.|

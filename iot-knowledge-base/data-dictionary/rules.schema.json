@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rules",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "title",
+    "rule_type",
+    "severity",
+    "scope",
+    "expression",
+    "failure_message",
+    "remediation",
+    "source_ids",
+    "rule_origin",
+    "test_cases"
+  ],
+  "properties": {
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rule_type": {
+      "enum": [
+        "voltage",
+        "current",
+        "gpio",
+        "power",
+        "signal",
+        "protection",
+        "safety",
+        "other"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "warning",
+        "error",
+        "critical"
+      ]
+    },
+    "scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expression": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "failure_message": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remediation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rule_origin": {
+      "enum": [
+        "datasheet",
+        "project_policy"
+      ]
+    },
+    "test_cases": {},
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}

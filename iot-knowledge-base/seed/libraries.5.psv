@@ -1,0 +1,4 @@
+micropython|MicroPython|1.29.0|MIT|https://github.com/micropython/micropython|esp32,rp2|Firmware chạy các file main.py; một số thành phần bên thứ ba có giấy phép riêng|micropython-license
+micropython-ssd1306|ssd1306 (micropython-lib)|0.1.0|MIT|https://github.com/micropython/micropython-lib|esp32,rp2|Cài bằng mpremote mip install ssd1306|micropython-lib-ssd1306
+adafruit-dht|DHT sensor library|1.4.7|MIT|https://github.com/adafruit/DHT-sensor-library|arduino-avr|Cài từ Library Manager, cần thêm Adafruit Unified Sensor|adafruit-dht-license
+adafruit-unified-sensor|Adafruit Unified Sensor|1.2.0|Apache-2.0|https://github.com/adafruit/Adafruit_Sensor|arduino-avr|Thư viện phụ thuộc của DHT sensor library|adafruit-unified-sensor-license

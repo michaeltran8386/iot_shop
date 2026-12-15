@@ -1,0 +1,32 @@
+pico2-oled-status|U1|raspberry-pi-pico-2|
+pico2-oled-status|U2|dfrobot-dfr0486|
+esp32-nfc-uart|U1|esp32-devkitc-32e|
+esp32-nfc-uart|U2|dfrobot-dfr0231|
+picow-drv8833-pump|U1|raspberry-pi-pico-w|
+picow-drv8833-pump|U2|drv8833pwp|
+picow-drv8833-pump|M1|adafruit-4547|
+picow-drv8833-pump|BT1|energizer-a91|
+picow-drv8833-pump|BT2|energizer-a91|
+picow-drv8833-pump|C1||10 uF gốm
+picow-drv8833-pump|C2||2.2 uF 6.3 V
+picow-drv8833-pump|C3||0.01 uF 16 V X7R
+esp32-drv8825-stepper|U1|esp32-devkitc-32e|
+esp32-drv8825-stepper|U2|drv8825pwp|
+esp32-drv8825-stepper|M1|soyo-sy42sth47-1206a|
+esp32-drv8825-stepper|PS1||Nguồn 12 V DC, tối thiểu 2 A
+esp32-drv8825-stepper|C1||100 uF 35 V
+esp32-drv8825-stepper|C2|vishay-k104-x7r|
+esp32-drv8825-stepper|C3|vishay-k104-x7r|
+esp32-drv8825-stepper|C4||0.01 uF 50 V
+esp32-drv8825-stepper|C5|vishay-k104-x7r|
+esp32-drv8825-stepper|C6||0.47 uF 6.3 V
+esp32-drv8825-stepper|R1||1 Mohm
+esp32-drv8825-stepper|R2||22 kohm 1%
+esp32-drv8825-stepper|R3||10 kohm 1%
+esp32-drv8825-stepper|R4||0.2 ohm 0.5 W 1%
+esp32-drv8825-stepper|R5||0.2 ohm 0.5 W 1%
+picow-adapter-input|PS1|adafruit-276|
+picow-adapter-input|J1|samesky-pj-002a|
+picow-adapter-input|F1|bourns-mf-r050|
+picow-adapter-input|D1|1n5819|
+picow-adapter-input|U1|raspberry-pi-pico-w|

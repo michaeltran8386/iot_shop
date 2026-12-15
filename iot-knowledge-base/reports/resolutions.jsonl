@@ -1,0 +1,7 @@
+{"item_id": "pico-2-logic-levels", "resolution": "Đã lấy mức logic và giới hạn dòng từ datasheet RP2350 Release 9.", "source_ids": ["raspberrypi-rp2350-ds"]}
+{"item_id": "veml7700-i2c-address", "resolution": "Địa chỉ cố định 0x10, theo datasheet PDF p6.", "source_ids": ["vishay-veml7700-ds"]}
+{"item_id": "dfr0486-i2c-address", "resolution": "Địa chỉ 0x3C, suy ra từ chân D/C# nối GND trên sơ đồ nguyên lý.", "source_ids": ["dfrobot-dfr0486-schematic", "solomon-ssd1306-ds"]}
+{"item_id": "stepper-center-taps", "resolution": "Dây vàng là điểm giữa cuộn đen - xanh lá, dây trắng là điểm giữa cuộn đỏ - xanh dương.", "source_ids": ["soyo-sy42sth47-ds"]}
+{"item_id": "bme280-logic-levels", "resolution": "VIH 80% và VIL 20% của VDDIO, theo datasheet PDF p35.", "source_ids": ["bosch-bme280-ds"]}
+{"item_id": "p0-coverage", "resolution": "Mọi nhóm P0 đã có ít nhất một linh kiện. Phần thiếu về số lượng theo dõi ở mục mvp-volume.", "source_ids": []}
+{"item_id": "mvp-volume", "resolution": "Đã đạt mục tiêu Phase 1 trong đặc tả: 24 cảm biến và 12 cơ cấu chấp hành.", "source_ids": []}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "circuit_connections",
+  "type": "object",
+  "required": [
+    "circuit_id",
+    "net_name",
+    "signal_type",
+    "from",
+    "to",
+    "nominal_voltage"
+  ],
+  "properties": {
+    "circuit_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "net_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "signal_type": {
+      "enum": [
+        "power",
+        "ground",
+        "digital",
+        "analog",
+        "i2c",
+        "spi",
+        "uart"
+      ]
+    },
+    "from": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nominal_voltage": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}

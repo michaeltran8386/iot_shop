@@ -1,0 +1,17 @@
+esp32-bme280-i2c|U1|esp32-devkitc-32e|
+esp32-bme280-i2c|U2|bme280|
+esp32-bme280-i2c|R1||4.7 kohm
+esp32-bme280-i2c|R2||4.7 kohm
+esp32-bme280-i2c|C1||100 nF
+esp32-bme280-i2c|C2||100 nF
+pico-sht31-i2c|U1|raspberry-pi-pico|
+pico-sht31-i2c|U2|sht31-dis|
+pico-sht31-i2c|R1||10 kohm
+pico-sht31-i2c|R2||10 kohm
+pico-sht31-i2c|C1||100 nF
+uno-lm35-analog|U1|arduino-uno-r3|
+uno-lm35-analog|U2|lm35dz|
+esp32-uln2003-relay-12v|U1|esp32-devkitc-32e|
+esp32-uln2003-relay-12v|U2|uln2003an|
+esp32-uln2003-relay-12v|K1||Cuộn relay 12 V DC, tối đa 200 mA
+esp32-uln2003-relay-12v|PS1||Nguồn 12 V DC

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "components",
+  "type": "object",
+  "required": [
+    "component_id",
+    "canonical_name",
+    "aliases",
+    "category",
+    "manufacturer",
+    "manufacturer_part_number",
+    "model",
+    "board_revision",
+    "description",
+    "use_cases",
+    "pin_source_id",
+    "pin_source_location",
+    "known_limitations"
+  ],
+  "properties": {
+    "component_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "canonical_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category": {
+      "enum": [
+        "microcontroller",
+        "sensor",
+        "actuator",
+        "communication",
+        "power",
+        "passive",
+        "display",
+        "other"
+      ]
+    },
+    "manufacturer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "manufacturer_part_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "board_revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "use_cases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pin_source_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pin_source_location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "known_limitations": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verification_status": {
+      "type": "string"
+    }
+  }
+}

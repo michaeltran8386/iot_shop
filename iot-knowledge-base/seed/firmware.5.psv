@@ -1,0 +1,18 @@
+esp32-bme280-i2c|esp32|micropython|main.py|micropython|host_tested|In nhiệt độ, độ ẩm, áp suất mỗi 5 giây|bosch-bme280-ds,micropython-esp32-quickref
+pico-sht31-i2c|rp2|micropython|main.py|micropython|host_tested|In nhiệt độ và độ ẩm mỗi 5 giây, có kiểm tra CRC|sensirion-sht3x-dis-ds,micropython-rp2-quickref
+uno-lm35-analog|arduino-avr|arduino-cpp|uno-lm35-analog.ino||static_checked|In nhiệt độ mỗi giây, lấy trung bình 16 mẫu|ti-lm35-ds
+esp32-uln2003-relay-12v|esp32|micropython|main.py|micropython|host_tested|Đóng cuộn relay 2 giây rồi nhả 8 giây|ti-uln2003a-ds,micropython-esp32-quickref
+picow-veml7700-i2c|rp2|micropython|main.py|micropython|host_tested|In độ sáng mỗi giây, bão hòa ở khoảng 2200 lx|vishay-veml7700-ds,micropython-rp2-quickref
+picow-pir-motion|rp2|micropython|main.py|micropython|host_tested|Báo khi có và hết chuyển động, bỏ qua 30 giây đầu|panasonic-ekmc160911-ds,micropython-rp2-quickref
+uno-soil-moisture|arduino-avr|arduino-cpp|uno-soil-moisture.ino||static_checked|In giá trị thô và mức ẩm tương đối, cần hiệu chuẩn hai hằng số|dfrobot-sen0193-wiki
+esp32-hcsr04-divider|esp32|micropython|main.py|micropython|host_tested|In khoảng cách mười lần mỗi giây|elecfreaks-hcsr04-ds,micropython-machine
+picow-servo-buffered|rp2|micropython|main.py|micropython|host_tested|Quay servo tới 0, 90 và 180 độ|parallax-servo-guide,micropython-pwm
+pico2-oled-status|rp2|micropython|main.py|micropython,micropython-ssd1306|host_tested|Hiện thời gian chạy trên OLED|dfrobot-dfr0486-schematic,micropython-rp2-quickref
+esp32-nfc-uart|esp32|micropython|main.py|micropython|host_tested|In UID của thẻ khi đưa lại gần|dfrobot-dfr0231-example,micropython-uart
+picow-drv8833-pump|rp2|micropython|main.py|micropython|host_tested|Chạy bơm 5 giây mỗi phút, có giới hạn thời gian|ti-drv8833-ds,micropython-pwm
+esp32-drv8825-stepper|esp32|micropython|main.py|micropython|host_tested|Quay một vòng mỗi chiều rồi nhả động cơ|ti-drv8825-ds,micropython-esp32-quickref
+esp32-scd41-co2|esp32|micropython|main.py|micropython|host_tested|In CO2, nhiệt độ và độ ẩm khoảng mỗi 5 giây|sensirion-scd4x-ds,micropython-esp32-quickref
+esp32-water-valve-12v|esp32|micropython|main.py|micropython|host_tested|Mở van 10 giây mỗi giờ, có giới hạn thời gian|adafruit-997-page,micropython-esp32-quickref
+picow-gearmotor-drv8833|rp2|micropython|main.py|micropython|host_tested|Chạy động cơ hai chiều, dừng khi driver báo lỗi|ti-drv8833-ds,micropython-pwm
+pico2-hall-door|rp2|micropython|main.py|micropython|host_tested|Báo khi cửa mở hoặc đóng|ti-drv5023-ds,micropython-rp2-quickref
+uno-dht22|arduino-avr|arduino-cpp|uno-dht22.ino|adafruit-dht,adafruit-unified-sensor|static_checked|In nhiệt độ và độ ẩm mỗi 5 giây|dfrobot-sen0137-wiki,adafruit-dht-license

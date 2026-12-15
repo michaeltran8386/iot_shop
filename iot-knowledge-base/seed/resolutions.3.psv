@@ -1,0 +1,6 @@
+pico-2-logic-levels|Đã lấy mức logic và giới hạn dòng từ datasheet RP2350 Release 9.|raspberrypi-rp2350-ds
+veml7700-i2c-address|Địa chỉ cố định 0x10, theo datasheet PDF p6.|vishay-veml7700-ds
+dfr0486-i2c-address|Địa chỉ 0x3C, suy ra từ chân D/C# nối GND trên sơ đồ nguyên lý.|dfrobot-dfr0486-schematic,solomon-ssd1306-ds
+stepper-center-taps|Dây vàng là điểm giữa cuộn đen - xanh lá, dây trắng là điểm giữa cuộn đỏ - xanh dương.|soyo-sy42sth47-ds
+bme280-logic-levels|VIH 80% và VIL 20% của VDDIO, theo datasheet PDF p35.|bosch-bme280-ds
+p0-coverage|Mọi nhóm P0 đã có ít nhất một linh kiện. Phần thiếu về số lượng theo dõi ở mục mvp-volume.|

@@ -1,0 +1,18 @@
+picow-veml7700-i2c|U1|raspberry-pi-pico-w|
+picow-veml7700-i2c|U2|veml7700|
+picow-veml7700-i2c|R1||4.7 kohm
+picow-veml7700-i2c|R2||4.7 kohm
+picow-veml7700-i2c|C1||100 nF
+picow-pir-motion|U1|raspberry-pi-pico-w|
+picow-pir-motion|U2|ekmc1609111|
+uno-soil-moisture|U1|arduino-uno-r3|
+uno-soil-moisture|U2|dfrobot-sen0193|
+esp32-hcsr04-divider|U1|esp32-devkitc-32e|
+esp32-hcsr04-divider|U2|hc-sr04|
+esp32-hcsr04-divider|R1||1 kohm
+esp32-hcsr04-divider|R2||2 kohm
+picow-servo-buffered|U1|raspberry-pi-pico-w|
+picow-servo-buffered|U2|sn74ahct125n|
+picow-servo-buffered|M1|parallax-900-00005|
+picow-servo-buffered|C1||100 nF
+picow-servo-buffered|PS1||Nguồn 5 V DC, tối thiểu 1 A

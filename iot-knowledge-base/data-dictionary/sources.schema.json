@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sources",
+  "type": "object",
+  "required": [
+    "source_id",
+    "title",
+    "publisher",
+    "canonical_url",
+    "source_type",
+    "publication_date",
+    "revision",
+    "license",
+    "robots_review",
+    "content_hash",
+    "permitted_usage_notes"
+  ],
+  "properties": {
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "publisher": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "canonical_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_type": {
+      "enum": [
+        "manufacturer",
+        "official_standard",
+        "distributor",
+        "repository",
+        "community",
+        "other"
+      ]
+    },
+    "publication_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "license": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "robots_review": {
+      "enum": [
+        "not_checked",
+        "allowed",
+        "restricted",
+        "unknown"
+      ]
+    },
+    "content_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "permitted_usage_notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
