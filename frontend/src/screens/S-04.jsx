@@ -1,6 +1,7 @@
 // S-04 Chat AI & Spec Card — Bố cục kiểu Cursor IDE tận dụng toàn màn hình: Trái = Lưới Phương án chốt (Dễ trước, bấm Chi tiết mở Modal), Phải = Sidebar Chat AI (US-005..US-011)
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ComponentSearchSelect } from "../components/ComponentSearchSelect.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { useFlip } from "../components/Motion.jsx";
 import { Empty, Failed, Loading } from "../components/States.jsx";
@@ -22,6 +23,24 @@ function readSavedChatWidth() {
     // ignore storage read error
   }
   return DEFAULT_CHAT_WIDTH;
+}
+
+function formatModelTag(modelName) {
+  if (!modelName || modelName === "system-welcome") return "AI IOT102";
+  return modelName;
+}
+
+function renderChatContent(content) {
+  const parts = String(content ?? "").split(/(\*\*[^*]+\*\*)/g);
+  let offset = 0;
+  return parts.map((part) => {
+    const start = offset;
+    offset += part.length;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={`${start}-${part}`}>{part.slice(2, -2)}</strong>;
+    }
+    return part;
+  });
 }
 
 const DEFAULT_PROMPTS = [
@@ -631,7 +650,7 @@ export default function Screen() {
             </div>
             <div className="row-actions">
               <span className="tag">
-                {messages.at(-1)?.model_name ?? "AI IOT102"}
+                {formatModelTag(messages.at(-1)?.model_name)}
               </span>
               <button
                 type="button"
@@ -661,9 +680,9 @@ export default function Screen() {
               >
                 <div className="fn-head">
                   <strong>{m.sender_role === "USER" ? "Bạn" : "AI IOT102"}</strong>
-                  <small className="muted">{m.model_name ?? "user"}</small>
+                  <small className="muted">{m.sender_role === "USER" ? "user" : formatModelTag(m.model_name)}</small>
                 </div>
-                <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{m.content}</p>
+                <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{renderChatContent(m.content)}</p>
               </article>
             ))}
           </div>
@@ -744,38 +763,30 @@ export default function Screen() {
               </label>
             </div>
 
-            <div className="setup-row-3">
-              <label className="field">
-                <span>Cảm biến / Đầu vào chính</span>
-                <select
-                  disabled={!canEditSpec}
-                  value={detailModal.inputCode}
-                  onChange={(e) => setDetailModal((prev) => ({ ...prev, inputCode: e.target.value }))}
-                >
-                  <option value="">-- Kích hoạt tự động / Không cần cảm biến --</option>
-                  {peripherals.filter((c) => ["SENSOR", "INTERFACE", "COMMUNICATION"].includes(c.category)).map((c) => (
-                    <option key={c.component_code} value={c.component_code}>
-                      {c.name_vi} ({c.component_code}) {ownedSet.has(c.component_code) ? "· Sẵn có 0đ" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="setup-row-2">
+              <ComponentSearchSelect
+                key={`in-${detailModal.func_id}`}
+                label="Cảm biến / Đầu vào chính"
+                items={peripherals.filter((c) => ["SENSOR", "INTERFACE", "COMMUNICATION"].includes(c.category))}
+                value={detailModal.inputCode}
+                onChange={(code) => setDetailModal((prev) => ({ ...prev, inputCode: code }))}
+                emptyLabel="-- Kích hoạt tự động / Không cần cảm biến --"
+                searchPlaceholder="Tìm cảm biến (vd: DHT11, PIR, RFID)..."
+                ownedSet={ownedSet}
+                disabled={!canEditSpec}
+              />
 
-              <label className="field">
-                <span>Thiết bị đầu ra chính</span>
-                <select
-                  disabled={!canEditSpec}
-                  value={detailModal.outputCode}
-                  onChange={(e) => setDetailModal((prev) => ({ ...prev, outputCode: e.target.value }))}
-                >
-                  <option value="">-- Chọn thiết bị đầu ra --</option>
-                  {peripherals.filter((c) => ["ACTUATOR", "DISPLAY", "POWER", "POWER_ACCESSORY"].includes(c.category)).map((c) => (
-                    <option key={c.component_code} value={c.component_code}>
-                      {c.name_vi} ({c.component_code}) {ownedSet.has(c.component_code) ? "· Sẵn có 0đ" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ComponentSearchSelect
+                key={`out-${detailModal.func_id}`}
+                label="Thiết bị đầu ra chính"
+                items={peripherals.filter((c) => ["ACTUATOR", "DISPLAY", "POWER", "POWER_ACCESSORY"].includes(c.category))}
+                value={detailModal.outputCode}
+                onChange={(code) => setDetailModal((prev) => ({ ...prev, outputCode: code }))}
+                emptyLabel="-- Chọn thiết bị đầu ra --"
+                searchPlaceholder="Tìm đầu ra (vd: Servo, Relay, LCD)..."
+                ownedSet={ownedSet}
+                disabled={!canEditSpec}
+              />
             </div>
 
             <label className="field">
