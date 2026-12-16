@@ -302,10 +302,18 @@ routes.patch("/v1/projects/:id/spec-card", h(async (req, res) => {
     if (!Number.isInteger(q) || q < 1 || q > 20) throw new HttpError(400, `Số lượng ${item.component_code} phải từ 1 đến 20 (BR-09)`);
   }
 
+  const isMcu = (code) => compMap.get(code)?.category === "MCU";
+  if (new Set(tally.map((x) => x.component_code).filter(isMcu)).size > 1) {
+    throw new HttpError(400, "Mỗi đồ án chỉ được dùng đúng 1 mạch Vi điều khiển chính (BR-15)");
+  }
+
   const prevSpec = parseJson(p.spec_card_json, {});
+  const parts = (Array.isArray(incoming.required_components_tally) ? tally : (prevSpec.required_components_tally ?? [])).filter((x) => !isMcu(x.component_code));
   const nextSpec = {
     ...prevSpec,
     ...incoming,
+    // after a board switch the old board leaves the list, otherwise it would stay in the BOM
+    required_components_tally: [{ component_code: nextMcu, qty_required: 1 }, ...parts],
     mcu_component_code: nextMcu,
     connectivity_mode: mode,
     ...(prevSpec.extra_owned_items?.length && incoming.extra_owned_items === undefined ? { extra_owned_items: prevSpec.extra_owned_items } : {}),

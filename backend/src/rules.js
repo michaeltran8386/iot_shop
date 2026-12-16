@@ -91,7 +91,8 @@ export const RESOURCES = {
     owner: { roles: ["Sinh viên"], column: "owner_user_id" },
     set: { owner_user_id: "me" },
     updateOnly: {
-      "Sinh viên": ["project_title", "topic_template_id", "mcu_component_code", "connectivity_mode", "spec_card_json", "status"],
+      // board, mode and Spec Card change only through /v1/projects/:id/spec-card, which checks them (BR-10, BR-13, BR-15)
+      "Sinh viên": ["project_title", "topic_template_id", "status"],
       "Quản trị viên": ["project_title", "status"],
     },
     status: {
@@ -107,16 +108,23 @@ export const RESOURCES = {
       history: "project_status_history",
       historyKey: "project_id",
     },
-    async before({ action, row, user, get }) {
-      if (action === "create" && user.role === "Sinh viên") {
+    async before({ action, row, before, user, get }) {
+      if (action === "create") {
+        const mcu = await get("SELECT id FROM iot_components WHERE component_code = ? AND category = 'MCU' AND status = 'ACTIVE'", row.mcu_component_code);
+        if (!mcu) refuse(400, "Mỗi đồ án phải chọn đúng 1 mạch Vi điều khiển đang ACTIVE (BR-15)", "mcu_component_code");
+        // a new project starts empty whatever the browser sends (BR-09, BR-10)
+        row.generation_count = 0;
+        row.latest_version_no = 0;
+        row.spec_card_json = JSON.stringify({ mcu_component_code: row.mcu_component_code, connectivity_mode: row.connectivity_mode, functions: [], required_components_tally: [{ component_code: row.mcu_component_code, qty_required: 1 }] });
         const quota = (await get("SELECT max_active_projects FROM system_quotas WHERE id = 1")) ?? { max_active_projects: 5 };
         const count = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", user.id))?.n ?? 0;
         if (count >= quota.max_active_projects) {
           refuse(429, `Bạn đã đạt giới hạn tối đa ${quota.max_active_projects} đồ án đang hoạt động (BR-09). Hãy lưu trữ bớt đồ án cũ.`);
         }
       }
-      if (action === "update" && row.generation_count !== undefined && row.generation_count > 5) {
-        refuse(429, "Đồ án đã đạt giới hạn tối đa 5 lần sinh giải pháp (BR-09)");
+      // locking, generating, unlocking and restoring have their own routes with the Rule Engine, quota and snapshot checks (BR-09, BR-10)
+      if (action === "update" && row.status !== undefined && row.status !== before.status && row.status !== "ARCHIVED") {
+        refuse(409, "Trạng thái đồ án chỉ đổi qua các nút Chốt & Sinh giải pháp, Mở khóa chỉnh sửa hoặc Khôi phục (BR-10)", "status");
       }
     },
   },
@@ -126,6 +134,7 @@ export const RESOURCES = {
     create: ["Sinh viên", "Quản trị viên"],
     update: ["Sinh viên", "Quản trị viên"],
     owner: { roles: ["Sinh viên"], via: "project_id", parent: "projects" },
+    updateOnly: { "Sinh viên": ["qty_owned"], "Quản trị viên": ["qty_owned"] },
     blockedWhen: [
       { parent: "projects", column: "project_id", field: "status", is: ["GENERATED", "SPEC_LOCKED", "ARCHIVED"], message: "Đồ án đã chốt không thể sửa linh kiện sẵn có khi chưa mở khóa chỉnh sửa (BR-10)" },
     ],
@@ -134,10 +143,11 @@ export const RESOURCES = {
         refuse(400, "Số lượng linh kiện sẵn có phải nằm trong đoạn 0..20 (BR-09)", "qty_owned");
       }
       if (row.component_id) {
-        const comp = await get("SELECT status, name_vi FROM iot_components WHERE id = ?", row.component_id);
+        const comp = await get("SELECT component_code, status, name_vi FROM iot_components WHERE id = ?", row.component_id);
         if (comp && comp.status !== "ACTIVE") {
           refuse(409, `Linh kiện "${comp.name_vi}" đã ngừng kích hoạt (ARCHIVED) (BR-13)`, "component_id");
         }
+        if (comp) row.component_code = comp.component_code; // the code always follows the chosen component
       }
     },
   },
@@ -148,6 +158,12 @@ export const RESOURCES = {
     update: [],
     owner: { roles: ["Sinh viên"], via: "project_id", parent: "projects" },
     set: { user_id: "me" },
+    before({ row }) {
+      if (row.sender_role !== "USER") refuse(403, "Chỉ máy chủ được ghi câu trả lời của AI", "sender_role");
+      row.model_name = null;
+      row.tokens_used = 0;
+      row.spec_delta_json = "{}";
+    },
   },
   // BR-11: Bản chụp giải pháp bất biến (Sinh qua /api/v1/projects/:id/generate; chỉ cho phép cập nhật checklist cắm dây)
   project_version_snapshots: {

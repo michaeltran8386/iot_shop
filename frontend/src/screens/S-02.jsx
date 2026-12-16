@@ -51,7 +51,7 @@ export default function Screen() {
   const listRef = useRef(null);
 
   const topicMap = useMemo(
-    () => new Map((catalogTopics?.items ?? []).map((t) => [t.id, t.title])),
+    () => new Map((catalogTopics?.items ?? []).map((t) => [t.id, t.title_vi])),
     [catalogTopics],
   );
 

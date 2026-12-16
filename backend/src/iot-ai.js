@@ -2,7 +2,8 @@
 // Supports both real OpenAI-compatible/Gemini endpoints (when AI_API_KEY + AI_MODEL are configured) and a rich deterministic offline engine.
 import { randomUUID } from "node:crypto";
 import { audit } from "./audit.js";
-import { validateFirmwareOutputGate } from "./hardware-engine.js";
+import { buildFirmware } from "./firmware-template.js";
+import { validateFirmwareOutputGate } from "./output-gate.js";
 
 const UNMET_PATTERNS = [
   { re: /camera|esp32[\s-]*cam|nhan dien khuon mat|bien so/i, keyword: "Camera AI ESP32-CAM", alt: "Module đọc thẻ từ RFID RC522 (COM_RFID_RC522) hoặc Cảm biến vân tay AS608 (SEN_FINGERPRINT_AS608)" },
@@ -342,121 +343,6 @@ export async function runGuidedChatTurn({ user, project, message, activeComponen
   return { ...out, model_name: modelUsed, tokens_used: tokensUsed, run_id: runId };
 }
 
-function deterministicCodeAndGuide({ mcu, spec, pinConstants }) {
-  const mode = spec.connectivity_mode ?? "OFFLINE";
-  const isEsp32 = mcu.component_code === "MCU_ESP32_DEVKIT_V1";
-  const hasCode = (prefix) => pinConstants.some((p) => p.component_code.startsWith(prefix));
-
-  const lines = [];
-  if (mode === "BLYNK") {
-    lines.push('#define BLYNK_TEMPLATE_ID "TMPL_IOT102_FPT"');
-    lines.push('#define BLYNK_TEMPLATE_NAME "IOT102_Project"');
-    lines.push('#define BLYNK_AUTH_TOKEN "NHAP_TOKEN_BLYNK_CUA_BAN"');
-    lines.push("");
-    lines.push(isEsp32 ? "#include <WiFi.h>\n#include <BlynkSimpleEsp32.h>" : "#include <ESP8266WiFi.h>\n#include <BlynkSimpleEsp8266.h>");
-  } else if (mode === "SUPABASE_WEB") {
-    lines.push(isEsp32 ? "#include <WiFi.h>\n#include <HTTPClient.h>" : "#include <ESP8266WiFi.h>\n#include <ESP8266HTTPClient.h>");
-  }
-
-  if (hasCode("DSP_LCD_1602_I2C")) lines.push("#include <Wire.h>\n#include <LiquidCrystal_I2C.h>");
-  if (hasCode("SEN_DHT")) lines.push("#include <DHT.h>");
-  if (hasCode("COM_RFID_RC522")) lines.push("#include <SPI.h>\n#include <MFRC522.h>");
-  if (hasCode("ACT_SERVO")) lines.push(isEsp32 ? "#include <ESP32Servo.h>" : "#include <Servo.h>");
-
-  lines.push("", "// Bang chan khoa cung tu Backend Hardware Rule Engine (100% khop so do 2D)");
-  for (const c of pinConstants) {
-    lines.push(`#define ${c.macro_name} ${c.pin_number_in_code} // ${c.board_label}`);
-  }
-
-  if (mode !== "OFFLINE") {
-    lines.push("", 'const char* WIFI_SSID = "TEN_WIFI_CUA_BAN";', 'const char* WIFI_PASS = "MAT_KHAU_WIFI";');
-  }
-  if (mode === "SUPABASE_WEB") {
-    lines.push('const char* SUPABASE_URL = "https://YOUR_PROJECT.supabase.co/rest/v1/iot_telemetry";', 'const char* SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";');
-  }
-
-  const setupLines = ['  Serial.begin(115200);'];
-  const loopLines = [];
-
-  for (const c of pinConstants) {
-    if (/^(SEN_PIR|SEN_FLAME|SEN_IR|SEN_RAIN|SEN_LDR|SEN_KEYPAD.*_C)/.test(c.component_code)) {
-      setupLines.push(`  pinMode(${c.macro_name}, INPUT);`);
-    } else if (/^(ACT_LED|ACT_BUZZER|ACT_RELAY|SEN_KEYPAD.*_R)/.test(c.component_code) || c.terminal === "TRIG") {
-      setupLines.push(`  pinMode(${c.macro_name}, OUTPUT);`);
-    } else if (c.terminal === "ECHO") {
-      setupLines.push(`  pinMode(${c.macro_name}, INPUT);`);
-    } else if (c.component_code === "ACT_SERVO_SG90") {
-      lines.push("Servo mainServo;");
-      setupLines.push(`  mainServo.attach(${c.macro_name});`, "  mainServo.write(0);");
-    } else if (c.component_code === "SEN_DHT11" || c.component_code === "SEN_DHT22") {
-      lines.push(`DHT dht(${c.macro_name}, ${c.component_code === "SEN_DHT22" ? "DHT22" : "DHT11"});`);
-      setupLines.push("  dht.begin();");
-    } else if (c.component_code === "SEN_MQ2" || c.component_code === "SEN_SOIL_MOISTURE") {
-      setupLines.push(`  pinMode(${c.macro_name}, INPUT);`);
-      loopLines.push(`  int val_${c.component_code} = analogRead(${c.macro_name});`);
-    }
-  }
-
-  if (hasCode("DSP_LCD_1602_I2C")) {
-    lines.push("LiquidCrystal_I2C lcd(0x27, 16, 2);");
-    setupLines.push(isEsp32 ? "  Wire.begin(PIN_DSP_LCD_1602_I2C_SDA, PIN_DSP_LCD_1602_I2C_SCL);" : "  Wire.begin();", "  lcd.init();", "  lcd.backlight();", '  lcd.print("IOT102 Ready");');
-  }
-  if (hasCode("COM_RFID_RC522")) {
-    const ss = pinConstants.find((p) => p.component_code === "COM_RFID_RC522" && p.terminal === "SDA");
-    const rst = pinConstants.find((p) => p.component_code === "COM_RFID_RC522" && p.terminal === "RST");
-    if (ss && rst) {
-      lines.push(`MFRC522 rfid(${ss.macro_name}, ${rst.macro_name});`);
-      setupLines.push("  SPI.begin();", "  rfid.PCD_Init();");
-    }
-  }
-
-  if (mode === "BLYNK") {
-    lines.push("BlynkTimer timer;");
-    setupLines.push("  Blynk.begin(BLYNK_AUTH_TOKEN, WIFI_SSID, WIFI_PASS);");
-    setupLines.push("  timer.setInterval(2000L, []() {", '    Serial.println("Dong bo du lieu len Blynk");', "  });");
-    loopLines.unshift("  Blynk.run();", "  timer.run();");
-  } else if (mode === "SUPABASE_WEB") {
-    setupLines.push("  WiFi.begin(WIFI_SSID, WIFI_PASS);", "  while (WiFi.status() != WL_CONNECTED) { delay(300); }");
-    loopLines.push("  // Goi POST toi SUPABASE_URL dinh ky bang millis() de tranh treo mach");
-  }
-
-  for (const fn of spec.functions ?? []) {
-    if (fn.enabled === false) continue;
-    loopLines.push(`  // Chuc nang: ${fn.title_vi} (${fn.condition_vi})`);
-  }
-
-  lines.push("", "void setup() {", ...setupLines, "}", "", "void loop() {", ...(loopLines.length ? loopLines : ['  Serial.println("He thong dang hoat dong");']), "  delay(200);", "}", "");
-
-  const guide =
-    mode === "BLYNK"
-      ? [
-          "### Hướng dẫn Cấu hình Điều khiển qua Blynk (Mức 1)",
-          "1. Mở **Arduino IDE** → vào *Sketch > Include Library > Manage Libraries*, cài đặt thư viện **Blynk** (Volodymyr Shymanskyy) cùng các thư viện cảm biến đi kèm.",
-          "2. Truy cập [blynk.cloud](https://blynk.cloud), tạo **Template mới** và chọn phần cứng tương ứng (`ESP32` hoặc `ESP8266`).",
-          "3. Tạo các **Datastream (Virtual Pin)** tương ứng với chức năng đã chốt:",
-          ...(spec.functions ?? []).map((fn, idx) => `   - **V${idx + 1}** (\`${fn.title_vi}\`): Kiểu *Integer / Double* — ${fn.remote_sync || "Theo dõi trạng thái"}`),
-          "4. Copy `BLYNK_TEMPLATE_ID`, `BLYNK_AUTH_TOKEN` và thông tin WiFi 2.4 GHz dán vào phần đầu file `.ino` rồi nạp code lên mạch.",
-        ].join("\n")
-      : mode === "SUPABASE_WEB"
-        ? [
-            "### Hướng dẫn Kết nối Dữ liệu Web trên Supabase (Mức 1)",
-            "1. Tạo Project miễn phí trên [supabase.com](https://supabase.com), mở **SQL Editor** và chạy lệnh tạo bảng lưu cảm biến:",
-            "```sql",
-            "CREATE TABLE iot_telemetry (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, metric_name TEXT NOT NULL, metric_value DOUBLE PRECISION, created_at TIMESTAMPTZ DEFAULT now());",
-            "```",
-            "2. Vào *Project Settings → API*, copy **Project URL** và **anon public key** dán vào `SUPABASE_URL` và `SUPABASE_ANON_KEY` trong file `.ino`.",
-            "3. Ở bản mở rộng Phase 2, giao diện Web Dashboard sẽ đọc trực tiếp bảng `iot_telemetry` qua Supabase JS Client.",
-          ].join("\n")
-        : [
-            "### Hướng dẫn Nạp Code & Kiểm tra Tại chỗ (Chế độ Offline)",
-            "1. Mở file `.ino` bằng **Arduino IDE 2.x**, chọn đúng tên Board và cổng COM kết nối cáp USB.",
-            "2. Bấm **Verify (✓)** để kiểm tra biên dịch, sau đó bấm **Upload (→)**.",
-            "3. Mở **Serial Monitor** ở tốc độ `115200 baud` để xem thông số cảm biến theo thời gian thực.",
-          ].join("\n");
-
-  return { firmware_ino_code: lines.join("\n"), remote_setup_guide_md: guide };
-}
-
 /**
  * Task 2: Generate firmware .ino + Level-1 remote guide and enforce Output Gate (max 2 repair attempts, BR-06).
  */
@@ -468,7 +354,9 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
       role: "system",
       content: [
         "Bạn là kỹ sư nhúng Arduino/ESP chuyên môn IOT102.",
-        "BẮT BUỘC khai báo CHÍNH XÁC từng hằng số #define có trong locked_pin_constants ở đầu file .ino, KHÔNG ĐƯỢC đổi số chân và KHÔNG ĐƯỢC dùng số chân trần trong pinMode/digitalWrite/digitalRead/analogRead.",
+        "BẮT BUỘC khai báo CHÍNH XÁC từng hằng số #define có trong locked_pin_constants ở đầu file .ino, KHÔNG ĐƯỢC đổi số chân và KHÔNG ĐƯỢC dùng số chân trần hay khai báo hằng chân khác (kể cả trong servo.attach, DHT, MFRC522, SoftwareSerial, Wire.begin).",
+        "Hằng có drives_component_code là Rơ-le đóng điện cho Bơm/Quạt đó: điều khiển tải qua chân Rơ-le và giữ Rơ-le nhả khi khởi động.",
+        "Viết đủ xử lý cho từng chức năng trong functions, không chỉ ghi chú thích. Danh sách Virtual Pin trong remote_setup_guide_md phải trùng với code.",
         "Trả về JSON: {\"firmware_ino_code\": string, \"remote_setup_guide_md\": string}.",
       ].join(" "),
     },
@@ -538,7 +426,8 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
   }
 
   // Deterministic mode (offline / mock)
-  const fallback = deterministicCodeAndGuide({ mcu, spec, pinConstants });
+  const { firmware_ino_code, remote_setup_guide_md } = buildFirmware({ mcu, spec, pinConstants });
+  const fallback = { firmware_ino_code, remote_setup_guide_md };
   const gate = validateFirmwareOutputGate(fallback.firmware_ino_code, pinConstants);
   await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
     run_id: runId,

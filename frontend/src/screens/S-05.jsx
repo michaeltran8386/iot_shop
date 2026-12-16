@@ -41,7 +41,7 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
     const extraLeft = new Set(leftPinsRaw);
     const extraRight = new Set(rightPinsRaw);
     for (const w of wires) {
-      if (w.to_terminal === "EXT_5V") continue;
+      if (w.to_terminal === "EXT_5V" || (w.to_node && w.to_node !== "NODE_MCU")) continue;
       if (!extraLeft.has(w.to_terminal) && !extraRight.has(w.to_terminal)) {
         if (["5V", "VCC", "VIN", "3V3", "3.3V", "GND"].includes(w.to_terminal)) extraLeft.add(w.to_terminal);
         else extraRight.add(w.to_terminal);
@@ -53,11 +53,17 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
     // Partition modules between left and right columns based on where their signal pins connect
     const leftMods = [];
     const rightMods = [];
-    for (const m of modules) {
+    // a pump or fan sits right below the relay that feeds it, so its wire never crosses the board
+    const feederOf = new Map(wires.filter((w) => w.to_node && w.to_node !== "NODE_MCU").map((w) => [w.from_node, w.to_node]));
+    for (const m of modules.filter((x) => !feederOf.has(x.node_id))) {
       const mWires = wires.filter((w) => w.from_node === m.node_id && w.wire_role !== "GND" && !w.wire_role.startsWith("POWER") && w.wire_role !== "EXT_5V");
       const goesLeft = mWires.some((w) => extraLeft.has(w.to_terminal));
       if (goesLeft || leftMods.length <= rightMods.length) leftMods.push(m);
       else rightMods.push(m);
+    }
+    for (const m of modules.filter((x) => feederOf.has(x.node_id))) {
+      const column = [leftMods, rightMods].find((col) => col.some((x) => x.node_id === feederOf.get(m.node_id))) ?? leftMods;
+      column.splice(column.findIndex((x) => x.node_id === feederOf.get(m.node_id)) + 1, 0, m);
     }
 
     const rowHeight = 74;
@@ -103,7 +109,9 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
     const modWireIndex = new Map();
     const routedWires = wires.map((w, idx) => {
       const fromBase = modAnchorMap.get(w.from_node) ?? { x: 233, y: 80, side: "left" };
-      const to = mcuPinCoords.get(w.to_terminal) ?? { x: mcuBox.x, y: mcuBox.y + 60, side: "left" };
+      // a pump or fan is fed by the relay contact, so that wire ends on the relay card, not on the board
+      const toModule = w.to_node && w.to_node !== "NODE_MCU" ? modAnchorMap.get(w.to_node) : null;
+      const to = toModule ? { x: toModule.x, y: toModule.y + 16, side: "module" } : (mcuPinCoords.get(w.to_terminal) ?? { x: mcuBox.x, y: mcuBox.y + 60, side: "left" });
       const countSoFar = modWireIndex.get(w.from_node) ?? 0;
       modWireIndex.set(w.from_node, countSoFar + 1);
       const yOffset = ((countSoFar % 4) - 1.5) * 8;
@@ -112,7 +120,8 @@ function WiringSchematicSvg({ wiring, activeWireId }) {
       const tx = to.x;
       const ty = to.y;
       const laneOffset = ((idx % 5) - 2) * 7;
-      const midX = to.side === "bottom" ? (sx + tx) / 2 : (sx + tx) / 2 + laneOffset;
+      const sameColumn = to.side === "module" && sx === tx;
+      const midX = sameColumn ? sx + (fromBase.side === "left" ? 1 : -1) * (34 + (idx % 3) * 8) : to.side === "bottom" ? (sx + tx) / 2 : (sx + tx) / 2 + laneOffset;
       const d =
         to.side === "bottom"
           ? `M ${sx} ${sy} C ${midX} ${sy}, ${tx} ${ty - 36}, ${tx} ${ty}`

@@ -25,6 +25,10 @@ const parseJson = (v, fallback = {}) => {
   }
 };
 
+const RELAY_CODE = "ACT_RELAY_1CH";
+/** Pump / DC fan: switched by a relay contact, never connected straight to the supply */
+const isRelayLoad = (schema) => schema.interface_type === "RELAY_LOAD" || Boolean(schema.requires_relay_channel);
+
 /** @param {string} code */
 const macroBase = (code) => code.replace(/[^A-Z0-9]+/gi, "_").toUpperCase();
 
@@ -58,6 +62,8 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     }
     const comp = componentsMap.get(item.component_code);
     if (!comp) return { ok: false, httpStatus: 400, code: "ERR_UNKNOWN_COMPONENT", message_vi: `Không tìm thấy linh kiện ${item.component_code} trong Kho.` };
+    // BR-15: the tally of a Spec Card saved before an MCU switch may still hold the old board; only the chosen one is used
+    if (comp.category === "MCU") continue;
     if (comp.status !== "ACTIVE") return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: `Linh kiện ${comp.name_vi} đã ngừng sử dụng (ARCHIVED), vui lòng thay thế bằng mã ACTIVE.` };
     tally.set(item.component_code, (tally.get(item.component_code) ?? 0) + qty);
   }
@@ -73,15 +79,17 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     }
   }
 
-  // BR-05: Relay auto-insertion for heavy relay loads (Pump / DC Fan)
+  // BR-05: Relay auto-insertion for heavy relay loads (Pump / DC Fan), one relay channel per load
   let relayLoadsCount = 0;
   for (const [code, qty] of tally.entries()) {
-    const schema = parseJson(componentsMap.get(code)?.pin_schema_json, {});
-    if (schema.interface_type === "RELAY_LOAD" || schema.requires_relay_channel) relayLoadsCount += qty;
+    if (isRelayLoad(parseJson(componentsMap.get(code)?.pin_schema_json, {}))) relayLoadsCount += qty;
   }
-  const existingRelays = tally.get("ACT_RELAY_1CH") ?? 0;
-  if (relayLoadsCount > existingRelays && componentsMap.get("ACT_RELAY_1CH")?.status === "ACTIVE") {
-    tally.set("ACT_RELAY_1CH", relayLoadsCount);
+  const existingRelays = tally.get(RELAY_CODE) ?? 0;
+  if (relayLoadsCount > existingRelays) {
+    if (componentsMap.get(RELAY_CODE)?.status !== "ACTIVE") {
+      return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: "Bơm/Quạt cần Module Rơ-le nhưng Rơ-le đang không khả dụng trong Kho, nên không thể nối dây an toàn (BR-05)." };
+    }
+    tally.set(RELAY_CODE, relayLoadsCount);
   }
 
   // BR-05: Power consumption & external 5V warning check
@@ -156,6 +164,12 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   };
   instances.sort((a, b) => priorityScore(a) - priorityScore(b));
 
+  // BR-05: pair every relay load with its own relay channel: EXT_5V -> COM, NO -> load (+)
+  const relayInstances = instances.filter((i) => i.component_code === RELAY_CODE);
+  const relayLoads = instances.filter((i) => isRelayLoad(i.schema));
+  const relayOfLoad = new Map(relayLoads.map((load, i) => [load.instance_key, relayInstances[i]]));
+  const loadOfRelay = new Map(relayLoads.map((load, i) => [relayInstances[i].instance_key, load]));
+
   const allocatePin = (cap, preferredPinId, allowDigitalFallback = false) => {
     const isOk = (p, requiredCap) =>
       p &&
@@ -190,7 +204,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     return null;
   };
 
-  /** @type {{macro_name: string, pin_number_in_code: string, pin_id: string, board_label: string, component_code: string, instance_key: string, terminal: string}[]} */
+  /** @type {{macro_name: string, pin_number_in_code: string, pin_id: string, board_label: string, component_code: string, instance_key: string, terminal: string, connects_to: string, digital_fallback?: boolean, drives_component_code?: string, drives_instance_key?: string}[]} */
   const pinConstants = [];
   /** @type {any[]} */
   const wires = [];
@@ -210,14 +224,27 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     });
   }
 
+  if (relayLoads.length) {
+    powerWarnings.push({
+      severity: "HIGH",
+      title_vi: "Thử Rơ-le trước khi nối Bơm/Quạt",
+      message_vi: "Dương nguồn phụ 5V vào chân COM, chân NO của Rơ-le ra cực dương Bơm/Quạt. Nạp code và kiểm tra Rơ-le nhả khi chưa kích rồi mới nối tải; nếu Rơ-le đóng ngay lúc nghỉ thì module kích mức THẤP, hãy đổi RELAY_MUC_BAT trong code thành LOW.",
+    });
+  }
+
   for (const inst of instances) {
     const terminals = inst.schema.module_terminals ?? [];
+    const drivenLoad = loadOfRelay.get(inst.instance_key);
     moduleNodes.push({
       node_id: inst.node_id,
       component_code: inst.component_code,
       instance_label_vi: inst.label,
-      terminals: terminals.map((t) => t.terminal),
+      terminals: [...terminals.map((t) => t.terminal), ...(drivenLoad ? ["COM", "NO"] : [])],
     });
+    if (drivenLoad) {
+      wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: "COM", to_node: "NODE_MCU", to_terminal: "EXT_5V", wire_role: "EXT_5V", color_hex: WIRE_COLORS.EXT_5V.hex, color_name_vi: WIRE_COLORS.EXT_5V.name });
+      activeRight.add("EXT_5V");
+    }
 
     if (inst.component_code === "COM_RFID_RC522") {
       powerWarnings.push({
@@ -259,6 +286,11 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: term.terminal, to_node: "NODE_MCU", to_terminal: "3V3", wire_role: "POWER_3V3", color_hex: WIRE_COLORS.POWER_3V3.hex, color_name_vi: WIRE_COLORS.POWER_3V3.name });
         continue;
       }
+      const relay = relayOfLoad.get(inst.instance_key);
+      if (relay && (cto === "POWER_5V" || cto === "EXT_5V")) {
+        wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: term.terminal, to_node: relay.node_id, to_terminal: "NO", wire_role: "EXT_5V", color_hex: WIRE_COLORS.EXT_5V.hex, color_name_vi: WIRE_COLORS.EXT_5V.name });
+        continue;
+      }
       if (cto === "POWER_5V" || cto === "EXT_5V") {
         const useExt = cto === "EXT_5V" || (needsExternal5V && (inst.component_code === "ACT_SERVO_SG90" || inst.component_code === "ACT_RELAY_1CH"));
         wires.push({
@@ -296,6 +328,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
           component_code: inst.component_code,
           instance_key: inst.instance_key,
           terminal: term.terminal,
+          connects_to: cto,
         });
         continue;
       }
@@ -305,6 +338,16 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         const col = SIGNAL_PALETTE[colorIdx++ % SIGNAL_PALETTE.length];
         activeRight.add(pinId);
         wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: term.terminal, to_node: "NODE_MCU", to_terminal: pinId, wire_role: "SIGNAL_GPIO", color_hex: col.hex, color_name_vi: col.name });
+        pinConstants.push({
+          macro_name: `PIN_${macroBase(inst.instance_key)}_${macroBase(term.terminal)}`,
+          pin_number_in_code: pinMap.get(pinId)?.code_id ?? pinId,
+          pin_id: pinId,
+          board_label: pinMap.get(pinId)?.label ?? pinId,
+          component_code: inst.component_code,
+          instance_key: inst.instance_key,
+          terminal: term.terminal,
+          connects_to: cto,
+        });
         continue;
       }
       if (cto === "UART_RX" || cto === "UART_TX") {
@@ -331,6 +374,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
           component_code: inst.component_code,
           instance_key: inst.instance_key,
           terminal: term.terminal,
+          connects_to: cto,
         });
         continue;
       }
@@ -347,13 +391,15 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
           resolution_options: mcu.component_code !== "MCU_ESP32_DEVKIT_V1" ? [{ action: "SWITCH_MCU", target_mcu: "MCU_ESP32_DEVKIT_V1", label_vi: "Đổi sang ESP32 DevKit V1 (nhiều chân GPIO & 6 chân ADC1)" }] : [],
         };
       }
+      // An analog module read as a digital threshold is wired from its DO pin, not from A0
+      const terminalName = allocated.used_fallback_digital ? "DO" : term.terminal;
       const col = SIGNAL_PALETTE[colorIdx++ % SIGNAL_PALETTE.length];
       if (allocated.input_only || cto === "ADC") activeLeft.add(allocated.pin_id);
       else activeRight.add(allocated.pin_id);
       wires.push({
         wire_id: `W-${String(wireIdx++).padStart(2, "0")}`,
         from_node: inst.node_id,
-        from_terminal: term.terminal,
+        from_terminal: terminalName,
         to_node: "NODE_MCU",
         to_terminal: allocated.pin_id,
         wire_role: "SIGNAL_GPIO",
@@ -362,13 +408,16 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         note_vi: allocated.used_fallback_digital ? "Đã tự động chuyển sang chân đọc ngưỡng Digital (xoay biến trở xanh trên module)." : undefined,
       });
       pinConstants.push({
-        macro_name: `PIN_${macroBase(inst.instance_key)}_${term.terminal}`,
+        macro_name: `PIN_${macroBase(inst.instance_key)}_${macroBase(terminalName)}`,
         pin_number_in_code: allocated.code_id ?? allocated.pin_id,
         pin_id: allocated.pin_id,
         board_label: allocated.label ?? allocated.pin_id,
         component_code: inst.component_code,
         instance_key: inst.instance_key,
-        terminal: term.terminal,
+        terminal: terminalName,
+        connects_to: cto,
+        ...(allocated.used_fallback_digital ? { digital_fallback: true } : {}),
+        ...(drivenLoad ? { drives_component_code: drivenLoad.component_code, drives_instance_key: drivenLoad.instance_key } : {}),
       });
     }
   }
@@ -380,6 +429,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   });
   const stepByStepChecklist = sortedWires.map((w, idx) => {
     const mod = moduleNodes.find((m) => m.node_id === w.from_node);
+    const target = w.to_terminal === "EXT_5V" ? "Nguồn phụ 5V ngoài" : w.to_node === "NODE_MCU" ? mcu.name_vi : (moduleNodes.find((m) => m.node_id === w.to_node)?.instance_label_vi ?? w.to_node);
     const phase =
       w.wire_role === "GND"
         ? "Bước nối đất chung (GND)"
@@ -392,7 +442,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
       step_id: `STEP-${String(idx + 1).padStart(2, "0")}`,
       phase_vi: `${idx === 0 ? "Rút cáp USB trước khi cắm • " : ""}${phase}`,
       wire_id: w.wire_id,
-      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào chân ${w.to_terminal} trên ${w.to_terminal === "EXT_5V" ? "Nguồn phụ 5V ngoài" : mcu.name_vi}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào chân ${w.to_terminal} trên ${target}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
     };
   });
 
@@ -493,30 +543,4 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   };
 }
 
-/**
- * Output Gate (BR-06): verify generated .ino code declares 100% of locked pin constants and no rogue GPIO pins.
- * @param {string} inoCode
- * @param {{macro_name: string, pin_number_in_code: string}[]} pinConstants
- */
-export function validateFirmwareOutputGate(inoCode, pinConstants) {
-  const errors = [];
-  if (!inoCode || typeof inoCode !== "string") return { ok: false, errors: ["Mã nguồn .ino trống"] };
-  if (!/void\s+setup\s*\(\s*\)/.test(inoCode)) errors.push("Thiếu hàm void setup()");
-  if (!/void\s+loop\s*\(\s*\)/.test(inoCode)) errors.push("Thiếu hàm void loop()");
-  const allowedMacros = new Set(pinConstants.map((c) => c.macro_name));
-  const allowedNums = new Set(pinConstants.map((c) => String(c.pin_number_in_code)));
-  for (const c of pinConstants) {
-    const defRe = new RegExp(`(?:#define\\s+${c.macro_name}\\s+${c.pin_number_in_code}\\b|const\\s+int\\s+${c.macro_name}\\s*=\\s*${c.pin_number_in_code}\\s*;)`);
-    if (!defRe.test(inoCode)) {
-      errors.push(`Thiếu hoặc sai hằng chân ${c.macro_name} = ${c.pin_number_in_code}`);
-    }
-  }
-  // Rogue pin check in pinMode / digitalWrite / digitalRead / analogRead / .attach
-  for (const m of inoCode.matchAll(/\b(?:pinMode|digitalWrite|digitalRead|analogRead)\s*\(\s*([A-Za-z0-9_]+)/g)) {
-    const arg = m[1];
-    if (!allowedMacros.has(arg) && !allowedNums.has(arg)) {
-      errors.push(`Phát hiện lệnh gọi chân lạ "${arg}" không nằm trong bảng pin_mapping đã khóa`);
-    }
-  }
-  return { ok: errors.length === 0, errors };
-}
+export { validateFirmwareOutputGate } from "./output-gate.js";

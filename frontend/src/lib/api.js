@@ -14,6 +14,8 @@ export class ApiError extends Error {
     super(body?.error ?? (status ? `Lỗi ${status}` : "Không kết nối được máy chủ"));
     this.status = status;
     this.fields = body?.fields ?? {};
+    /** the whole answer, e.g. code and resolution_options of a 422 hardware conflict */
+    this.data = body ?? {};
   }
 }
 const auth = () => (token.get() ? { authorization: `Bearer ${token.get()}` } : {});
@@ -36,6 +38,7 @@ const withBody = (method) => (path, body) => send(path, { method, headers: { "co
 export const api = {
   get: (path) => send(path, { headers: auth() }),
   post: withBody("POST"),
+  put: withBody("PUT"),
   patch: withBody("PATCH"),
   del: (path) => send(path, { method: "DELETE", headers: auth() }),
 };

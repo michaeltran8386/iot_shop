@@ -342,20 +342,17 @@
         {
           "as": "Sinh viên",
           "method": "POST",
-          "path": "/projects",
+          "path": "/v1/projects/init",
           "body": {
             "project_title": "Nội dung kiểm tra",
-            "mcu_component_code": "Nội dung kiểm tra",
-            "connectivity_mode": "OFFLINE",
-            "spec_card_json": "{}",
-            "generation_count": 0,
-            "latest_version_no": 0
+            "mcu_component_code": "MCU_ESP32_DEVKIT_V1",
+            "connectivity_mode": "OFFLINE"
           },
           "expect": [
             201
           ],
           "save": {
-            "row": "item.id"
+            "row": "project.id"
           }
         },
         {
@@ -377,22 +374,10 @@
       "as": "Sinh viên",
       "steps": [
         {
-          "as": "Sinh viên",
-          "method": "PATCH",
-          "path": "/projects/2",
-          "body": {
-            "status": "SPEC_LOCKED",
-            "reason": "kiểm tra khóa đồ án"
-          },
-          "expect": [
-            200
-          ]
-        },
-        {
           "method": "POST",
           "path": "/project-owned-items",
           "body": {
-            "project_id": 2,
+            "project_id": 1,
             "component_id": 1,
             "component_code": "MCU_ARDUINO_UNO_R3",
             "qty_owned": 1
@@ -433,7 +418,9 @@
       "as": "Sinh viên",
       "method": "GET",
       "path": "/v1/projects/3/workspace",
-      "expect": [403]
+      "expect": [
+        403
+      ]
     },
     {
       "id": "P-22",
@@ -450,20 +437,30 @@
             "mcu_component_code": "MCU_ARDUINO_UNO_R3",
             "connectivity_mode": "BLYNK"
           },
-          "expect": [201],
-          "save": { "pid": "project.id" }
+          "expect": [
+            201
+          ],
+          "save": {
+            "pid": "project.id"
+          }
         },
         {
           "method": "POST",
           "path": "/v1/projects/{pid}/chat",
-          "body": { "message": "Báo cháy bằng khói MQ-2" },
-          "expect": [200]
+          "body": {
+            "message": "Báo cháy bằng khói MQ-2"
+          },
+          "expect": [
+            200
+          ]
         },
         {
           "method": "POST",
           "path": "/v1/projects/{pid}/generate",
           "body": {},
-          "expect": [422]
+          "expect": [
+            422
+          ]
         }
       ]
     }

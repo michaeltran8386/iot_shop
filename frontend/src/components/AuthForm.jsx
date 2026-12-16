@@ -40,7 +40,7 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
         if (kind === "register") markPendingOnboardingTour(r.user?.id);
         signIn(r, remember ? !!v.remember : true);
         go("/");
-      } else setMsg({ text: r.message ?? "Đã đặt mật khẩu. Bạn có thể đăng nhập ngay.", link: r.dev_link, login: kind !== "forgot" });
+      } else setMsg({ text: r.message ?? "Đã đặt mật khẩu. Bạn có thể đăng nhập ngay.", login: kind !== "forgot" });
     } catch (err) {
       shake(formRef.current);
       setMsg({ bad: true, text: err.message });
@@ -58,7 +58,7 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
           <input className="field-input" id={f.name} type={f.type ?? (isPassword(f.name) ? "password" : f.name === "email" ? "email" : "text")} autoComplete={f.name === "email" ? "username" : isPassword(f.name) ? (kind === "login" ? "current-password" : "new-password") : "on"} required readOnly={kind === "invite" && f.name === "email"} minLength={isPassword(f.name) && kind !== "login" ? 8 : undefined} value={v[f.name] ?? ""} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
         </div>
       ))}
-      {msg && <p className={msg.bad ? "error" : "note"} role="alert">{msg.text} {msg.link && <a className="auth-link" href={msg.link}>Mở liên kết (bản thử)</a>} {msg.login && <a className="auth-link" href={loginPath}>Đăng nhập</a>}</p>}
+      {msg && <p className={msg.bad ? "error" : "note"} role="alert">{msg.text} {msg.login && <a className="auth-link" href={loginPath}>Đăng nhập</a>}</p>}
       <button type="submit" data-motion="save" className="btn primary" disabled={busy}>{busy ? "Đang gửi…" : submit}</button>
       {children}
     </form>

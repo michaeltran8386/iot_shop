@@ -6,6 +6,7 @@ import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
 import { bump, changed, shake } from "../lib/motion.js";
+import { schoolKit } from "../lib/topics.js";
 
 const formatVoltage = (v) => String(v ?? "").replace(/_/g, "/");
 
@@ -23,16 +24,6 @@ const MCU_DESCRIPTIONS = {
     note: "Khuyên dùng — nhiều chân GPIO, I2C, PWM ổn định.",
   },
 };
-
-function parseJsonArray(raw) {
-  if (Array.isArray(raw)) return raw;
-  try {
-    const parsed = JSON.parse(String(raw ?? "[]"));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 export default function Screen() {
   const { id } = useParams();
@@ -86,7 +77,7 @@ export default function Screen() {
   );
 
   const suggestedCodes = useMemo(
-    () => new Set(parseJsonArray(selectedTopic?.default_school_kit_json)),
+    () => new Set(schoolKit(selectedTopic).map((x) => x.code)),
     [selectedTopic],
   );
 
@@ -99,10 +90,10 @@ export default function Screen() {
     }
     setKitTab("suggested");
     if (!isEdit && !projectTitle.trim()) {
-      setProjectTitle(`${t.title} — Nhóm IOT102`);
+      setProjectTitle(`${t.title_vi} — Nhóm IOT102`);
     }
-    const defaults = parseJsonArray(t.default_school_kit_json);
-    const defaultMcu = defaults.find((code) => code.startsWith("MCU_"));
+    const defaults = schoolKit(t);
+    const defaultMcu = defaults.find((x) => x.code.startsWith("MCU_"))?.code;
     if (defaultMcu && mcus.some((m) => m.component_code === defaultMcu)) {
       setMcuCode(defaultMcu);
       if (defaultMcu === "MCU_ARDUINO_UNO_R3" && connectivity !== "OFFLINE") {
@@ -111,9 +102,9 @@ export default function Screen() {
     }
     setOwnedQty((prev) => {
       const next = { ...prev };
-      for (const code of defaults) {
+      for (const { code, qty } of defaults) {
         if (!code.startsWith("MCU_") && (next[code] ?? 0) === 0) {
-          next[code] = 1;
+          next[code] = qty;
         }
       }
       return next;
@@ -291,7 +282,7 @@ export default function Screen() {
               <option value="">-- Tự thiết kế chủ đề riêng --</option>
               {topics.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title}
+                  {t.title_vi}
                 </option>
               ))}
             </select>
@@ -365,7 +356,7 @@ export default function Screen() {
               <strong>5. Linh kiện trường phát sẵn có (đã chọn: {selectedOwnedCount} loại)</strong>
               <small className="muted" style={{ display: "block" }}>
                 {selectedTopic
-                  ? `Đang gợi ý bộ đồ mẫu cho "${selectedTopic.title}". Chuyển sang "Tất cả" để tìm thêm.`
+                  ? `Đang gợi ý bộ đồ mẫu cho "${selectedTopic.title_vi}". Chuyển sang "Tất cả" để tìm thêm.`
                   : "Bấm + để khai báo món đã có sẵn (giúp AI ưu tiên dùng lại 0đ)."}
               </small>
             </div>

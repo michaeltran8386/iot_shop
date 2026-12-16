@@ -8,6 +8,7 @@ import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
 import { bump, changed, shake } from "../lib/motion.js";
+import { suggestedFunctions } from "../lib/topics.js";
 
 const CHAT_WIDTH_KEY = "iot102_chat_width_px";
 const DEFAULT_CHAT_WIDTH = 400;
@@ -113,8 +114,8 @@ export default function Screen() {
       : [];
 
   const samplePrompts = useMemo(() => {
-    const fromTopic = parseJson(topic?.sample_prompts_json, []);
-    return Array.isArray(fromTopic) && fromTopic.length ? fromTopic : DEFAULT_PROMPTS;
+    const fromTopic = suggestedFunctions(topic);
+    return fromTopic.length ? fromTopic : DEFAULT_PROMPTS;
   }, [topic]);
 
   useEffect(() => {
@@ -351,7 +352,7 @@ export default function Screen() {
       toast(`Đã sinh hồ sơ giải pháp v${res.snapshot.version_number} thành công!`);
       go(`/ho-so-mach-noi-day/${activeId}`);
     } catch (err) {
-      if (err?.data?.resolution_options) {
+      if (err?.data?.resolution_options?.length) {
         setHwResult({
           ok: false,
           message: err?.message,

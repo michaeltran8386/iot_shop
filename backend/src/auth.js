@@ -69,10 +69,10 @@ const strong = (p) => {
   if (typeof p !== "string" || p.length < 8 || !/\d/.test(p) || !/\p{L}/u.test(p)) throw new HttpError(400, "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số", { password: "Ít nhất 8 ký tự, có chữ và số" });
   return hashPassword(p);
 };
-/** no mail server in the demo: the link is printed on the server and, outside production, returned to the screen */
+/** no mail server yet: outside production the link is printed in the server window, never sent to the browser that asked for it */
 const deliver = (email, link) => {
-  console.log(`[mail] ${email}: ${link}`);
-  return process.env.NODE_ENV === "production" ? {} : { dev_link: link };
+  if (process.env.NODE_ENV === "production") console.warn(`[mail] chưa cấu hình máy chủ gửi thư, không gửi được liên kết cho ${email}`);
+  else console.log(`[mail] ${email}: ${link}`);
 };
 /** 5 wrong passwords → 5 minutes pause per email */
 const tries = new Map();
@@ -160,8 +160,9 @@ auth.post("/logout", requireUser, h(async (req, res) => {
 }));
 auth.post("/forgot-password", h(async (req, res) => {
   const u = await get("SELECT * FROM users WHERE email = ? AND status = ?", String(req.body?.email ?? "").trim().toLowerCase(), ACTIVE);
-  // same answer whether the email exists or not
-  res.json({ ok: true, message: "Nếu email có trong hệ thống, liên kết đặt lại mật khẩu đã được gửi", ...(u ? deliver(u.email, `${SCREEN_PATHS.reset}?token=${await issue(u.id, "reset")}`) : {}) });
+  if (u) deliver(u.email, `${SCREEN_PATHS.reset}?token=${await issue(u.id, "reset")}`);
+  // same answer whether the email exists or not; the link is a key to the account, so it never travels in this answer
+  res.json({ ok: true, message: "Nếu email có trong hệ thống, liên kết đặt lại mật khẩu đã được gửi" });
 }));
 const setPassword = (kind) => h(async (req, res) => {
   const f = await find(req.body?.token, kind);
@@ -193,5 +194,8 @@ auth.post("/invite", requireUser, requireRole(...MANAGER_ROLES), h(async (req, r
   const id = await insert("users", await clean("users", req.body, { fixed: { status: "Chờ kích hoạt", password_hash: null } }));
   const u = await get("SELECT * FROM users WHERE id = ?", id);
   await audit(req.user, "mời tài khoản", "users", id, null, u);
-  res.status(201).json({ user: publicUser(u), ...deliver(u.email, `${SCREEN_PATHS.invite}?token=${await issue(id, "invite")}`) });
+  const link = `${SCREEN_PATHS.invite}?token=${await issue(id, "invite")}`;
+  deliver(u.email, link);
+  // the manager who invites may hand the link over personally while there is no mail server
+  res.status(201).json({ user: publicUser(u), ...(process.env.NODE_ENV === "production" ? {} : { dev_link: link }) });
 }));

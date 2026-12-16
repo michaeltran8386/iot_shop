@@ -49,6 +49,8 @@ Mật khẩu chung: `Demo@2026` (đổi bằng biến `DEMO_PASSWORD`).
 | Sinh viên (nhóm 2) | sinhvien2@demo.local | `Demo@2026` |
 | Quản trị viên | quan-tri-vien@demo.local | `Demo@2026` |
 
+Web chưa có máy chủ gửi email: khi bấm "Quên mật khẩu", liên kết đặt lại được in ở cửa sổ đang chạy backend (dòng `[mail]`), không trả về trình duyệt. Với `NODE_ENV=production`, liên kết không được in ra.
+
 ## Cấu trúc repo
 
 | Đường dẫn | Nội dung |
