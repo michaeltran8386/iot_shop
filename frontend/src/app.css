@@ -67,7 +67,7 @@ code, pre, .mono {
   font-size: var(--text-0);
   font-weight: 700;
   text-transform: uppercase;
-  color: #9e4503;
+  color: var(--color-accent);
   letter-spacing: 0.04em;
 }
 
@@ -180,6 +180,7 @@ code, pre, .mono {
 
 .schematic-box {
   background: #fbfcfb;
+  color: #141b1a;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-3);
@@ -202,7 +203,7 @@ code, pre, .mono {
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
-  background: #f8faf9;
+  background: var(--color-canvas);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font-size: var(--text-1);
@@ -259,7 +260,7 @@ code, pre, .mono {
 .mod-focus-pill.active {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .wire-path {
@@ -552,7 +553,7 @@ code, pre, .mono {
   height: 28px;
   border-radius: 8px;
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -613,7 +614,7 @@ code, pre, .mono {
   height: 30px;
   border-radius: 50%;
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 700;
@@ -1362,8 +1363,8 @@ code, pre, .mono {
   height: 48px;
   border-radius: 50%;
   background-color: var(--color-primary);
-  background-image: linear-gradient(135deg, var(--color-primary), #094d4d);
-  color: #ffffff;
+  background-image: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 65%, black));
+  color: var(--color-on-primary);
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
@@ -2160,8 +2161,8 @@ code, pre, .mono {
   padding: 6px var(--space-2);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
-  background: #ffffff;
-  color: #2f3e3b;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
   font-size: var(--text-0);
   font-weight: 600;
   cursor: pointer;
@@ -2177,7 +2178,7 @@ code, pre, .mono {
 .showcase-tab-pill.active {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .showcase-stage {
@@ -2238,8 +2239,8 @@ code, pre, .mono {
 .showcase-floating-card {
   position: relative;
   margin: -34px var(--space-3) var(--space-3);
-  background: #ffffff;
-  border: 1px solid #d5e2de;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-2) var(--space-3);
   box-shadow: 0 12px 26px rgba(10, 35, 35, 0.16);
@@ -2281,8 +2282,8 @@ code, pre, .mono {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #f4f7f6;
-  border: 1px solid #dde6e3;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   padding: 2px var(--space-1);
   font-size: 11px;
@@ -2298,7 +2299,7 @@ code, pre, .mono {
 }
 
 .showcase-ui-panel {
-  background: #ffffff;
+  background: var(--color-surface);
   padding: var(--space-4);
   display: grid;
   gap: var(--space-2);
@@ -2336,8 +2337,8 @@ code, pre, .mono {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  background: #f8fbfa;
-  border: 1px solid #d5e2de;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
 }
@@ -2407,7 +2408,7 @@ code, pre, .mono {
 }
 
 .portal-proof-chip {
-  background: #ffffff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   padding: var(--space-0) var(--space-2);
@@ -2418,8 +2419,8 @@ code, pre, .mono {
 
 .auth-portal-card {
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #d4e0dc;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
   padding: var(--space-4);
   box-shadow: 0 20px 48px -20px rgba(9, 45, 45, 0.2);
@@ -2548,7 +2549,7 @@ code, pre, .mono {
   place-items: center;
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .demo-avatar.student {
@@ -2588,7 +2589,7 @@ code, pre, .mono {
 }
 
 .demo-tile-action {
-  background: #ffffff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   padding: 2px var(--space-2);
@@ -2600,7 +2601,7 @@ code, pre, .mono {
 .demo-profile-tile.selected .demo-tile-action {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 @media (max-width: 920px) {

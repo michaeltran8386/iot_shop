@@ -1,7 +1,40 @@
-// Global seasonal / holiday theme context with live sync across tabs and Admin live-preview support.
+// Global seasonal / holiday theme + light/dark appearance context.
+// Holiday preset syncs from the server; Light/Dark/System preference persists locally per browser.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
 import { useLive } from "./data.js";
+
+const COLOR_MODE_KEY = "iot102_color_mode";
+
+function readStoredColorMode() {
+  try {
+    const v = localStorage.getItem(COLOR_MODE_KEY);
+    if (v === "light" || v === "dark" || v === "system") return v;
+  } catch {
+    // ignore storage read error
+  }
+  return "system";
+}
+
+function getSystemColorScheme() {
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  return "light";
+}
+
+function resolveColorScheme(mode, systemScheme) {
+  return mode === "dark" || mode === "light" ? mode : systemScheme;
+}
+
+// Apply immediately before React first paint to avoid theme flash
+if (typeof document !== "undefined") {
+  const initialMode = readStoredColorMode();
+  const initialResolved = resolveColorScheme(initialMode, getSystemColorScheme());
+  document.documentElement.dataset.theme = initialResolved;
+  document.documentElement.style.colorScheme = initialResolved;
+  document.documentElement.dataset.holiday ||= "default";
+}
 
 const FALLBACK_THEME = {
   id: "default",
@@ -50,6 +83,38 @@ export function ThemeProvider({ children }) {
   });
   /** @type {[any, Function]} */
   const [preview, setPreview] = useState(null);
+  const [colorMode, setColorModeState] = useState(readStoredColorMode);
+  const [systemScheme, setSystemScheme] = useState(getSystemColorScheme);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e) => setSystemScheme(e.matches ? "dark" : "light");
+    setSystemScheme(mq.matches ? "dark" : "light");
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
+  const resolvedColorMode = resolveColorScheme(colorMode, systemScheme);
+
+  const setColorMode = useCallback((next) => {
+    const clean = next === "light" || next === "dark" || next === "system" ? next : "system";
+    setColorModeState(clean);
+    try {
+      localStorage.setItem(COLOR_MODE_KEY, clean);
+    } catch {
+      // ignore storage write error
+    }
+  }, []);
+
+  const toggleColorMode = useCallback(() => {
+    const current = resolveColorScheme(colorMode, systemScheme);
+    setColorMode(current === "dark" ? "light" : "dark");
+  }, [colorMode, systemScheme, setColorMode]);
 
   const reload = useCallback(() => {
     return api
@@ -88,6 +153,11 @@ export function ThemeProvider({ children }) {
     document.documentElement.dataset.holiday = id;
   }, [active?.id]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedColorMode;
+    document.documentElement.style.colorScheme = resolvedColorMode;
+  }, [resolvedColorMode]);
+
   const value = useMemo(
     () => ({
       config: state.config,
@@ -98,6 +168,10 @@ export function ThemeProvider({ children }) {
       isPreviewing: Boolean(preview),
       setPreview,
       reload,
+      colorMode,
+      resolvedColorMode,
+      setColorMode,
+      toggleColorMode,
       applySavedState: (res) => {
         if (!res?.effective) return;
         setPreview(null);
@@ -109,7 +183,7 @@ export function ThemeProvider({ children }) {
         });
       },
     }),
-    [state, active, preview, reload],
+    [state, active, preview, reload, colorMode, resolvedColorMode, setColorMode, toggleColorMode],
   );
 
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;

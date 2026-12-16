@@ -692,7 +692,7 @@
 .holiday-ribbon-close {
   appearance: none;
   border: 1px solid color-mix(in srgb, var(--holiday-banner-ink, var(--color-ink)) 18%, transparent);
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: inherit;
   border-radius: var(--radius-pill);
   min-height: 28px;
@@ -706,6 +706,40 @@
 }
 
 .holiday-ribbon-close:hover {
+  background: var(--color-surface);
+}
+
+.theme-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard), transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.theme-mode-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.auth-theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+  box-shadow: var(--shadow-card);
   background: var(--color-surface);
 }
 
@@ -922,6 +956,21 @@
   }
 }
 
+@media (max-width: 1320px) {
+  .top.top-unified {
+    gap: 10px;
+  }
+
+  .top.top-unified .top-brand-tag {
+    display: none;
+  }
+
+  .shell[data-shell="topnav"] .side.top-inline-nav a {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+
 @media (max-width: 860px) {
   .holiday-header-badge,
   .holiday-admin-trigger .holiday-admin-label {
@@ -967,8 +1016,8 @@
 
 @media (max-width: 520px) {
   .top .brand {
-    max-width: 92px;
-    font-size: 13.5px;
+    max-width: 72px;
+    font-size: 13px;
   }
 
   .help-btn-label {
@@ -976,19 +1025,355 @@
   }
 
   .top-actions .help-btn {
-    min-width: 32px;
-    padding: 0 8px;
+    min-width: 30px;
+    padding: 0 7px;
+  }
+
+  .theme-mode-toggle {
+    min-width: 30px;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+
+  .auth-theme-toggle {
+    top: 10px;
+    right: 10px;
+  }
+
+  .theme-mode-label {
+    display: none;
   }
 
   .top-utility-group,
   .top-account-group {
-    gap: 4px;
+    gap: 3px;
   }
 
   .top-actions .btn {
-    padding: 0 7px;
+    padding: 0 6px;
     font-size: 11.5px;
   }
+}
+
+/* ---------------- Dark Appearance Tokens (Default + All 7 Holiday Themes) ---------------- */
+:root[data-theme="dark"] {
+  --color-primary: #2dd4bf;
+  --color-on-primary: #042f2e;
+  --color-primary-tint: rgba(45, 212, 191, 0.14);
+  --color-canvas: #0b1212;
+  --color-surface: #121d1c;
+  --color-ink: #e7f1ef;
+  --color-ink-muted: #9eb5b0;
+  --color-border: #253836;
+  --color-accent: #fb923c;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.45), 0 12px 26px -12px rgba(0, 0, 0, 0.68);
+  --holiday-portal-bg: #080f0f;
+  --holiday-portal-dot: #1f3533;
+  --holiday-orb-a: rgba(45, 212, 191, 0.14);
+  --holiday-orb-b: rgba(251, 146, 60, 0.13);
+  --holiday-wave-bg: rgba(45, 212, 191, 0.045);
+  --holiday-wave-border: rgba(45, 212, 191, 0.13);
+  --holiday-wave-warm-bg: rgba(251, 146, 60, 0.06);
+  --holiday-wave-warm-border: rgba(251, 146, 60, 0.18);
+  --holiday-logo-grad: linear-gradient(135deg, #2dd4bf, #14b8a6);
+  --holiday-pill-bg: #112d2a;
+  --holiday-pill-ink: #99f6e4;
+  --holiday-pill-border: #1e524d;
+  --holiday-stage-backdrop: #112523;
+  --holiday-stage-backdrop-border: #1f423e;
+  --holiday-stage-dark: #071918;
+  --holiday-stage-border: #253836;
+  --holiday-floating-top-bg: #092424;
+  --holiday-floating-top-border: #2dd4bf;
+  --holiday-tile-hover: #182725;
+  --holiday-tile-selected: #1c322f;
+  --holiday-code-bg: #071313;
+  --holiday-code-pre-bg: #040d0d;
+  --holiday-code-border: #1b3d3b;
+  --holiday-code-ink: #5eead4;
+  --holiday-banner-bg: linear-gradient(90deg, #122624 0%, #192420 55%, #122624 100%);
+  --holiday-banner-border: #284b47;
+  --holiday-banner-ink: #d9f2ee;
+  --holiday-header-glow: linear-gradient(90deg, rgba(45, 212, 191, 0.08), rgba(251, 146, 60, 0.06), rgba(45, 212, 191, 0.08));
+}
+
+:root[data-theme="dark"][data-holiday="tet"] {
+  --color-primary: #fb7185;
+  --color-on-primary: #30060d;
+  --color-primary-tint: rgba(251, 113, 133, 0.15);
+  --color-canvas: #140b0b;
+  --color-surface: #1e1212;
+  --color-ink: #faecea;
+  --color-ink-muted: #cca7a3;
+  --color-border: #3d2222;
+  --color-accent: #fbbf24;
+  --holiday-portal-bg: #120909;
+  --holiday-portal-dot: #361b1b;
+  --holiday-orb-a: rgba(251, 113, 133, 0.15);
+  --holiday-orb-b: rgba(251, 191, 36, 0.15);
+  --holiday-wave-bg: rgba(251, 113, 133, 0.05);
+  --holiday-wave-border: rgba(251, 113, 133, 0.14);
+  --holiday-wave-warm-bg: rgba(251, 191, 36, 0.08);
+  --holiday-wave-warm-border: rgba(251, 191, 36, 0.2);
+  --holiday-logo-grad: linear-gradient(135deg, #fb7185, #e11d48);
+  --holiday-pill-bg: #361619;
+  --holiday-pill-ink: #fecdd3;
+  --holiday-pill-border: #69282f;
+  --holiday-stage-backdrop: #2a1414;
+  --holiday-stage-backdrop-border: #522525;
+  --holiday-stage-dark: #240808;
+  --holiday-stage-border: #3d2222;
+  --holiday-floating-top-bg: #3b0d0d;
+  --holiday-floating-top-border: #fbbf24;
+  --holiday-tile-hover: #281717;
+  --holiday-tile-selected: #351d1d;
+  --holiday-banner-bg: linear-gradient(90deg, #2b1314 0%, #2c2012 55%, #2b1314 100%);
+  --holiday-banner-border: #6b3526;
+  --holiday-banner-ink: #fde8d7;
+  --holiday-header-glow: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(251, 191, 36, 0.09), rgba(251, 113, 133, 0.08));
+  --holiday-card-cap: rgba(251, 113, 133, 0.4);
+}
+
+:root[data-theme="dark"][data-holiday="summer"] {
+  --color-primary: #38bdf8;
+  --color-on-primary: #062336;
+  --color-primary-tint: rgba(56, 189, 248, 0.15);
+  --color-canvas: #09131c;
+  --color-surface: #101e2b;
+  --color-ink: #e6f2fa;
+  --color-ink-muted: #9bb7cc;
+  --color-border: #20374c;
+  --color-accent: #fbbf24;
+  --holiday-portal-bg: #071018;
+  --holiday-portal-dot: #183044;
+  --holiday-orb-a: rgba(56, 189, 248, 0.16);
+  --holiday-orb-b: rgba(251, 191, 36, 0.15);
+  --holiday-wave-bg: rgba(56, 189, 248, 0.05);
+  --holiday-wave-border: rgba(56, 189, 248, 0.14);
+  --holiday-wave-warm-bg: rgba(251, 191, 36, 0.07);
+  --holiday-wave-warm-border: rgba(251, 191, 36, 0.18);
+  --holiday-logo-grad: linear-gradient(135deg, #38bdf8, #0284c7);
+  --holiday-pill-bg: #0e2c42;
+  --holiday-pill-ink: #bae6fd;
+  --holiday-pill-border: #1e567d;
+  --holiday-stage-backdrop: #11273b;
+  --holiday-stage-backdrop-border: #23496b;
+  --holiday-stage-dark: #071b2c;
+  --holiday-stage-border: #20374c;
+  --holiday-floating-top-bg: #0c2b45;
+  --holiday-floating-top-border: #38bdf8;
+  --holiday-tile-hover: #152638;
+  --holiday-tile-selected: #1b3148;
+  --holiday-banner-bg: linear-gradient(90deg, #0d2438 0%, #242416 55%, #0d2938 100%);
+  --holiday-banner-border: #235375;
+  --holiday-banner-ink: #e0f2fe;
+  --holiday-header-glow: linear-gradient(90deg, rgba(56, 189, 248, 0.1), rgba(251, 191, 36, 0.08), rgba(56, 189, 248, 0.08));
+  --holiday-card-cap: rgba(56, 189, 248, 0.36);
+}
+
+:root[data-theme="dark"][data-holiday="national_day"] {
+  --color-primary: #fb7185;
+  --color-on-primary: #2d0611;
+  --color-primary-tint: rgba(251, 113, 133, 0.15);
+  --color-canvas: #140a0e;
+  --color-surface: #1f1116;
+  --color-ink: #fbecee;
+  --color-ink-muted: #cba3ab;
+  --color-border: #3f202b;
+  --color-accent: #facc15;
+  --holiday-portal-bg: #11080c;
+  --holiday-portal-dot: #381824;
+  --holiday-orb-a: rgba(251, 113, 133, 0.15);
+  --holiday-orb-b: rgba(250, 204, 21, 0.14);
+  --holiday-wave-bg: rgba(251, 113, 133, 0.05);
+  --holiday-wave-border: rgba(251, 113, 133, 0.14);
+  --holiday-wave-warm-bg: rgba(250, 204, 21, 0.07);
+  --holiday-wave-warm-border: rgba(250, 204, 21, 0.18);
+  --holiday-logo-grad: linear-gradient(135deg, #fb7185, #be123c);
+  --holiday-pill-bg: #3b1320;
+  --holiday-pill-ink: #fecdd3;
+  --holiday-pill-border: #6e223b;
+  --holiday-stage-backdrop: #2e121c;
+  --holiday-stage-backdrop-border: #592336;
+  --holiday-stage-dark: #270712;
+  --holiday-stage-border: #3f202b;
+  --holiday-floating-top-bg: #3f0a1d;
+  --holiday-floating-top-border: #facc15;
+  --holiday-tile-hover: #29161d;
+  --holiday-tile-selected: #381c26;
+  --holiday-banner-bg: linear-gradient(90deg, #30111b 0%, #2d2311 55%, #30111b 100%);
+  --holiday-banner-border: #6e273d;
+  --holiday-banner-ink: #ffe4e6;
+  --holiday-header-glow: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(250, 204, 21, 0.09), rgba(251, 113, 133, 0.08));
+  --holiday-card-cap: rgba(251, 113, 133, 0.38);
+}
+
+:root[data-theme="dark"][data-holiday="mid_autumn"] {
+  --color-primary: #818cf8;
+  --color-on-primary: #13123a;
+  --color-primary-tint: rgba(129, 140, 248, 0.16);
+  --color-canvas: #0c0d1b;
+  --color-surface: #14162b;
+  --color-ink: #eceeff;
+  --color-ink-muted: #a8abd6;
+  --color-border: #292c52;
+  --color-accent: #fbbf24;
+  --holiday-portal-bg: #090a16;
+  --holiday-portal-dot: #202347;
+  --holiday-orb-a: rgba(129, 140, 248, 0.16);
+  --holiday-orb-b: rgba(251, 191, 36, 0.15);
+  --holiday-wave-bg: rgba(129, 140, 248, 0.055);
+  --holiday-wave-border: rgba(129, 140, 248, 0.14);
+  --holiday-wave-warm-bg: rgba(251, 191, 36, 0.07);
+  --holiday-wave-warm-border: rgba(251, 191, 36, 0.2);
+  --holiday-logo-grad: linear-gradient(135deg, #818cf8, #4f46e5);
+  --holiday-pill-bg: #202247;
+  --holiday-pill-ink: #fde68a;
+  --holiday-pill-border: #43478a;
+  --holiday-stage-backdrop: #1a1c38;
+  --holiday-stage-backdrop-border: #33376e;
+  --holiday-stage-dark: #10112b;
+  --holiday-stage-border: #292c52;
+  --holiday-floating-top-bg: #1e1b4b;
+  --holiday-floating-top-border: #fbbf24;
+  --holiday-tile-hover: #1b1e3b;
+  --holiday-tile-selected: #252852;
+  --holiday-banner-bg: linear-gradient(90deg, #1b1d3d 0%, #2a2417 55%, #201c42 100%);
+  --holiday-banner-border: #3d4180;
+  --holiday-banner-ink: #e0e7ff;
+  --holiday-header-glow: linear-gradient(90deg, rgba(129, 140, 248, 0.11), rgba(251, 191, 36, 0.09), rgba(129, 140, 248, 0.08));
+  --holiday-card-cap: rgba(129, 140, 248, 0.38);
+}
+
+:root[data-theme="dark"][data-holiday="halloween"] {
+  --color-primary: #a78bfa;
+  --color-on-primary: #1e0c3d;
+  --color-primary-tint: rgba(167, 139, 250, 0.16);
+  --color-canvas: #100c19;
+  --color-surface: #191326;
+  --color-ink: #f2ecfc;
+  --color-ink-muted: #b5a7d1;
+  --color-border: #31254a;
+  --color-accent: #fb923c;
+  --holiday-portal-bg: #0c0914;
+  --holiday-portal-dot: #291e3f;
+  --holiday-orb-a: rgba(167, 139, 250, 0.16);
+  --holiday-orb-b: rgba(251, 146, 60, 0.16);
+  --holiday-wave-bg: rgba(167, 139, 250, 0.055);
+  --holiday-wave-border: rgba(167, 139, 250, 0.14);
+  --holiday-wave-warm-bg: rgba(251, 146, 60, 0.08);
+  --holiday-wave-warm-border: rgba(251, 146, 60, 0.2);
+  --holiday-logo-grad: linear-gradient(135deg, #a78bfa, #7c3aed);
+  --holiday-pill-bg: #291a42;
+  --holiday-pill-ink: #fed7aa;
+  --holiday-pill-border: #5b3a8f;
+  --holiday-stage-backdrop: #211736;
+  --holiday-stage-backdrop-border: #422e6b;
+  --holiday-stage-dark: #150b29;
+  --holiday-stage-border: #31254a;
+  --holiday-floating-top-bg: #29104d;
+  --holiday-floating-top-border: #fb923c;
+  --holiday-tile-hover: #221936;
+  --holiday-tile-selected: #2d2047;
+  --holiday-banner-bg: linear-gradient(90deg, #24163b 0%, #301d14 55%, #24163b 100%);
+  --holiday-banner-border: #553585;
+  --holiday-banner-ink: #f3e8ff;
+  --holiday-header-glow: linear-gradient(90deg, rgba(167, 139, 250, 0.11), rgba(251, 146, 60, 0.1), rgba(167, 139, 250, 0.08));
+  --holiday-card-cap: rgba(167, 139, 250, 0.4);
+}
+
+:root[data-theme="dark"][data-holiday="teachers_day"] {
+  --color-primary: #60a5fa;
+  --color-on-primary: #081c3d;
+  --color-primary-tint: rgba(96, 165, 250, 0.16);
+  --color-canvas: #0a101e;
+  --color-surface: #111a2e;
+  --color-ink: #e8effd;
+  --color-ink-muted: #9fb0d4;
+  --color-border: #233357;
+  --color-accent: #fbbf24;
+  --holiday-portal-bg: #080d19;
+  --holiday-portal-dot: #1b2847;
+  --holiday-orb-a: rgba(96, 165, 250, 0.15);
+  --holiday-orb-b: rgba(251, 191, 36, 0.14);
+  --holiday-wave-bg: rgba(96, 165, 250, 0.05);
+  --holiday-wave-border: rgba(96, 165, 250, 0.14);
+  --holiday-wave-warm-bg: rgba(251, 191, 36, 0.07);
+  --holiday-wave-warm-border: rgba(251, 191, 36, 0.18);
+  --holiday-logo-grad: linear-gradient(135deg, #60a5fa, #2563eb);
+  --holiday-pill-bg: #16264a;
+  --holiday-pill-ink: #fde68a;
+  --holiday-pill-border: #2f4f94;
+  --holiday-stage-backdrop: #152240;
+  --holiday-stage-backdrop-border: #2a437a;
+  --holiday-stage-dark: #0b1630;
+  --holiday-stage-border: #233357;
+  --holiday-floating-top-bg: #11224d;
+  --holiday-floating-top-border: #fbbf24;
+  --holiday-tile-hover: #17223d;
+  --holiday-tile-selected: #1e2d52;
+  --holiday-banner-bg: linear-gradient(90deg, #152445 0%, #2b2314 55%, #152445 100%);
+  --holiday-banner-border: #2f4c8a;
+  --holiday-banner-ink: #dbeafe;
+  --holiday-header-glow: linear-gradient(90deg, rgba(96, 165, 250, 0.1), rgba(251, 191, 36, 0.08), rgba(96, 165, 250, 0.08));
+  --holiday-card-cap: rgba(96, 165, 250, 0.36);
+}
+
+:root[data-theme="dark"][data-holiday="christmas"] {
+  --color-primary: #4ade80;
+  --color-on-primary: #052613;
+  --color-primary-tint: rgba(74, 222, 128, 0.15);
+  --color-canvas: #09130e;
+  --color-surface: #101e17;
+  --color-ink: #e6f5ec;
+  --color-ink-muted: #9abaa7;
+  --color-border: #213c2d;
+  --color-accent: #f87171;
+  --holiday-portal-bg: #07100c;
+  --holiday-portal-dot: #183224;
+  --holiday-orb-a: rgba(74, 222, 128, 0.15);
+  --holiday-orb-b: rgba(248, 113, 113, 0.14);
+  --holiday-wave-bg: rgba(74, 222, 128, 0.05);
+  --holiday-wave-border: rgba(74, 222, 128, 0.14);
+  --holiday-wave-warm-bg: rgba(248, 113, 113, 0.07);
+  --holiday-wave-warm-border: rgba(248, 113, 113, 0.2);
+  --holiday-logo-grad: linear-gradient(135deg, #4ade80, #16a34a);
+  --holiday-pill-bg: #2a181a;
+  --holiday-pill-ink: #bbf7d0;
+  --holiday-pill-border: #592b30;
+  --holiday-stage-backdrop: #13291d;
+  --holiday-stage-backdrop-border: #27523a;
+  --holiday-stage-dark: #071c10;
+  --holiday-stage-border: #213c2d;
+  --holiday-floating-top-bg: #0f301d;
+  --holiday-floating-top-border: #f87171;
+  --holiday-tile-hover: #15281e;
+  --holiday-tile-selected: #1b3628;
+  --holiday-banner-bg: linear-gradient(90deg, #13291d 0%, #2b1819 55%, #13291d 100%);
+  --holiday-banner-border: #2a593f;
+  --holiday-banner-ink: #dcfce7;
+  --holiday-header-glow: linear-gradient(90deg, rgba(74, 222, 128, 0.1), rgba(248, 113, 113, 0.09), rgba(74, 222, 128, 0.08));
+  --holiday-card-cap: rgba(74, 222, 128, 0.35);
+}
+
+:root[data-theme="dark"] .tour-popover {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .schematic-box {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-card);
+}
+
+:root[data-theme="dark"] .btn.primary:hover {
+  background: color-mix(in srgb, var(--color-primary) 86%, white);
+}
+
+:root[data-theme="dark"] .showcase-tab-progress {
+  background: color-mix(in srgb, var(--color-on-primary) 65%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1003,6 +1388,7 @@
   .holiday-ribbon-close,
   .holiday-hero-collapse,
   .holiday-admin-trigger,
+  .theme-mode-toggle,
   .holiday-mode-btn,
   .holiday-preset-card {
     transition: none;

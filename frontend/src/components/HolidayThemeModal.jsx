@@ -10,7 +10,7 @@ import { Failed, Loading } from "./States.jsx";
 import { toast } from "./Toast.jsx";
 
 export function HolidayThemeModal({ onClose }) {
-  const { setPreview, applySavedState } = useTheme();
+  const { setPreview, applySavedState, colorMode, setColorMode } = useTheme();
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState(null);
   const [presets, setPresets] = useState(/** @type {any[]} */ ([]));
@@ -127,6 +127,32 @@ export function HolidayThemeModal({ onClose }) {
       )}
       {!loading && !loadErr && (
         <form ref={formRef} className="holiday-studio" onSubmit={handleSave} noValidate>
+          <div className="holiday-studio-mode-row">
+            <div>
+              <strong>Chế độ Sáng / Tối (cá nhân)</strong>
+              <div className="holiday-preset-meta">
+                Lưu trên trình duyệt của bạn, kết hợp mượt với mọi chủ đề lễ hội.
+              </div>
+            </div>
+            <div className="holiday-mode-pills">
+              {[
+                ["light", "Giao diện Sáng"],
+                ["dark", "Giao diện Tối"],
+                ["system", "Theo thiết bị"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={colorMode === id}
+                  className={`holiday-mode-btn ${colorMode === id ? "active" : ""}`}
+                  onClick={() => setColorMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="holiday-studio-mode-row">
             <div>
               <strong>Chế độ chọn chủ đề</strong>

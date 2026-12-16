@@ -21,17 +21,21 @@ function contrastRatio(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-test("REQ-THEME-01: all 8 holiday presets satisfy WCAG AA contrast (>= 4.5)", () => {
+test("REQ-THEME-01: all 8 holiday presets satisfy WCAG AA contrast (>= 4.5) in both light and dark modes", () => {
   // @spec HOLIDAY-THEME-CONTRAST
   assert.equal(HOLIDAY_PRESETS.length, 8);
   for (const p of HOLIDAY_PRESETS) {
-    const s = p.swatches;
-    assert.ok(contrastRatio(s.ink, s.canvas) >= 4.5, `${p.id}: ink/canvas contrast`);
-    assert.ok(contrastRatio(s.ink, s.surface) >= 4.5, `${p.id}: ink/surface contrast`);
-    assert.ok(contrastRatio(s.ink_muted, s.surface) >= 4.5, `${p.id}: ink_muted/surface contrast`);
-    assert.ok(contrastRatio(s.on_primary, s.primary) >= 4.5, `${p.id}: on_primary/primary contrast`);
-    assert.ok(contrastRatio(s.primary, s.canvas) >= 3.0, `${p.id}: primary/canvas UI contrast`);
-    assert.ok(contrastRatio(s.accent, s.surface) >= 3.0, `${p.id}: accent/surface UI contrast`);
+    for (const [label, s] of [
+      ["light", p.swatches],
+      ["dark", p.dark_swatches],
+    ]) {
+      assert.ok(contrastRatio(s.ink, s.canvas) >= 4.5, `${p.id} (${label}): ink/canvas contrast`);
+      assert.ok(contrastRatio(s.ink, s.surface) >= 4.5, `${p.id} (${label}): ink/surface contrast`);
+      assert.ok(contrastRatio(s.ink_muted, s.surface) >= 4.5, `${p.id} (${label}): ink_muted/surface contrast`);
+      assert.ok(contrastRatio(s.on_primary, s.primary) >= 4.5, `${p.id} (${label}): on_primary/primary contrast`);
+      assert.ok(contrastRatio(s.primary, s.canvas) >= 3.0, `${p.id} (${label}): primary/canvas UI contrast`);
+      assert.ok(contrastRatio(s.accent, s.surface) >= 3.0, `${p.id} (${label}): accent/surface UI contrast`);
+    }
   }
 });
 

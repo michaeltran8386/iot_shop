@@ -11,6 +11,7 @@ import { HolidayHeroBanner } from "./HolidayHeroBanner.jsx";
 import { HolidayEmblem, HolidayHat, HolidayHeaderTrim } from "./HolidayMotifs.jsx";
 import { HolidayThemeModal } from "./HolidayThemeModal.jsx";
 import { Modal } from "./Modal.jsx";
+import { ThemeModeToggle } from "./ThemeModeToggle.jsx";
 import { Badge } from "./Motion.jsx";
 import { OnboardingTour, launchOnboardingTour } from "./OnboardingTour.jsx";
 import { Loading } from "./States.jsx";
@@ -224,6 +225,7 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
                 </span>
               </button>
             )}
+            <ThemeModeToggle />
             <button
               type="button"
               className="btn quiet help-btn"

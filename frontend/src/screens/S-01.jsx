@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
 import { HolidayEmblem, HolidayHat } from "../components/HolidayMotifs.jsx";
+import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
 import { useTheme } from "../lib/theme.jsx";
 
 const DEMO_ACCOUNTS = [
@@ -215,6 +216,7 @@ export default function Screen() {
 
   return (
     <main className="auth-portal" data-screen="S-01">
+      <ThemeModeToggle showLabel className="auth-theme-toggle" />
       <HolidayEffects kind={effective?.particle_kind} variant="portal" />
       <div className="auth-portal-bg" aria-hidden="true">
         <div className="wave-grid">

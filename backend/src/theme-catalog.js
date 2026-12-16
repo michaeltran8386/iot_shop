@@ -2,6 +2,7 @@
 // Zero I/O, zero database imports — deterministically shared by API, validation, and tests.
 
 /**
+ * @typedef {{ primary: string, on_primary: string, accent: string, canvas: string, surface: string, ink: string, ink_muted: string }} ThemeSwatches
  * @typedef {{
  *   id: string,
  *   name_vi: string,
@@ -13,7 +14,8 @@
  *   particle_kind: "none" | "blossom" | "sun" | "lantern" | "spooky" | "petal" | "snow" | "star",
  *   motif_kind: string,
  *   description_vi: string,
- *   swatches: { primary: string, on_primary: string, accent: string, canvas: string, surface: string, ink: string, ink_muted: string }
+ *   swatches: ThemeSwatches,
+ *   dark_swatches: ThemeSwatches
  * }} HolidayPreset
  */
 
@@ -39,6 +41,15 @@ export const HOLIDAY_PRESETS = [
       ink: "#141b1a",
       ink_muted: "#4b5956",
     },
+    dark_swatches: {
+      primary: "#2dd4bf",
+      on_primary: "#042f2e",
+      accent: "#fb923c",
+      canvas: "#0b1212",
+      surface: "#121d1c",
+      ink: "#e7f1ef",
+      ink_muted: "#9eb5b0",
+    },
   },
   {
     id: "tet",
@@ -59,6 +70,15 @@ export const HOLIDAY_PRESETS = [
       surface: "#ffffff",
       ink: "#2a1212",
       ink_muted: "#6e4747",
+    },
+    dark_swatches: {
+      primary: "#fb7185",
+      on_primary: "#30060d",
+      accent: "#fbbf24",
+      canvas: "#140b0b",
+      surface: "#1e1212",
+      ink: "#faecea",
+      ink_muted: "#cca7a3",
     },
   },
   {
@@ -81,6 +101,15 @@ export const HOLIDAY_PRESETS = [
       ink: "#0c2233",
       ink_muted: "#3d5a70",
     },
+    dark_swatches: {
+      primary: "#38bdf8",
+      on_primary: "#062336",
+      accent: "#fbbf24",
+      canvas: "#09131c",
+      surface: "#101e2b",
+      ink: "#e6f2fa",
+      ink_muted: "#9bb7cc",
+    },
   },
   {
     id: "national_day",
@@ -101,6 +130,15 @@ export const HOLIDAY_PRESETS = [
       surface: "#ffffff",
       ink: "#261017",
       ink_muted: "#6b424c",
+    },
+    dark_swatches: {
+      primary: "#fb7185",
+      on_primary: "#2d0611",
+      accent: "#facc15",
+      canvas: "#140a0e",
+      surface: "#1f1116",
+      ink: "#fbecee",
+      ink_muted: "#cba3ab",
     },
   },
   {
@@ -123,6 +161,15 @@ export const HOLIDAY_PRESETS = [
       ink: "#181838",
       ink_muted: "#4b4b75",
     },
+    dark_swatches: {
+      primary: "#818cf8",
+      on_primary: "#13123a",
+      accent: "#fbbf24",
+      canvas: "#0c0d1b",
+      surface: "#14162b",
+      ink: "#eceeff",
+      ink_muted: "#a8abd6",
+    },
   },
   {
     id: "halloween",
@@ -143,6 +190,15 @@ export const HOLIDAY_PRESETS = [
       surface: "#ffffff",
       ink: "#1e152e",
       ink_muted: "#574870",
+    },
+    dark_swatches: {
+      primary: "#a78bfa",
+      on_primary: "#1e0c3d",
+      accent: "#fb923c",
+      canvas: "#100c19",
+      surface: "#191326",
+      ink: "#f2ecfc",
+      ink_muted: "#b5a7d1",
     },
   },
   {
@@ -165,6 +221,15 @@ export const HOLIDAY_PRESETS = [
       ink: "#121b33",
       ink_muted: "#445175",
     },
+    dark_swatches: {
+      primary: "#60a5fa",
+      on_primary: "#081c3d",
+      accent: "#fbbf24",
+      canvas: "#0a101e",
+      surface: "#111a2e",
+      ink: "#e8effd",
+      ink_muted: "#9fb0d4",
+    },
   },
   {
     id: "christmas",
@@ -185,6 +250,15 @@ export const HOLIDAY_PRESETS = [
       surface: "#ffffff",
       ink: "#112219",
       ink_muted: "#3f5d4b",
+    },
+    dark_swatches: {
+      primary: "#4ade80",
+      on_primary: "#052613",
+      accent: "#f87171",
+      canvas: "#09130e",
+      surface: "#101e17",
+      ink: "#e6f5ec",
+      ink_muted: "#9abaa7",
     },
   },
 ];
@@ -425,5 +499,6 @@ export function resolveEffectiveTheme(config, vnDateStr = toVnDateString()) {
     source: safe.mode,
     detected_holiday_id: detectedHolidayId,
     swatches: preset.swatches,
+    dark_swatches: preset.dark_swatches,
   };
 }

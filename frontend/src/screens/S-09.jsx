@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
 import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
+import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
 import { useTheme } from "../lib/theme.jsx";
 
 const FIELDS = [
@@ -17,6 +18,7 @@ export default function Screen() {
   const { effective } = useTheme();
   return (
     <main className="auth-page" data-screen="S-09">
+      <ThemeModeToggle showLabel className="auth-theme-toggle" />
       <HolidayEffects kind={effective?.particle_kind} variant="portal" />
       <section className="auth-card">
         <h1 className="auth-title">Đăng ký</h1>
