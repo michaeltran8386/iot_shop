@@ -177,17 +177,11 @@ code, pre, .mono {
   align-items: start;
 }
 
-.wiring-grid > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
 .schematic-box {
   background: #fbfcfb;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-3);
-  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -918,10 +912,10 @@ code, pre, .mono {
 /* Cursor IDE Full-Width Workbench (Left = Spec Card Tiles, Right = AI Chat Sidebar) */
 .wb-topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 10px;
+  gap: 10px;
   padding: 6px 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -931,7 +925,7 @@ code, pre, .mono {
 
 .wb-title-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -939,22 +933,22 @@ code, pre, .mono {
 }
 
 .wb-project-select {
-  max-width: 280px;
-  min-width: 150px;
+  max-width: 260px;
+  min-width: 140px;
 }
 
 .wb-mcu-tag {
-  max-width: 260px;
+  max-width: 210px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
 .wb-topbar > .row-actions {
   min-width: 0;
   max-width: 100%;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   flex-shrink: 0;
   gap: 6px;
 }
@@ -1005,8 +999,6 @@ code, pre, .mono {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  min-width: 0;
-  max-width: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -1119,8 +1111,6 @@ code, pre, .mono {
   padding-top: 6px;
   border-top: 1px solid var(--color-border);
   flex-shrink: 0;
-  min-width: 0;
-  max-width: 100%;
 }
 
 .chat-bubble {
@@ -1155,44 +1145,15 @@ code, pre, .mono {
 
 .prompt-chips-scroll {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  min-width: 0;
-  max-width: 100%;
+  overflow-x: auto;
   padding-bottom: 2px;
 }
 
 .prompt-chips-scroll .quick-chip {
-  white-space: normal;
-  text-align: left;
+  white-space: nowrap;
   font-size: 12.5px;
   padding: 4px 10px;
-}
-
-.setup-row-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.search-select-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.search-select-pair {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.35fr);
-  gap: 8px;
-  align-items: stretch;
-}
-
-@media (max-width: 640px) {
-  .search-select-pair {
-    grid-template-columns: 1fr;
-  }
 }
 
 .chat-input-bar {
@@ -1610,39 +1571,35 @@ code, pre, .mono {
 
   .top {
     padding: 6px 8px;
-    gap: 4px;
-    max-width: 100%;
-    overflow-x: clip;
+    gap: 6px;
   }
 
   .top .menu {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
 
   .top.top-unified .brand {
-    font-size: 13.5px;
-    max-width: 88px;
+    font-size: 14px;
+    max-width: 100px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .top-actions {
-    gap: 4px;
-    min-width: 0;
+    gap: 6px;
   }
 
   .top-actions .btn {
-    min-height: 34px;
-    padding: 0 7px;
-    font-size: 12px;
-    white-space: nowrap;
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 12.5px;
   }
 
   .top-actions .icon {
-    min-height: 34px;
-    width: 32px;
-    height: 32px;
+    min-height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .shell[data-shell="topnav"] .side.top-inline-nav {
