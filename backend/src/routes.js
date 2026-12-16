@@ -3,7 +3,8 @@ import { Router } from "express";
 import { ai } from "./ai.js";
 import { audit } from "./audit.js";
 import { requireRole } from "./auth.js";
-import { all, get, insert, run, tx, update } from "./db.js";
+import { applyComponentOverride, mergeComponentsCatalog } from "./component-overrides.js";
+import { all, get, insert, insertUniqueSnapshot, run, tx, update } from "./db.js";
 import { HttpError, h } from "./errors.js";
 import { runHardwareRuleEngine } from "./hardware-engine.js";
 import { generateFirmwareWithOutputGate, runGuidedChatTurn } from "./iot-ai.js";
@@ -78,7 +79,7 @@ async function assertProjectOwner(projectId, user) {
 }
 
 async function buildComponentsMap() {
-  const list = await all("SELECT * FROM iot_components");
+  const list = mergeComponentsCatalog(await all("SELECT * FROM iot_components"));
   return { list, map: new Map(list.map((c) => [c.component_code, c])) };
 }
 
@@ -132,7 +133,7 @@ routes.get("/v1/me/overview", h(async (req, res) => {
 }));
 
 routes.get("/v1/catalog/components", h(async (_req, res) => {
-  const items = await all("SELECT * FROM iot_components WHERE status = 'ACTIVE' ORDER BY category, id");
+  const items = mergeComponentsCatalog(await all("SELECT * FROM iot_components WHERE status = 'ACTIVE' ORDER BY category, id"));
   res.json({ items });
 }));
 
@@ -147,13 +148,13 @@ routes.post("/v1/projects/init", requireRole("Sinh viên", "Quản trị viên")
   const quota = await getQuota();
   const activeCount = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", req.user.id))?.n ?? 0;
   if (activeCount >= quota.max_active_projects) {
-    throw new HttpError(429, `Bạn đã có ${activeCount}/${quota.max_active_projects} đồ án đang hoạt động (BR-09). Hãy lưu trữ bớt đồ án cũ để tạo mới.`);
+    throw new HttpError(429, `Bạn đã có ${activeCount}/${quota.max_active_projects} đồ án đang hoạt động. Hãy lưu trữ bớt đồ án cũ để tạo mới.`);
   }
   const title = String(body.project_title ?? "").trim();
   if (title.length < 2 || title.length > 200) throw new HttpError(400, "Tên đồ án phải từ 2 đến 200 ký tự", { project_title: "Bắt buộc" });
 
   const mcuCode = String(body.mcu_component_code ?? "").trim();
-  const mcu = await get("SELECT * FROM iot_components WHERE component_code = ? AND category = 'MCU' AND status = 'ACTIVE'", mcuCode);
+  const mcu = applyComponentOverride(await get("SELECT * FROM iot_components WHERE component_code = ? AND category = 'MCU' AND status = 'ACTIVE'", mcuCode));
   if (!mcu) throw new HttpError(400, "Mỗi đồ án bắt buộc phải chọn đúng 1 mạch Vi điều khiển chuẩn đang ACTIVE (Arduino Uno R3, ESP8266 hoặc ESP32) (BR-15)", { mcu_component_code: "Chọn 1 MCU hợp lệ" });
 
   const mode = ["OFFLINE", "BLYNK", "SUPABASE_WEB"].includes(body.connectivity_mode) ? body.connectivity_mode : "OFFLINE";
@@ -168,11 +169,11 @@ routes.post("/v1/projects/init", requireRole("Sinh viên", "Quản trị viên")
     const code = String(item?.component_code ?? "").trim();
     const qty = Number(item?.qty_owned ?? 0);
     if (!Number.isInteger(qty) || qty < 0 || qty > 20) {
-      throw new HttpError(400, `Số lượng linh kiện sẵn có (${code}) phải là số nguyên từ 0 đến 20 (BR-09)`);
+      throw new HttpError(400, `Số lượng linh kiện sẵn có (${code}) phải là số nguyên từ 0 đến 20`);
     }
     const comp = compMap.get(code);
     if (!comp) throw new HttpError(400, `Mã linh kiện ${code} không tồn tại trong Kho`);
-    if (comp.status !== "ACTIVE") throw new HttpError(409, `Linh kiện ${comp.name_vi} đang ở trạng thái ARCHIVED (BR-13)`);
+    if (comp.status !== "ACTIVE") throw new HttpError(409, `Linh kiện ${comp.name_vi} hiện đã ngừng sử dụng`);
     if (qty > 0) cleanOwned.push({ component: comp, qty_owned: qty });
   }
   if (!cleanOwned.some((x) => x.component.component_code === mcuCode)) {
@@ -282,14 +283,14 @@ routes.put("/v1/projects/:id/owned-items", h(async (req, res) => {
 routes.patch("/v1/projects/:id/spec-card", h(async (req, res) => {
   const p = await assertProjectOwner(req.params.id, req.user);
   if (!["DRAFT", "EDITING"].includes(p.status)) {
-    throw new HttpError(409, "Đồ án đã khóa hoặc đã sinh; hãy bấm 'Chỉnh sửa phương án' để sửa Spec Card (BR-10)");
+    throw new HttpError(409, "Đồ án đã khóa hoặc đã sinh giải pháp; hãy bấm 'Chỉnh sửa phương án' để sửa thêm.");
   }
   const incoming = req.body?.spec_card ?? req.body ?? {};
   const { map: compMap } = await buildComponentsMap();
   const nextMcu = String(incoming.mcu_component_code ?? p.mcu_component_code);
   const mcu = compMap.get(nextMcu);
   if (mcu?.category !== "MCU" || mcu.status !== "ACTIVE") {
-    throw new HttpError(400, "Mạch Vi điều khiển chính phải thuộc danh sách MCU ACTIVE (BR-15)");
+    throw new HttpError(400, "Mạch vi điều khiển chính chưa hợp lệ hoặc đã ngừng hỗ trợ");
   }
   const mode = ["OFFLINE", "BLYNK", "SUPABASE_WEB"].includes(incoming.connectivity_mode) ? incoming.connectivity_mode : p.connectivity_mode;
 
@@ -297,15 +298,15 @@ routes.patch("/v1/projects/:id/spec-card", h(async (req, res) => {
   const tally = Array.isArray(incoming.required_components_tally) ? incoming.required_components_tally : [];
   for (const item of tally) {
     const comp = compMap.get(item.component_code);
-    if (!comp) throw new HttpError(400, `Mã linh kiện ${item.component_code} không có trong Kho`);
-    if (comp.status !== "ACTIVE") throw new HttpError(409, `Linh kiện ${comp.name_vi} đang ở trạng thái ARCHIVED (BR-13)`);
+    if (!comp) throw new HttpError(400, `Linh kiện ${item.component_code} không có trong Kho`);
+    if (comp.status !== "ACTIVE") throw new HttpError(409, `Linh kiện ${comp.name_vi} hiện đã ngừng sử dụng`);
     const q = Number(item.qty_required ?? 1);
-    if (!Number.isInteger(q) || q < 1 || q > 20) throw new HttpError(400, `Số lượng ${item.component_code} phải từ 1 đến 20 (BR-09)`);
+    if (!Number.isInteger(q) || q < 1 || q > 20) throw new HttpError(400, `Số lượng ${comp.name_vi} phải từ 1 đến 20`);
   }
 
   const isMcu = (code) => compMap.get(code)?.category === "MCU";
   if (new Set(tally.map((x) => x.component_code).filter(isMcu)).size > 1) {
-    throw new HttpError(400, "Mỗi đồ án chỉ được dùng đúng 1 mạch Vi điều khiển chính (BR-15)");
+    throw new HttpError(400, "Mỗi đồ án chỉ được chọn đúng 1 mạch vi điều khiển chính");
   }
 
   const prevSpec = parseJson(p.spec_card_json, {});
@@ -332,7 +333,7 @@ routes.patch("/v1/projects/:id/spec-card", h(async (req, res) => {
 routes.post("/v1/projects/:id/chat", h(async (req, res) => {
   const p = await assertProjectOwner(req.params.id, req.user);
   if (!["DRAFT", "EDITING"].includes(p.status)) {
-    throw new HttpError(409, "Đồ án đang ở trạng thái đã sinh; hãy bấm 'Chỉnh sửa phương án' để tiếp tục chat AI (BR-10)");
+    throw new HttpError(409, "Đồ án đang ở trạng thái Đã sinh; hãy bấm 'Chỉnh sửa phương án' để tiếp tục chat AI.");
   }
   const message = String(req.body?.message ?? "").trim();
   if (!message) throw new HttpError(400, "Vui lòng nhập nội dung câu hỏi hoặc chức năng mong muốn", { message: "Bắt buộc" });
@@ -341,10 +342,10 @@ routes.post("/v1/projects/:id/chat", h(async (req, res) => {
   const { startUtc, endUtc } = todayVnIsoRange();
   const usedToday = (await get("SELECT COUNT(*) AS n FROM chat_messages WHERE user_id = ? AND sender_role = 'USER' AND created_at BETWEEN ? AND ?", req.user.id, startUtc, endUtc))?.n ?? 0;
   if (usedToday >= quota.max_daily_chat_messages) {
-    throw new HttpError(429, `Bạn đã dùng hết ${quota.max_daily_chat_messages} lượt chat AI hôm nay (BR-09). Hạn mức sẽ mở lại lúc 00:00 ngày mai.`);
+    throw new HttpError(429, `Bạn đã dùng hết ${quota.max_daily_chat_messages} lượt chat AI hôm nay. Hạn mức sẽ mở lại lúc 00:00 ngày mai.`);
   }
 
-  const activeComponents = await all("SELECT * FROM iot_components WHERE status = 'ACTIVE'");
+  const activeComponents = mergeComponentsCatalog(await all("SELECT * FROM iot_components WHERE status = 'ACTIVE'"));
   const ownedItems = await all("SELECT * FROM project_owned_items WHERE project_id = ?", p.id);
   const currentSpec = parseJson(p.spec_card_json, {});
 
@@ -393,6 +394,7 @@ routes.post("/v1/projects/:id/chat", h(async (req, res) => {
   res.json({
     ...saved,
     unmet_requests: aiResult.unmet_requests,
+    used_fallback: Boolean(aiResult.used_fallback),
     quota: { used_today: usedToday + 1, limit: quota.max_daily_chat_messages },
   });
 }));
@@ -417,28 +419,29 @@ routes.post("/v1/projects/:id/validate-hardware", h(async (req, res) => {
 const generatingProjects = new Set();
 
 routes.post("/v1/projects/:id/generate", h(async (req, res) => {
-  const p = await assertProjectOwner(req.params.id, req.user);
-  if (generatingProjects.has(p.id)) {
+  const lockId = Number(req.params.id);
+  if (Number.isFinite(lockId) && generatingProjects.has(lockId)) {
     throw new HttpError(409, "Hệ thống đang sinh giải pháp cho đồ án này, vui lòng chờ giây lát.");
   }
-  if (!["DRAFT", "EDITING", "SPEC_LOCKED"].includes(p.status)) {
-    throw new HttpError(409, "Đồ án đang ở trạng thái GENERATED hoặc ARCHIVED; hãy bấm 'Chỉnh sửa phương án' trước khi tái sinh (BR-10)");
-  }
-  const quota = await getQuota();
-  if (p.generation_count >= quota.max_generations_per_project) {
-    throw new HttpError(429, `Đồ án đã đạt giới hạn tối đa ${quota.max_generations_per_project} lần sinh giải pháp (BR-09)`);
-  }
-
-  generatingProjects.add(p.id);
+  if (Number.isFinite(lockId)) generatingProjects.add(lockId);
   try {
+    const p = await assertProjectOwner(req.params.id, req.user);
+    if (!["DRAFT", "EDITING", "SPEC_LOCKED"].includes(p.status)) {
+      throw new HttpError(409, "Đồ án đang ở trạng thái Đã sinh hoặc Đã lưu trữ; hãy bấm 'Chỉnh sửa phương án' trước khi tái sinh.");
+    }
+    const quota = await getQuota();
+    if (p.generation_count >= quota.max_generations_per_project) {
+      throw new HttpError(429, `Đồ án đã đạt giới hạn tối đa ${quota.max_generations_per_project} lần sinh giải pháp.`);
+    }
+
     const { map: compMap } = await buildComponentsMap();
     const { map: ownedMap } = await buildOwnedMap(p.id);
     const specCard = parseJson(p.spec_card_json, {});
     if (!(specCard.functions ?? []).some((f) => f.enabled !== false)) {
-      throw new HttpError(400, "Spec Card chưa có chức năng nào được bật. Hãy chat với AI hoặc thêm ít nhất 1 chức năng trước khi chốt.");
+      throw new HttpError(400, "Phương án chưa có chức năng nào được bật. Hãy chat với AI hoặc thêm ít nhất 1 chức năng trước khi chốt.");
     }
     const mcu = compMap.get(specCard.mcu_component_code ?? p.mcu_component_code);
-    if (!mcu) throw new HttpError(400, "Thiếu Vi điều khiển chính (BR-15)");
+    if (!mcu) throw new HttpError(400, "Thiếu thông tin mạch vi điều khiển chính");
     const prevSnap = p.latest_version_no > 0 ? await get("SELECT * FROM project_version_snapshots WHERE project_id = ? AND version_number = ?", p.id, p.latest_version_no) : null;
 
     const hw = runHardwareRuleEngine({ mcu, componentsMap: compMap, specCard, ownedMap, previousSnapshot: prevSnap });
@@ -462,11 +465,11 @@ routes.post("/v1/projects/:id/generate", h(async (req, res) => {
     }
 
     // Call LLM Task 2 + Output Gate (BR-06)
-    const codeOut = await generateFirmwareWithOutputGate({ user: req.user, project: p, mcu, spec: hw.lockedSpec, pinConstants: hw.pinConstants });
+    const codeOut = await generateFirmwareWithOutputGate({ user: req.user, project: p, mcu, spec: hw.lockedSpec, pinConstants: hw.pinConstants, components: [...compMap.values()] });
     if (!codeOut.ok) {
       // Output Gate failed -> 502, DO NOT increment generation_count (BR-06)
       return res.status(502).json({
-        error: `Output Gate từ chối mã nguồn vì không khớp bảng chân sau tối đa 2 lần sửa: ${codeOut.errors.join("; ")}`,
+        error: `Hệ thống kiểm tra mã nguồn từ chối vì không khớp bảng chân cắm sau tối đa 2 lần sửa: ${codeOut.errors.join("; ")}`,
         code: "ERR_OUTPUT_GATE_FAILED",
         run_id: codeOut.run_id,
       });
@@ -476,7 +479,7 @@ routes.post("/v1/projects/:id/generate", h(async (req, res) => {
     const nextGenCount = Number(p.generation_count ?? 0) + 1;
 
     const snapshot = await tx(async () => {
-      const snapId = await insert("project_version_snapshots", {
+      const snapId = await insertUniqueSnapshot({
         project_id: p.id,
         version_number: nextVer,
         locked_spec_json: JSON.stringify(hw.lockedSpec),
@@ -509,17 +512,17 @@ routes.post("/v1/projects/:id/generate", h(async (req, res) => {
 
     return res.status(201).json({ snapshot, project: await get("SELECT * FROM projects WHERE id = ?", p.id) });
   } finally {
-    generatingProjects.delete(p.id);
+    if (Number.isFinite(lockId)) generatingProjects.delete(lockId);
   }
 }));
 
 // ---------------------------------------------------------------- Unlock Edit / Regenerate / Archive / Checklist (F-05)
 routes.post("/v1/projects/:id/unlock-edit", h(async (req, res) => {
   const p = await assertProjectOwner(req.params.id, req.user);
-  if (p.status !== "GENERATED") throw new HttpError(409, "Chỉ có thể mở khóa chỉnh sửa khi đồ án đang ở trạng thái GENERATED (BR-10)");
+  if (p.status !== "GENERATED") throw new HttpError(409, "Chỉ có thể mở khóa chỉnh sửa khi đồ án đang ở trạng thái Đã sinh");
   const quota = await getQuota();
   if (p.generation_count >= quota.max_generations_per_project) {
-    throw new HttpError(429, `Đồ án đã dùng hết ${quota.max_generations_per_project}/${quota.max_generations_per_project} lượt sinh giải pháp (BR-09)`);
+    throw new HttpError(429, `Đồ án đã dùng hết ${quota.max_generations_per_project}/${quota.max_generations_per_project} lượt sinh giải pháp`);
   }
   await tx(async () => {
     await update("projects", p.id, { status: "EDITING", updated_at: new Date().toISOString() });
@@ -554,11 +557,11 @@ routes.post("/v1/projects/:id/archive", h(async (req, res) => {
 
 routes.post("/v1/projects/:id/restore", h(async (req, res) => {
   const p = await assertProjectOwner(req.params.id, req.user);
-  if (p.status !== "ARCHIVED") throw new HttpError(409, "Chỉ có thể khôi phục đồ án đang ở trạng thái Đã lưu trữ (BR-10)");
+  if (p.status !== "ARCHIVED") throw new HttpError(409, "Chỉ có thể khôi phục đồ án đang ở trạng thái Đã lưu trữ");
   const quota = await getQuota();
   const activeCount = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", req.user.id))?.n ?? 0;
   if (activeCount >= quota.max_active_projects) {
-    throw new HttpError(429, `Bạn đang có ${activeCount}/${quota.max_active_projects} đồ án hoạt động (BR-09). Hãy lưu trữ bớt đồ án khác trước khi khôi phục.`);
+    throw new HttpError(429, `Bạn đang có ${activeCount}/${quota.max_active_projects} đồ án hoạt động. Hãy lưu trữ bớt đồ án khác trước khi khôi phục.`);
   }
   await tx(async () => {
     await update("projects", p.id, { status: "DRAFT", updated_at: new Date().toISOString() });

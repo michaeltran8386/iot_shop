@@ -312,7 +312,7 @@ export default function Screen() {
               (isStudent ? (
                 <div className="account-meters">
                   <MeterBar
-                    label="Đồ án đang hoạt động (BR-09)"
+                    label="Đồ án đang hoạt động"
                     used={quotas.usage.active_projects}
                     max={quotas.limits.max_active_projects}
                     hint="Khi chạm trần, bạn có thể lưu trữ bớt đồ án cũ ở mục Đồ án của tôi để tạo mới."

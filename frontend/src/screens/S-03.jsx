@@ -44,7 +44,7 @@ export default function Screen() {
   const [topicId, setTopicId] = useState("");
   const [mcuCode, setMcuCode] = useState("MCU_ESP32_DEVKIT_V1");
   const [connectivity, setConnectivity] = useState("BLYNK");
-  const [ownedQty, setOwnedQty] = useState({});
+  const [ownedQty, setOwnedQty] = useState(/** @type {Record<string, number>} */ ({}));
   const [extraItems, setExtraItems] = useState([]);
   const [extraName, setExtraName] = useState("");
   const [extraQty, setExtraQty] = useState(1);
@@ -264,7 +264,7 @@ export default function Screen() {
         <section className="alert-banner warn" role="alert">
           <div className="fn-head">
             <div>
-              <strong>Đã đạt giới hạn {quota.limits.max_active_projects} đồ án hoạt động (BR-09)</strong>
+              <strong>Đã đạt giới hạn {quota.limits.max_active_projects} đồ án hoạt động</strong>
               <div>Bạn cần xóa bớt đồ án cũ để có chỗ tạo đồ án mới.</div>
             </div>
             <button type="button" className="btn primary sm" onClick={() => go("/do-an-cua-toi")}>
@@ -316,7 +316,7 @@ export default function Screen() {
             <strong>4. Chọn đúng 1 mạch vi điều khiển chính</strong>
             <small className="muted">Bấm chọn 1 thẻ bên dưới</small>
           </div>
-          <div className="mcu-strip" role="radiogroup" aria-label="Chọn 1 vi điều khiển trường phát">
+          <div className="mcu-strip">
             {mcus.map((m) => {
               const active = m.component_code === mcuCode;
               const meta = MCU_DESCRIPTIONS[m.component_code];
@@ -324,6 +324,8 @@ export default function Screen() {
                 <button
                   key={m.component_code}
                   type="button"
+                  aria-pressed={active}
+                  aria-label={`${m.name_vi}${active ? " (đang chọn)" : ""}`}
                   className={`kit-card mcu-card ${active ? "owned" : ""}`}
                   onClick={(e) => {
                     setMcuCode(m.component_code);
@@ -345,8 +347,24 @@ export default function Screen() {
 
         {unoWifiConflict && (
           <div className="alert-banner" role="alert">
-            <strong>Cảnh báo xung đột (BR-03): Arduino Uno R3 không có WiFi tích hợp</strong>
+            <strong>Cảnh báo: Arduino Uno R3 không có WiFi tích hợp</strong>
             <span>Hãy chọn ESP8266 / ESP32 hoặc đổi sang chế độ Offline.</span>
+            <div className="row-actions" style={{ marginTop: "4px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn primary sm"
+                onClick={() => setMcuCode("MCU_ESP32_DEVKIT_V1")}
+              >
+                Đổi sang ESP32
+              </button>
+              <button
+                type="button"
+                className="btn quiet sm"
+                onClick={() => setConnectivity("OFFLINE")}
+              >
+                Đổi sang Offline
+              </button>
+            </div>
           </div>
         )}
 
@@ -403,6 +421,33 @@ export default function Screen() {
             </div>
           </div>
 
+          <div className="ext5v-question-box">
+            <div className="ext5v-question-copy">
+              <strong>Nhóm đã có nguồn 5V ngoài chưa?</strong>
+              <small className="muted">
+                Hầu hết đồ án dùng LCD, Servo, Relay hay Siêu âm cần nguồn phụ 5V (Adapter 5V-2A, sạc dự phòng 5V cắt dây hoặc pin 18650 kèm mạch hạ áp).
+              </small>
+            </div>
+            <div className="ext5v-question-actions">
+              <button
+                type="button"
+                className={`btn sm ${Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) === 0 ? "primary" : "quiet"}`}
+                aria-pressed={Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) === 0}
+                onClick={() => setQty("PWR_EXT_5V_2A", 0)}
+              >
+                Chưa có (tính mua thêm)
+              </button>
+              <button
+                type="button"
+                className={`btn sm ${Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) > 0 ? "primary" : "quiet"}`}
+                aria-pressed={Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) > 0}
+                onClick={() => setQty("PWR_EXT_5V_2A", Math.max(1, Number(ownedQty["PWR_EXT_5V_2A"] ?? 0)))}
+              >
+                Đã có sẵn (0 đ)
+              </button>
+            </div>
+          </div>
+
           <div className="kit-scroll-grid">
             {visiblePeripherals.map((c) => {
               const qty = Number(ownedQty[c.component_code] ?? 0);
@@ -412,10 +457,10 @@ export default function Screen() {
                   <div className="kit-row-info">
                     <div className="kit-row-title">
                       <strong>{c.name_vi}</strong>
-                      {isSuggested && <span className="tag status-info">Gợi ý</span>}
                     </div>
-                    <small className="muted">
-                      {formatVoltage(c.operating_voltage)} · ~{Number(c.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ
+                    <small className="muted kit-row-meta">
+                      <span>{formatVoltage(c.operating_voltage)} · ~{Number(c.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+                      {isSuggested && <span className="tag status-info kit-suggest-badge">Gợi ý</span>}
                     </small>
                   </div>
                   <div className="qty-stepper">

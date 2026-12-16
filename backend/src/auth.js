@@ -186,6 +186,7 @@ if (ACCOUNTS_MODE === "self-signup")
     const password_hash = strong(req.body?.password);
     // the server decides the role: whatever the browser sends is ignored
     const id = await insert("users", await clean("users", req.body, { fixed: { role: DEFAULT_ROLE, status: ACTIVE, password_hash } }));
+    await update("users", id, { last_login_at: new Date().toISOString() });
     const u = await get("SELECT * FROM users WHERE id = ?", id);
     await audit(publicUser(u), "đăng ký", "users", id, null, u);
     res.status(201).json({ token: await issue(id, "login"), ...session(publicUser(u)) });

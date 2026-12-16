@@ -37,13 +37,17 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
   const [v, setV] = useState(/** @type {Record<string, any>} */ ({}));
   const [showPass, setShowPass] = useState(/** @type {Record<string, boolean>} */ ({}));
   const [prefillFlash, setPrefillFlash] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef(null);
+  const inputRefs = useRef(/** @type {Record<string, HTMLInputElement | null>} */ ({}));
   const remember = fields.some((f) => f.name === "remember");
   useEffect(() => {
     if (!preset) return;
     setV((prev) => ({ ...prev, email: preset.email ?? prev.email, password: preset.password ?? prev.password }));
+    setFieldErrors({});
+    setMsg(null);
     setPrefillFlash(true);
     const t = setTimeout(() => setPrefillFlash(false), 450);
     return () => clearTimeout(t);
@@ -52,12 +56,65 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
   useEffect(() => {
     if (kind === "invite") api.get(`/auth/invite-info?token=${encodeURIComponent(sp.get("token") ?? "")}`).then((r) => setV((x) => ({ ...r, ...x })), (err) => setMsg({ bad: true, text: err.message }));
   }, [kind, sp]);
+
+  const validateClient = () => {
+    /** @type {Record<string, string>} */
+    const errs = {};
+    for (const f of fields) {
+      if (f.name === "remember") continue;
+      if (kind === "invite" && f.name === "email") continue;
+      const raw = String(v[f.name] ?? "").trim();
+      if (!raw) {
+        if (f.name === "password") errs[f.name] = "Vui lòng nhập mật khẩu.";
+        else if (f.name === "password2") errs[f.name] = "Vui lòng nhập lại mật khẩu.";
+        else errs[f.name] = `Vui lòng nhập ${f.label.toLowerCase()}.`;
+        continue;
+      }
+      if (f.name === "full_name" && raw.length < 2) {
+        errs[f.name] = "Họ tên cần có ít nhất 2 ký tự.";
+      } else if (f.name === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw)) {
+        errs[f.name] = "Email chưa đúng định dạng (ví dụ: ban@fpt.edu.vn).";
+      } else if (f.name === "phone") {
+        const compact = raw.replace(/[\s.-]/g, "");
+        if (!/^0\d{9}$/.test(compact)) {
+          errs[f.name] = "Số điện thoại gồm 10 số, bắt đầu bằng 0.";
+        }
+      } else if (f.name === "password" && kind !== "login") {
+        if (raw.length < 8) errs[f.name] = "Mật khẩu phải có ít nhất 8 ký tự.";
+        else if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) errs[f.name] = "Mật khẩu cần gồm cả chữ cái và chữ số.";
+      } else if (f.name === "password2" && raw !== String(v.password ?? "")) {
+        errs[f.name] = "Hai mật khẩu chưa trùng khớp.";
+      }
+    }
+    return errs;
+  };
+
+  const formatServerFieldMsg = (key, rawMsg) => {
+    const clean = String(rawMsg ?? "").trim();
+    if (key === "phone") return "Số điện thoại gồm 10 số, bắt đầu bằng 0.";
+    if (key === "email" && /không hợp lệ/i.test(clean)) return "Email chưa đúng định dạng (ví dụ: ban@fpt.edu.vn).";
+    return clean.replace(/^[^:]{2,40}:\s*/, (m) => (/bắt buộc/i.test(clean) ? m : ""));
+  };
+
+  const focusFirstError = (errs) => {
+    const firstKey = fields.map((f) => f.name).find((k) => errs[k]) ?? Object.keys(errs)[0];
+    if (firstKey && inputRefs.current[firstKey]) {
+      inputRefs.current[firstKey].focus();
+    }
+  };
+
   const send = async (e) => {
     e.preventDefault();
-    if (v.password2 !== undefined && v.password !== v.password2) {
+    const localErrors = validateClient();
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
+      setMsg(null);
       shake(formRef.current);
-      return setMsg({ bad: true, text: "Hai mật khẩu chưa giống nhau" });
+      focusFirstError(localErrors);
+      return;
     }
+    setFieldErrors({});
+    setMsg(null);
     setBusy(true);
     try {
       const r = await api.post(`/auth/${PATH[kind]}`, { ...v, token: sp.get("token") ?? undefined });
@@ -69,13 +126,21 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
       } else setMsg({ text: r.message ?? "Đã đặt mật khẩu. Bạn có thể đăng nhập ngay.", login: kind !== "forgot" });
     } catch (err) {
       shake(formRef.current);
-      setMsg({ bad: true, text: err.message });
+      const serverFields = err?.fields && typeof err.fields === "object" ? Object.entries(err.fields) : [];
+      if (serverFields.length > 0) {
+        const mapped = Object.fromEntries(serverFields.map(([k, txt]) => [k, formatServerFieldMsg(k, txt)]));
+        setFieldErrors(mapped);
+        setMsg(null);
+        focusFirstError(mapped);
+      } else {
+        setMsg({ bad: true, text: err.message });
+      }
     } finally {
       setBusy(false);
     }
   };
   return (
-    <form ref={formRef} className="form auth" onSubmit={send}>
+    <form ref={formRef} className="form auth" noValidate onSubmit={send}>
       {fields.map((f) => {
         if (f.name === "remember") {
           return (
@@ -90,11 +155,16 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
         }
         const passField = isPassword(f.name);
         const inputType = passField ? (showPass[f.name] ? "text" : "password") : (f.type ?? (f.name === "email" ? "email" : "text"));
+        const errText = fieldErrors[f.name];
+        const errId = errText ? `${f.name}-error` : undefined;
         return (
           <div className="field full" key={f.name}>
             <label className="field-label" htmlFor={f.name}>{f.label} <b className="req" aria-hidden="true">*</b></label>
             <div className={passField ? "auth-input-wrap" : undefined}>
               <input
+                ref={(el) => {
+                  inputRefs.current[f.name] = el;
+                }}
                 className={`field-input ${passField ? "has-eye" : ""} ${prefillFlash && (f.name === "email" || passField) ? "is-prefilled" : ""}`}
                 id={f.name}
                 type={inputType}
@@ -103,8 +173,17 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
                 required
                 readOnly={kind === "invite" && f.name === "email"}
                 minLength={passField && kind !== "login" ? 8 : undefined}
+                aria-invalid={Boolean(errText)}
+                aria-describedby={errId}
                 value={v[f.name] ?? ""}
-                onChange={(e) => setV({ ...v, [f.name]: e.target.value })}
+                onChange={(e) => {
+                  setV({ ...v, [f.name]: e.target.value });
+                  if (errText) setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next[f.name];
+                    return next;
+                  });
+                }}
               />
               {passField && (
                 <button
@@ -118,6 +197,11 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
                 </button>
               )}
             </div>
+            {errText && (
+              <small id={errId} className="field-error" role="alert">
+                {errText}
+              </small>
+            )}
           </div>
         );
       })}

@@ -2,7 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Modal } from "../components/Modal.jsx";
+import { MarkdownText } from "../components/MarkdownText.jsx";
 import { useFlip } from "../components/Motion.jsx";
+
+const STATUS_LABEL_VI = {
+  DRAFT: "Nháp",
+  EDITING: "Đang chỉnh sửa",
+  SPEC_LOCKED: "Đang xử lý",
+  GENERATED: "Đã sinh",
+  ARCHIVED: "Đã lưu trữ",
+};
 import { Empty, Failed, Loading } from "../components/States.jsx";
 import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
@@ -85,6 +94,7 @@ export default function Screen() {
   const [hwModalOpen, setHwModalOpen] = useState(false);
   const [hwBusy, setHwBusy] = useState(false);
   const [genBusy, setGenBusy] = useState(false);
+  const [genConfirmOpen, setGenConfirmOpen] = useState(false);
   const [detailModal, setDetailModal] = useState(null);
   const [ownedModalOpen, setOwnedModalOpen] = useState(false);
   const [chatWidth, setChatWidth] = useState(readSavedChatWidth);
@@ -120,8 +130,8 @@ export default function Screen() {
 
   useEffect(() => {
     const el = chatScrollRef.current;
-    if (el && messages.length > 0) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+    if (el && (messages.length > 0 || chatBusy)) el.scrollTop = el.scrollHeight;
+  }, [messages.length, chatBusy]);
 
   const updateChatWidth = (next) => {
     const maxAllowed = gridRef.current
@@ -213,7 +223,7 @@ export default function Screen() {
       setHwResult(null);
       changed(specBoxRef.current);
       if (res.unmet_requests?.length) {
-        toast("Có linh kiện ngoài kho IOT102 — AI đã ghi nhận và gợi ý thay thế (BR-08)");
+        toast("Có linh kiện ngoài danh mục hỗ trợ — AI đã ghi nhận và gợi ý thay thế");
       } else {
         toast("AI đã cập nhật phương án chốt ở khung bên trái");
       }
@@ -421,7 +431,7 @@ export default function Screen() {
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.project_title} ({p.status})
+                  {p.project_title} ({STATUS_LABEL_VI[p.status] ?? p.status})
                 </option>
               ))}
             </select>
@@ -454,7 +464,7 @@ export default function Screen() {
               data-tour="generate-solution"
               className="btn primary sm"
               disabled={!canEditSpec || genBusy || functions.length === 0}
-              onClick={handleGenerate}
+              onClick={() => setGenConfirmOpen(true)}
             >
               {genBusy ? "Đang sinh..." : "Chốt & Sinh giải pháp"}
             </button>
@@ -488,7 +498,7 @@ export default function Screen() {
           <div className="wb-pane-head">
             <div className="wb-pane-meta">
               <h2>Các phương án chốt ({functions.length})</h2>
-              <span className="tag status-info">{project?.status ?? "DRAFT"} · Lần sinh {project?.generation_count ?? 0}/5</span>
+              <span className="tag status-info">{STATUS_LABEL_VI[project?.status] ?? "Nháp"} · Lần sinh {project?.generation_count ?? 0}/5</span>
             </div>
             <div className="row-actions">
               <select
@@ -519,7 +529,7 @@ export default function Screen() {
           {unoWifiConflict && (
             <div className="alert-banner" role="alert">
               <span>
-                <b>Xung đột phần cứng (BR-03):</b> Arduino Uno R3 không có WiFi tích hợp — hãy đổi chế độ về Offline hoặc đổi MCU sang ESP8266/ESP32.
+                <b>Cảnh báo:</b> Arduino Uno R3 không có WiFi tích hợp — hãy đổi chế độ về Offline hoặc đổi MCU sang ESP8266/ESP32.
               </span>
             </div>
           )}
@@ -632,7 +642,7 @@ export default function Screen() {
             </div>
             <div className="row-actions">
               <span className="tag">
-                {messages.at(-1)?.model_name ?? "AI IOT102"}
+                Trợ lý AI IOT102
               </span>
               <button
                 type="button"
@@ -662,17 +672,31 @@ export default function Screen() {
               >
                 <div className="fn-head">
                   <strong>{m.sender_role === "USER" ? "Bạn" : "AI IOT102"}</strong>
-                  <small className="muted">{m.model_name ?? "user"}</small>
                 </div>
-                <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{m.content}</p>
+                <MarkdownText content={m.content} />
               </article>
             ))}
+            {chatBusy && (
+              <article className="chat-bubble chat-typing" aria-live="polite" style={{ background: "var(--color-canvas)", borderLeft: "3px solid var(--color-primary)" }}>
+                <div className="fn-head">
+                  <strong>AI IOT102</strong>
+                </div>
+                <p className="typing-line">
+                  <span>AI đang trả lời…</span>
+                  <span className="typing-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </p>
+              </article>
+            )}
           </div>
 
           {unmetNotice.length > 0 && (
             <div className="alert-banner warn" role="status">
               <div className="fn-head">
-                <strong>Linh kiện ngoài kho (BR-08)</strong>
+                <strong>Linh kiện ngoài danh sách hỗ trợ</strong>
                 <button type="button" className="btn quiet sm" onClick={() => setUnmetNotice([])}>Ẩn</button>
               </div>
               {unmetNotice.map((u) => (
@@ -690,7 +714,7 @@ export default function Screen() {
                   key={text}
                   type="button"
                   className="quick-chip"
-                  disabled={!canEditSpec}
+                  disabled={!canEditSpec || chatBusy}
                   onClick={(e) => {
                     setPrompt(text);
                     bump(e.currentTarget);
@@ -827,7 +851,7 @@ export default function Screen() {
               <ul className="owned-modal-list">
                 {ownedItems.map((o) => (
                   <li key={o.component_code}>
-                    <span>{o.name_vi} <code className="muted">({o.component_code})</code></span>
+                    <span title={`Mã kho: ${o.component_code}`}>{o.name_vi}</span>
                     <span className="tag status-ok">x{o.qty_owned}</span>
                   </li>
                 ))}
@@ -871,12 +895,12 @@ export default function Screen() {
 
       {/* MODAL CHI TIẾT KIỂM TRA PHẦN CỨNG & DỰ TOÁN */}
       {hwModalOpen && hwResult && (
-        <Modal title={hwResult.ok ? "Kết quả kiểm tra phần cứng & Dự toán" : `Phát hiện xung đột phần cứng (${hwResult.code ?? "422"})`} onClose={() => setHwModalOpen(false)}>
+        <Modal title={hwResult.ok ? "Kết quả kiểm tra phần cứng & Dự toán" : "Phát hiện xung đột linh kiện / chân cắm"} onClose={() => setHwModalOpen(false)}>
           <div style={{ display: "grid", gap: "12px" }}>
             {hwResult.ok ? (
               <>
                 <p style={{ margin: 0 }}>
-                  Rule Engine đã phân bổ chân GPIO/I2C cho <b>{mcuName}</b> hoàn toàn hợp lệ, không trùng chân.
+                  Hệ thống đã kiểm tra và phân bổ chân cắm cho <b>{mcuName}</b> hoàn toàn hợp lệ, không trùng chân.
                 </p>
                 <div className="chip-row">
                   <span className="tag status-ok">Tiết kiệm: {Number(hwResult.bom?.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
@@ -907,6 +931,36 @@ export default function Screen() {
             <div className="row-actions" style={{ justifyContent: "flex-end" }}>
               <button type="button" className="btn quiet" onClick={() => setHwModalOpen(false)}>
                 Đóng
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {genConfirmOpen && project && (
+        <Modal title="Xác nhận sinh giải pháp" onClose={() => setGenConfirmOpen(false)}>
+          <div style={{ display: "grid", gap: "12px" }}>
+            <p style={{ margin: 0 }}>
+              Thao tác này dùng 1 lượt sinh (còn{" "}
+              <strong>{Math.max(0, 5 - Number(project.generation_count ?? 0))}/5</strong>). Tiếp tục?
+            </p>
+            <small className="muted">
+              Hệ thống sẽ kiểm tra chân cắm, khóa danh sách linh kiện và sinh sơ đồ 2D + code .ino cho phiên bản tiếp theo.
+            </small>
+            <div className="row-actions" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="btn quiet" onClick={() => setGenConfirmOpen(false)}>
+                Hủy
+              </button>
+              <button
+                type="button"
+                data-motion="approve"
+                className="btn primary"
+                disabled={genBusy}
+                onClick={() => {
+                  setGenConfirmOpen(false);
+                  handleGenerate();
+                }}
+              >
+                Tiếp tục sinh giải pháp
               </button>
             </div>
           </div>

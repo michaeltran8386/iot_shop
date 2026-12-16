@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
+import { AuthPortalBg, BrandLogoMark } from "../components/AuthPortalChrome.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
-import { HolidayEmblem, HolidayHat } from "../components/HolidayMotifs.jsx";
+import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
 import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
 import { useTheme } from "../lib/theme.jsx";
 
@@ -37,39 +38,6 @@ const SHOWCASE_SLIDES = [
   { id: "ai", label: "2. Chat AI chốt Spec Card" },
   { id: "code", label: "3. Code .ino & Blynk" },
 ];
-
-const WAVE_ROWS = 7;
-const WAVE_COLS = 12;
-const MOBILE_COLS = 6;
-const WAVE_TILES = Array.from({ length: WAVE_ROWS * WAVE_COLS }, (_, idx) => {
-  const row = Math.floor(idx / WAVE_COLS);
-  const col = idx % WAVE_COLS;
-  const mRow = Math.floor(idx / MOBILE_COLS);
-  const mCol = idx % MOBILE_COLS;
-  return {
-    id: `sq-${row}-${col}`,
-    wavePhase: row + col,
-    mobilePhase: mRow + mCol,
-    warm: (row * 3 + col) % 9 === 0,
-  };
-});
-
-function BrandLogoMark({ motifKind = "default" }) {
-  return (
-    <span className="portal-logo-badge" aria-hidden="true">
-      {motifKind !== "default" ? (
-        <HolidayEmblem kind={motifKind} size={22} />
-      ) : (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="6" y="6" width="12" height="12" rx="3" />
-          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
-          <circle className="logo-core-pulse" cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
-      )}
-      <HolidayHat kind={motifKind} />
-    </span>
-  );
-}
 
 function ShowcaseDeck({ slideId, autoPlay, paused, onPauseChange, onSelectSlide }) {
   return (
@@ -113,7 +81,7 @@ function ShowcaseDeck({ slideId, autoPlay, paused, onPauseChange, onSelectSlide 
             </div>
             <div className="showcase-floating-top">
               <span className="showcase-status-dot" aria-hidden="true" />
-              Rule Engine · Kiểm chân 422
+              Kiểm tra chân · An toàn nguồn
             </div>
             <div className="showcase-floating-card">
               <div className="showcase-mini-head">
@@ -156,7 +124,7 @@ function ShowcaseDeck({ slideId, autoPlay, paused, onPauseChange, onSelectSlide 
           <div key="code" className="showcase-main-card showcase-code-panel">
             <div className="showcase-code-head">
               <strong>smart_home_iot102.ino · ESP8266 NodeMCU</strong>
-              <span className="showcase-ok-badge">Output Gate Verified</span>
+              <span className="showcase-ok-badge">Khớp chân sơ đồ 100%</span>
             </div>
             <pre className="showcase-code-pre">
               <code>{`#define PIN_MQ2_AO   A0
@@ -218,19 +186,7 @@ export default function Screen() {
     <main className="auth-portal" data-screen="S-01">
       <ThemeModeToggle showLabel className="auth-theme-toggle" />
       <HolidayEffects kind={effective?.particle_kind} variant="portal" />
-      <div className="auth-portal-bg" aria-hidden="true">
-        <div className="wave-grid">
-          {WAVE_TILES.map((t) => (
-            <span
-              key={t.id}
-              className={`wave-square ${t.warm ? "warm" : ""}`}
-              style={/** @type {any} */ ({ "--wave-i": t.wavePhase, "--wave-m": t.mobilePhase })}
-            />
-          ))}
-        </div>
-        <span className="portal-orb portal-orb-a" />
-        <span className="portal-orb portal-orb-b" />
-      </div>
+      <AuthPortalBg />
       <div className="auth-portal-shell">
         <section className="auth-showcase" aria-label="Không gian thiết kế đồ án IOT102 Studio">
           <div className="portal-brand-row portal-anim-1">

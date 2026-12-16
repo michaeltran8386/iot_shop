@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
+import { useNarrow } from "./DataTable.jsx";
 import { datetime, initials } from "../lib/format.js";
 import { swing } from "../lib/motion.js";
 import { useTheme } from "../lib/theme.jsx";
@@ -81,7 +82,7 @@ function HelpDialog({ isStudent, onClose }) {
               <h3>Câu hỏi thường gặp</h3>
               <ul>
                 <li><b>Quản lý / Xóa bớt đồ án ở đâu?</b> Tại màn <em>Đồ án của tôi</em>, bấm nút <b>Xóa bớt</b> ở dòng đồ án không cần nữa. Đồ án sẽ chuyển qua tab <em>Đã lưu trữ</em> và nhường ngay 1 chỗ tạo mới.</li>
-                <li><b>Tại sao Uno R3 bị chặn khi chọn Blynk / Supabase?</b> Arduino Uno R3 không có WiFi tích hợp (`BR-03`). Hãy đổi sang ESP8266 / ESP32 hoặc chọn chế độ Offline.</li>
+                <li><b>Tại sao Uno R3 bị chặn khi chọn Blynk / Supabase?</b> Arduino Uno R3 không có WiFi tích hợp nên không dùng được WiFi trực tiếp. Hãy đổi sang ESP8266 / ESP32 hoặc chọn chế độ Offline.</li>
               </ul>
             </section>
           </>
@@ -128,22 +129,42 @@ const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d
  * Phones: ≤ 5 menu items in a frame other than sidebar/topnav → a bottom tab bar; otherwise a drawer.
  * count: { "S-07": 3 } — a number badge on a menu item (cart, favourites); flyTo() aims at the item marked target.
  */
+const BANNER_PREF_KEY = "iot102_holiday_banner_pref";
+
+function readBannerPref() {
+  try {
+    const saved = localStorage.getItem(BANNER_PREF_KEY);
+    if (saved === "expanded" || saved === "collapsed") return saved;
+  } catch {
+    // ignore storage read error
+  }
+  return "collapsed";
+}
+
 export function Layout({ nav, shell = "sidebar", count = undefined }) {
   const { user, signOut } = useAuth();
-  const { pathname } = useLocation();
   const { effective, isPreviewing } = useTheme();
+  const isMobile = useNarrow(767);
   const [open, setOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
-  const [bannerState, setBannerState] = useState(/** @type {"auto" | "expanded" | "collapsed"} */ ("auto"));
+  const [bannerState, setBannerState] = useState(readBannerPref);
+  const setPersistedBanner = (next) => {
+    setBannerState(next);
+    try {
+      localStorage.setItem(BANNER_PREF_KEY, next);
+    } catch {
+      // ignore storage write error
+    }
+  };
   const isInlineTop = shell === "topnav";
   const bottom = !["sidebar", "topnav"].includes(shell) && nav.length <= 5;
   const short = ["rail", "inbox"].includes(shell) || bottom;
   const isStudent = user.role === "Sinh viên";
   const isAdmin = user.role === "Quản trị viên";
-  const isWorkbench = pathname.startsWith("/chat-ai-spec-card");
   const hasHolidayBanner = Boolean(effective?.banner_enabled && effective.id !== "default");
-  const showFullBanner = hasHolidayBanner && (bannerState === "expanded" || (bannerState === "auto" && !isWorkbench));
+  // Working screens default to compact 1-line ribbon unless user explicitly expands on desktop (>= 768px)
+  const showFullBanner = hasHolidayBanner && !isMobile && bannerState === "expanded";
 
   const renderNav = (extraClass = "") => (
     <nav className={`side${extraClass ? ` ${extraClass}` : ""}${open ? " open" : ""}`} aria-label="Menu chính">
@@ -188,7 +209,10 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
             <HolidayEmblem kind={effective?.motif_kind} size={16} />
             <HolidayHat kind={effective?.motif_kind} />
           </span>
-          <strong className="brand">{document.title}</strong>
+          <strong className="brand" title={document.title}>
+            <span className="brand-full">{document.title}</span>
+            <span className="brand-compact">IOT102</span>
+          </strong>
           <span className="top-brand-tag">FPT Lab</span>
           {effective?.id && effective.id !== "default" && (
             <span className="holiday-header-badge" title={effective.name_vi}>
@@ -254,7 +278,7 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
       <div className="content" id="main">
         {hasHolidayBanner && showFullBanner && (
           <div className="holiday-hero-wrap">
-            <HolidayHeroBanner effective={effective} onCollapse={() => setBannerState("collapsed")} />
+            <HolidayHeroBanner effective={effective} onCollapse={() => setPersistedBanner("collapsed")} />
           </div>
         )}
         {hasHolidayBanner && !showFullBanner && (
@@ -268,14 +292,16 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
                 <span>{effective.badge_vi}</span>
               </div>
             </div>
-            <button
-              type="button"
-              className="holiday-ribbon-close"
-              onClick={() => setBannerState("expanded")}
-              aria-label="Mở banner lễ hội"
-            >
-              Mở banner
-            </button>
+            {!isMobile && (
+              <button
+                type="button"
+                className="holiday-ribbon-close"
+                onClick={() => setPersistedBanner("expanded")}
+                aria-label="Mở banner lễ hội"
+              >
+                Mở banner
+              </button>
+            )}
           </section>
         )}
         <Suspense fallback={<Loading />}><Outlet /></Suspense>

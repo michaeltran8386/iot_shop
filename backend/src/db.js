@@ -217,6 +217,19 @@ export async function insert(table, row) {
   return Number(r.lastInsertRowid);
 }
 
+/** Enforces unique (project_id, version_number) at the application layer without altering applied migrations. */
+export async function insertUniqueSnapshot(row) {
+  const existing = await get(
+    "SELECT id FROM project_version_snapshots WHERE project_id = ? AND version_number = ?",
+    Number(row.project_id),
+    Number(row.version_number),
+  );
+  if (existing) {
+    throw new HttpError(409, `Phiên bản v${row.version_number} của đồ án #${row.project_id} đã tồn tại (không được ghi trùng).`);
+  }
+  return await insert("project_version_snapshots", row);
+}
+
 export async function update(table, id, row) {
   const clean = normalizeWriteRow(row);
   const keys = Object.keys(clean);

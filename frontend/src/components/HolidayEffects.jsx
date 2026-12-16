@@ -190,7 +190,7 @@ export function HolidayEffects({ kind = "none", variant = "portal" }) {
     if (!ctx) return undefined;
 
     const palette = PALETTES[kind] ?? PALETTES.star;
-    const count = variant === "portal" ? 32 : 22;
+    const count = variant === "portal" ? 18 : 11;
     const riseUp = kind === "lantern" || kind === "sun";
     let w = window.innerWidth;
     let h = window.innerHeight;
@@ -265,7 +265,7 @@ export function HolidayEffects({ kind = "none", variant = "portal" }) {
     };
   }, [kind, variant]);
 
-  if (!kind || kind === "none") return null;
+  if (!kind || kind === "none" || reduced()) return null;
   return (
     <canvas
       ref={canvasRef}

@@ -1,5 +1,7 @@
-// Output Gate (BR-06): a firmware text is accepted only when every pin it touches is a locked constant of the Hardware Rule Engine.
-// It reads the code as text (no compiler): comments and strings are removed first, then every definition and every pin call is checked.
+// Output Gate & Firmware Contract Gate (BR-06): a firmware text is accepted only when pins AND contract rules hold.
+// It reads the code as text (no compiler): comments and strings are removed first, then every definition, pin, mode, non-blocking loop, relay, V-pin and security rule is checked.
+
+import { RELAY_ACTIVE_MACRO, RELAY_IDLE_MACRO } from "./hardware-engine.js";
 
 /** which arguments of a call are pin numbers */
 const PIN_CALLS = {
@@ -71,11 +73,286 @@ function definitions(code) {
 }
 
 /**
+ * Extracts top-level C++ function bodies so setup(), loop() and helpers called from loop() can be audited deterministically.
+ * @param {string} code
+ * @returns {Map<string, string>}
+ */
+function extractTopLevelFunctions(code) {
+  const fns = new Map();
+  let depth = 0;
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (depth === 0) {
+      const m = code.slice(i).match(/^(?:(?:static|inline|constexpr)\s+)*(?:[\w:*&<>]+\s+)+(\w+)\s*\([^;{}]*\)\s*\{/);
+      if (m && !["if", "for", "while", "switch", "catch", "else"].includes(m[1])) {
+        const bodyStart = i + m[0].length;
+        let inner = 1;
+        let j = bodyStart;
+        while (j < code.length && inner > 0) {
+          if (code[j] === "{") inner++;
+          else if (code[j] === "}") inner--;
+          j++;
+        }
+        fns.set(m[1], code.slice(bodyStart, Math.max(bodyStart, j - 1)));
+        i = j;
+        continue;
+      }
+    }
+    if (ch === "{") depth++;
+    else if (ch === "}" && depth > 0) depth--;
+    i++;
+  }
+  return fns;
+}
+
+/** Resolves a V-pin identifier or #define macro (e.g. VP_CN_1 -> V0) to canonical "V<n>". */
+function resolveVPin(expr, defs, seen = new Set()) {
+  const clean = bare(expr);
+  if (/^V\d+$/.test(clean)) return clean;
+  if (!/^\w+$/.test(clean) || seen.has(clean) || !defs.has(clean)) return null;
+  for (const v of defs.get(clean) ?? []) {
+    const found = resolveVPin(v, defs, new Set([...seen, clean]));
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Extracts all Blynk Virtual Pins touched by Blynk.virtualWrite / BLYNK_WRITE / syncVirtual in stripped code. */
+export function extractCodeVirtualPins(inoCode) {
+  const code = stripCode(inoCode);
+  const defs = definitions(code);
+  const pins = new Set();
+  for (const m of code.matchAll(/\bBlynk\s*\.\s*(?:virtualWrite|syncVirtual)\s*\(/g)) {
+    const [arg0] = splitArgs(code, (m.index ?? 0) + m[0].length);
+    const vp = resolveVPin(arg0, defs);
+    if (vp) pins.add(vp);
+  }
+  for (const m of code.matchAll(/\b(?:BLYNK_WRITE|BLYNK_READ)\s*\(/g)) {
+    const [arg0] = splitArgs(code, (m.index ?? 0) + m[0].length);
+    const vp = resolveVPin(arg0, defs);
+    if (vp) pins.add(vp);
+  }
+  return pins;
+}
+
+/** Extracts Virtual Pin identifiers (V0, V1, ...) mentioned in a beginner guide Markdown document. */
+export function extractGuideVirtualPins(guideMd) {
+  const stripped = String(guideMd ?? "").replace(/https?:\/\/\S+/gi, "");
+  const pins = new Set();
+  for (const m of stripped.matchAll(/(?<![A-Za-z0-9_.])V(\d{1,2})\b(?!\.\d)/g)) {
+    pins.add(`V${m[1]}`);
+  }
+  return pins;
+}
+
+/** Rule A1a: Virtual Pin parity between code, deterministic virtualPins contract and guide. */
+function checkVirtualPinContract({ code, inoCode, defs, virtualPins, guideMd, errors }) {
+  const codeVPins = extractCodeVirtualPins(inoCode);
+  if (Array.isArray(virtualPins)) {
+    const expected = new Set(virtualPins.map((v) => v.pin));
+    for (const v of virtualPins) {
+      if (!codeVPins.has(v.pin)) errors.add(`Thiếu xử lý Virtual Pin ${v.pin} (${v.label ?? v.macro ?? ""}) trong code`);
+    }
+    for (const p of codeVPins) {
+      if (!expected.has(p)) errors.add(`Code sử dụng Virtual Pin lạ ${p} không nằm trong danh sách đồng bộ`);
+    }
+  }
+  if (typeof guideMd === "string" && guideMd.trim()) {
+    const guideVPins = extractGuideVirtualPins(guideMd);
+    for (const p of guideVPins) {
+      if (!codeVPins.has(p)) errors.add(`Hướng dẫn liệt kê ${p} nhưng code .ino không xử lý ${p}`);
+    }
+    for (const p of codeVPins) {
+      if (!guideVPins.has(p)) errors.add(`Code xử lý ${p} nhưng hướng dẫn không liệt kê ${p}`);
+    }
+  }
+  void code;
+  void defs;
+}
+
+/** Rule A1b: Mode headers and cloud protocol contract (BLYNK, SUPABASE_WEB, OFFLINE). */
+function checkModeContract({ code, mode, errors }) {
+  if (mode === "BLYNK") {
+    if (/\bBLYNK_DEVICE_NAME\b/.test(code)) errors.add("Không dùng BLYNK_DEVICE_NAME (chuẩn cũ); phải dùng BLYNK_TEMPLATE_NAME");
+    const tplIdIdx = code.search(/^[ \t]*#[ \t]*define[ \t]+BLYNK_TEMPLATE_ID\b/m);
+    const tplNameIdx = code.search(/^[ \t]*#[ \t]*define[ \t]+BLYNK_TEMPLATE_NAME\b/m);
+    const authIdx = code.search(/\bBLYNK_AUTH_TOKEN\b/);
+    const incIdx = code.search(/^[ \t]*#[ \t]*include\s*[<"]Blynk/m);
+    if (tplIdIdx < 0) errors.add("Chế độ BLYNK thiếu #define BLYNK_TEMPLATE_ID");
+    if (tplNameIdx < 0) errors.add("Chế độ BLYNK thiếu #define BLYNK_TEMPLATE_NAME");
+    if (authIdx < 0) errors.add("Chế độ BLYNK thiếu BLYNK_AUTH_TOKEN");
+    if (incIdx < 0) errors.add("Chế độ BLYNK thiếu #include thư viện Blynk");
+    if (incIdx >= 0 && ((tplIdIdx >= 0 && tplIdIdx > incIdx) || (tplNameIdx >= 0 && tplNameIdx > incIdx))) {
+      errors.add("#define BLYNK_TEMPLATE_ID và BLYNK_TEMPLATE_NAME phải đặt TRƯỚC #include <Blynk...>");
+    }
+    return;
+  }
+  if (mode === "SUPABASE_WEB") {
+    if (!/\bWiFi\s*\.\s*begin\s*\(/.test(code)) errors.add("Chế độ SUPABASE_WEB bắt buộc kết nối WiFi (WiFi.begin)");
+    if (!/\b(?:HTTPClient|ESP8266HTTPClient|WiFiClientSecure)\b/.test(code) || !/\.\s*POST\s*\(/.test(code)) {
+      errors.add("Chế độ SUPABASE_WEB bắt buộc gửi HTTP POST lên Supabase (HTTPClient / WiFiClientSecure)");
+    }
+    if (!/\bSUPABASE_URL\b/.test(code) || !/\bSUPABASE_ANON_KEY\b/.test(code)) {
+      errors.add("Chế độ SUPABASE_WEB bắt buộc khai báo cấu hình SUPABASE_URL và SUPABASE_ANON_KEY");
+    }
+    return;
+  }
+  if (/\bWiFi\s*\.\s*begin\s*\(/.test(code) || /^[ \t]*#[ \t]*include\s*[<"](?:WiFi|ESP8266WiFi|Blynk)[^>"]*[>"]/m.test(code) || /\bBlynk\s*\./.test(code)) {
+    errors.add("Chế độ OFFLINE không được sử dụng WiFi hay Blynk");
+  }
+}
+
+/** Rule A1b+: Ensures Arduino libraries match the selected MCU board family (prevents compile failures). */
+function checkBoardLibraries({ code, mcu, errors }) {
+  const mcuCode = mcu?.component_code;
+  if (!mcuCode) return;
+  if (mcuCode === "MCU_ESP8266_NODEMCU") {
+    if (/ESP32Servo\.h|BlynkSimpleEsp32\.h|#include\s*[<"]WiFi\.h[>"]/i.test(code)) {
+      errors.add("Mạch ESP8266 không dùng được thư viện ESP32 (phải dùng ESP8266WiFi.h, BlynkSimpleEsp8266.h, Servo.h)");
+    }
+  } else if (mcuCode === "MCU_ESP32_DEVKIT_V1") {
+    if (/#include\s*[<"]Servo\.h[>"]|ESP8266WiFi\.h|ESP8266HTTPClient\.h|BlynkSimpleEsp8266\.h/i.test(code)) {
+      errors.add("Mạch ESP32 phải dùng ESP32Servo.h, WiFi.h, HTTPClient.h, BlynkSimpleEsp32.h (không dùng Servo.h / ESP8266)");
+    }
+  } else if (mcuCode === "MCU_ARDUINO_UNO_R3") {
+    if (/ESP32Servo\.h|ESP8266WiFi\.h|#include\s*[<"]WiFi\.h[>"]|BlynkSimple/i.test(code)) {
+      errors.add("Mạch Arduino Uno R3 không hỗ trợ thư viện WiFi/ESP32Servo/Blynk");
+    }
+  }
+}
+
+/** Rule A1c: Non-blocking loop(), no blocking delay >= 200ms, rate-limited cloud writes, non-blocking Blynk. */
+function checkNonBlockingAndRateLimit({ code, mode, fns, errors }) {
+  const loopBody = fns.get("loop") ?? "";
+  const queue = ["loop"];
+  const visited = new Set(["loop"]);
+  const reachable = new Map([["loop", loopBody]]);
+  // Include timer callbacks (e.g. timer.setInterval(2000L, docCamBien))
+  for (const m of code.matchAll(/\.setInterval\s*\(\s*[^,]+,\s*(\w+)\s*\)/g)) {
+    if (fns.has(m[1]) && !visited.has(m[1])) {
+      visited.add(m[1]);
+      queue.push(m[1]);
+      reachable.set(m[1], fns.get(m[1]));
+    }
+  }
+  while (queue.length) {
+    const curName = queue.shift();
+    const body = reachable.get(curName) ?? "";
+    for (const m of body.matchAll(/\b(\w+)\s*\(/g)) {
+      const callee = m[1];
+      if (callee !== "setup" && fns.has(callee) && !visited.has(callee)) {
+        visited.add(callee);
+        queue.push(callee);
+        reachable.set(callee, fns.get(callee));
+      }
+    }
+  }
+
+  for (const [fnName, body] of reachable.entries()) {
+    for (const m of body.matchAll(/\bdelay\s*\(/g)) {
+      const [arg0] = splitArgs(body, (m.index ?? 0) + m[0].length);
+      const numMatch = String(arg0 ?? "").trim().match(/^(\d+)\s*(?:u?l)?$/i);
+      if (numMatch && Number(numMatch[1]) >= 200) {
+        errors.add(`Hàm ${fnName}() dùng delay(${arg0}) >= 200ms gây nghẽn vòng lặp; hãy dùng millis() hoặc BlynkTimer`);
+      }
+    }
+  }
+
+  const sendsCloud = /\bBlynk\s*\.\s*virtualWrite\s*\(/.test(code) || /\.\s*POST\s*\(/.test(code);
+  if (sendsCloud) {
+    const hasTimer = /\.setInterval\s*\(/.test(code) || /\bmillis\s*\(\s*\)\s*-/.test(code);
+    if (!hasTimer) errors.add("Gửi Blynk.virtualWrite / HTTP phải dùng millis() hoặc BlynkTimer định kỳ, không gửi mỗi vòng lặp");
+    const rawCloudInLoop = /\bBlynk\s*\.\s*virtualWrite\s*\(/.test(loopBody) || /\.\s*POST\s*\(/.test(loopBody);
+    if (rawCloudInLoop && !/\bmillis\s*\(\s*\)\s*-/.test(loopBody)) {
+      errors.add("Không gọi trực tiếp Blynk.virtualWrite / HTTP POST mỗi vòng loop() mà thiếu điều kiện millis()");
+    }
+  }
+
+  if (mode === "BLYNK") {
+    if (/\bBlynk\s*\.\s*begin\s*\(/.test(code)) {
+      errors.add("Không dùng Blynk.begin() vì gây treo mạch khi mất WiFi; dùng WiFi.begin() + Blynk.config() + Blynk.run() có điều kiện");
+    }
+    if (!/\bWiFi\s*\.\s*begin\s*\(/.test(code) || !/\bBlynk\s*\.\s*config\s*\(/.test(code) || !/\bBlynk\s*\.\s*run\s*\(/.test(code)) {
+      errors.add("Chế độ BLYNK bắt buộc dùng WiFi.begin() + Blynk.config() và Blynk.run() không chặn");
+    }
+    if (!/\bWL_CONNECTED\b|\bWiFi\s*\.\s*status\s*\(/.test(loopBody)) {
+      errors.add("Blynk.run() trong loop() phải kiểm tra trạng thái WiFi (WL_CONNECTED)");
+    }
+  }
+}
+
+/** Rule A1d: Relay active-level macro (RELAY_MUC_BAT), indirect writes, and safe OFF state in setup(). */
+function checkRelaySafety({ code, pinConstants, fns, errors }) {
+  const relayPins = pinConstants.filter((c) => c.component_code === "ACT_RELAY_1CH" || Boolean(c.drives_component_code));
+  if (!relayPins.length) return;
+  const macroRe = new RegExp(`^[ \\t]*#[ \\t]*define[ \\t]+${escapeRe(RELAY_ACTIVE_MACRO)}[ \\t]+(?:HIGH|LOW)\\b`, "m");
+  if (!macroRe.test(code)) {
+    errors.add(`Có rơ-le nên bắt buộc khai báo #define ${RELAY_ACTIVE_MACRO} HIGH (hoặc LOW nếu rơ-le kích mức thấp)`);
+  }
+  const relayMacros = new Set(relayPins.map((c) => c.macro_name));
+  const usesRelayConst = new RegExp(`\\b(?:${escapeRe(RELAY_ACTIVE_MACRO)}|${escapeRe(RELAY_IDLE_MACRO)})\\b`);
+  for (const m of code.matchAll(/\bdigitalWrite\s*\(/g)) {
+    const [pinArg, valArg] = splitArgs(code, (m.index ?? 0) + m[0].length);
+    if (!relayMacros.has(bare(pinArg))) continue;
+    if (!usesRelayConst.test(valArg ?? "") || /\b(?:HIGH|LOW)\b/.test(valArg ?? "")) {
+      errors.add(`Lệnh digitalWrite(${pinArg}, ${valArg}) lên rơ-le phải đi qua hằng ${RELAY_ACTIVE_MACRO} / ${RELAY_IDLE_MACRO} (không dùng HIGH/LOW trực tiếp)`);
+    }
+  }
+  const setupBody = fns.get("setup") ?? "";
+  for (const rp of relayPins) {
+    let releasedInSetup = false;
+    for (const m of setupBody.matchAll(/\bdigitalWrite\s*\(/g)) {
+      const [pinArg, valArg] = splitArgs(setupBody, (m.index ?? 0) + m[0].length);
+      if (bare(pinArg) !== rp.macro_name) continue;
+      if (new RegExp(`\\b${escapeRe(RELAY_IDLE_MACRO)}\\b|!\\s*${escapeRe(RELAY_ACTIVE_MACRO)}|\\?\\s*LOW\\s*:\\s*HIGH`).test(valArg ?? "")) {
+        releasedInSetup = true;
+      }
+    }
+    if (!releasedInSetup) {
+      errors.add(`setup() bắt buộc nhả rơ-le ${rp.macro_name} về trạng thái tắt (${RELAY_IDLE_MACRO}) khi khởi động`);
+    }
+  }
+}
+
+/** Rule A1e: Every locked pin constant must be referenced outside #define (hardware default SPI/I2C on Uno/ESP8266 exempted). */
+function checkPinUsage({ code, pinConstants, mcu, errors }) {
+  const codeNoDefines = code.replace(/^[ \t]*#[ \t]*define\b[^\n]*$/gm, "");
+  const hasDefaultSpi = /\bSPI\s*\.\s*begin\s*\(/.test(code);
+  const hasDefaultWire =
+    /\b(?:Wire\s*\.\s*begin\s*\(\s*\)|LiquidCrystal_I2C)\b/.test(code) &&
+    mcu?.component_code !== "MCU_ESP32_DEVKIT_V1";
+  for (const c of pinConstants) {
+    if (["SPI_MOSI", "SPI_MISO", "SPI_SCK"].includes(c.connects_to) && hasDefaultSpi) continue;
+    if (["I2C_SDA", "I2C_SCL"].includes(c.connects_to) && hasDefaultWire) continue;
+    if (!new RegExp(`\\b${escapeRe(c.macro_name)}\\b`).test(codeNoDefines)) {
+      errors.add(`Hằng chân ${c.macro_name} đã khóa nhưng chưa được dùng trong code xử lý`);
+    }
+  }
+}
+
+/** Rule A1f: RFID unlocks only against an allowlisted UID array, never arbitrary scanned cards. */
+function checkRfidAllowlist({ code, pinConstants, spec, errors }) {
+  const hasRfid =
+    pinConstants.some((c) => c.component_code === "COM_RFID_RC522") ||
+    (spec?.functions ?? []).some((f) => f.enabled !== false && (f.input_component_codes ?? []).includes("COM_RFID_RC522"));
+  if (!hasRfid) return;
+  const hasUidArray =
+    /(?:byte|uint8_t|char|String|int)\s+\w*(?:uid|the|card|hople|valid|allow|auth)\w*\s*(?:\[[^\]]*\])*\s*=\s*\{|(?:byte|uint8_t)\s+\w+\s*\[\s*4\s*\](?:\s*\[\s*\d+\s*\])?\s*=\s*\{/i.test(code);
+  const hasUidCompare = /\bmemcmp\s*\(/.test(code) || /\.uid\.uidByte\s*\[/.test(code);
+  if (!hasUidArray || !hasUidCompare) {
+    errors.add("Bảo mật RFID: bắt buộc khai báo mảng UID thẻ hợp lệ và so sánh uid.uidByte trước khi mở khóa (không mở với mọi thẻ)");
+  }
+}
+
+/**
+ * Validates pin locks unconditionally and runs the full Firmware Contract Gate (A1a-f) when contract metadata is provided.
  * @param {string} inoCode
- * @param {{macro_name: string, pin_number_in_code: string}[]} pinConstants
+ * @param {{macro_name: string, pin_number_in_code: string, component_code?: string, connects_to?: string, drives_component_code?: string}[]} pinConstants
+ * @param {{spec?: any, mcu?: any, mode?: string, virtualPins?: any[], guideMd?: string} | null} [contract]
  * @returns {{ok: boolean, errors: string[]}}
  */
-export function validateFirmwareOutputGate(inoCode, pinConstants) {
+export function validateFirmwareOutputGate(inoCode, pinConstants, contract = null) {
   if (!inoCode || typeof inoCode !== "string") return { ok: false, errors: ["Mã nguồn .ino trống"] };
   const errors = new Set();
   const code = stripCode(inoCode);
@@ -145,5 +422,17 @@ export function validateFirmwareOutputGate(inoCode, pinConstants) {
   }
   const reg = code.match(DIRECT_REGISTER);
   if (reg) errors.add(`Không được ghi trực tiếp thanh ghi GPIO ("${reg[0].trim()}")`);
+
+  if (contract && typeof contract === "object") {
+    const mode = contract.mode ?? contract.spec?.connectivity_mode ?? "OFFLINE";
+    const fns = extractTopLevelFunctions(code);
+    checkModeContract({ code, mode, errors });
+    checkBoardLibraries({ code, mcu: contract.mcu, errors });
+    if (mode === "BLYNK") checkVirtualPinContract({ code, inoCode, defs, virtualPins: contract.virtualPins, guideMd: contract.guideMd, errors });
+    checkNonBlockingAndRateLimit({ code, mode, fns, errors });
+    checkRelaySafety({ code, pinConstants, fns, errors });
+    checkPinUsage({ code, pinConstants, mcu: contract.mcu, errors });
+    checkRfidAllowlist({ code, pinConstants, spec: contract.spec, errors });
+  }
   return { ok: errors.size === 0, errors: [...errors] };
 }

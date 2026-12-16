@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { hashPassword } from "./auth.js";
 import { ROLES } from "./config.js";
-import { DATA_DIR, close, get, initDb, insert, isPostgres, run, tx } from "./db.js";
+import { applyComponentOverride } from "./component-overrides.js";
+import { DATA_DIR, close, get, initDb, insert, insertUniqueSnapshot, isPostgres, run, tx } from "./db.js";
 import { MODEL } from "./model.gen.js";
 import { ROWS } from "./seed-data.js";
 import { UPLOAD_DIR } from "./uploads.js";
@@ -102,7 +103,11 @@ export async function seedIfEmpty() {
     while (left.length) {
       const i = Math.max(0, left.findIndex((t) => MODEL[t].fields.every((f) => !f.ref || f.ref === t || done.has(f.ref) || skip.has(f.ref))));
       const [t] = left.splice(i, 1);
-      for (const row of ROWS[t] ?? (await auto(t, 5))) await insert(t, row);
+      for (const row of ROWS[t] ?? (await auto(t, 5))) {
+        if (t === "project_version_snapshots") await insertUniqueSnapshot(row);
+        else if (t === "iot_components") await insert(t, applyComponentOverride(row));
+        else await insert(t, row);
+      }
       done.add(t);
     }
   });

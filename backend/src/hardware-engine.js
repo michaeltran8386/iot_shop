@@ -1,6 +1,20 @@
 // T0 Deterministic Hardware Rule Engine + BOM Calculator + Output Gate (BR-03, BR-04, BR-05, BR-06, BR-07).
 // LLM NEVER assigns GPIO pins or computes BOM prices — this module owns 100% of electronic correctness.
 
+import { applyComponentOverride } from "./component-overrides.js";
+
+export const BOARD_RAIL_SAFE_MA = 300;
+export const RELAY_ACTIVE_MACRO = "RELAY_MUC_BAT";
+export const RELAY_ACTIVE_VALUE = "HIGH";
+export const RELAY_IDLE_MACRO = "RELAY_MUC_TAT";
+export const SENSOR_DIGITAL_LOGIC = {
+  SEN_RAIN: { terminal: "DO", active_level: "LOW", active_meaning_vi: "có nước mưa/ướt (DO = LOW)", inactive_level: "HIGH", inactive_meaning_vi: "khô ráo (DO = HIGH)" },
+  SEN_LDR_LIGHT: { terminal: "DO", active_level: "LOW", active_meaning_vi: "trời sáng (DO = LOW)", inactive_level: "HIGH", inactive_meaning_vi: "trời tối (DO = HIGH)" },
+  SEN_FLAME: { terminal: "DO", active_level: "LOW", active_meaning_vi: "có lửa (DO = LOW)", inactive_level: "HIGH", inactive_meaning_vi: "không có lửa (DO = HIGH)" },
+  SEN_IR_OBSTACLE: { terminal: "OUT", active_level: "LOW", active_meaning_vi: "có vật cản (OUT = LOW)", inactive_level: "HIGH", inactive_meaning_vi: "không có vật cản (OUT = HIGH)" },
+  SEN_PIR_HCSR501: { terminal: "OUT", active_level: "HIGH", active_meaning_vi: "có người/chuyển động (OUT = HIGH)", inactive_level: "LOW", inactive_meaning_vi: "không có người (OUT = LOW)" },
+};
+
 const WIRE_COLORS = {
   POWER_5V: { hex: "#DC2626", name: "Đỏ" },
   EXT_5V: { hex: "#DC2626", name: "Đỏ (Nguồn phụ 5V)" },
@@ -31,11 +45,132 @@ const isRelayLoad = (schema) => schema.interface_type === "RELAY_LOAD" || Boolea
 
 /** @param {string} code */
 const macroBase = (code) => code.replace(/[^A-Z0-9]+/gi, "_").toUpperCase();
+const normTerm = (raw) => String(raw ?? "").trim().toUpperCase();
+const isMcuPowerPin = (pin) => ["GND", "3V3", "3.3V", "5V", "VCC", "VIN"].includes(normTerm(pin));
+
+/** Formats a board pin using its physical silkscreen label (E3), e.g. "VIN (5V)" on ESP32/ESP8266. */
+export function formatSilkscreenPin(pinId, silkscreenMap = {}) {
+  const norm = normTerm(pinId);
+  const silk = silkscreenMap?.[norm] ?? silkscreenMap?.[pinId];
+  if (!silk || normTerm(silk) === norm) return pinId;
+  if (norm === "5V") return `${silk} (5V)`;
+  if (norm === "GPIO36" || norm === "GPIO39") return `${pinId} (${silk})`;
+  return `${silk} (${pinId})`;
+}
+
+/**
+ * Classifies whether a wire routes via shared Breadboard power/ground rails rather than direct GPIO or relay load.
+ * Matches S-05 schematic routing so checklist text and 2D diagram share a single source of truth.
+ * @param {any} w
+ * @returns {"GND" | "3V3" | "5V" | null}
+ */
+export function classifyPowerTarget(w) {
+  if (!w) return null;
+  if (w.to_node && w.to_node !== "NODE_MCU") return null;
+  const toNorm = normTerm(w.to_terminal);
+  if (w.wire_role === "GND" || toNorm === "GND") return "GND";
+  if (w.wire_role === "POWER_3V3" || toNorm === "3V3" || toNorm === "3.3V") return "3V3";
+  if (w.wire_role === "POWER_5V" || w.wire_role === "EXT_5V" || ["5V", "EXT_5V", "VCC", "VIN"].includes(toNorm)) return "5V";
+  return null;
+}
+
+/**
+ * Computes consistent Left/Right Breadboard rail metadata onto modules & wires so checklist and SVG never disagree.
+ * @param {{ mcuName: string, silkscreenMap?: Record<string, string>, moduleNodes: any[], wires: any[], activeLeft: Set<string>, activeRight: Set<string> }} args
+ */
+function annotateSchematicRouting({ mcuName, silkscreenMap = {}, moduleNodes, wires, activeLeft, activeRight }) {
+  const extModNode = moduleNodes.find((m) => m.component_code === "PWR_EXT_5V_2A") ?? null;
+  const hasExt5v = wires.some((w) => w.to_terminal === "EXT_5V" || w.wire_role === "EXT_5V") || Boolean(extModNode);
+  const schematicMods = extModNode ? moduleNodes.filter((m) => m.node_id !== extModNode.node_id) : moduleNodes;
+  const modById = new Map(moduleNodes.map((m) => [m.node_id, m]));
+
+  const extraLeft = new Set([...activeLeft].filter((p) => normTerm(p) !== "EXT_5V"));
+  const extraRight = new Set([...activeRight].filter((p) => normTerm(p) !== "EXT_5V"));
+  for (const w of wires) {
+    if (normTerm(w.to_terminal) === "EXT_5V" || (w.to_node && w.to_node !== "NODE_MCU")) continue;
+    if (!extraLeft.has(w.to_terminal) && !extraRight.has(w.to_terminal)) {
+      if (isMcuPowerPin(w.to_terminal)) extraLeft.add(w.to_terminal);
+      else extraRight.add(w.to_terminal);
+    }
+  }
+
+  const feederOf = new Map(wires.filter((w) => w.to_node && w.to_node !== "NODE_MCU").map((w) => [w.from_node, w.to_node]));
+  const leftMods = [];
+  const rightMods = [];
+  for (const m of schematicMods.filter((x) => !feederOf.has(x.node_id))) {
+    const mWires = wires.filter((w) => w.from_node === m.node_id && !classifyPowerTarget(w) && (!w.to_node || w.to_node === "NODE_MCU"));
+    const goesLeft = mWires.some((w) => extraLeft.has(w.to_terminal));
+    const goesRight = mWires.some((w) => extraRight.has(w.to_terminal));
+    if (goesLeft && !goesRight) leftMods.push(m);
+    else if (goesRight && leftMods.length > rightMods.length) rightMods.push(m);
+    else if (leftMods.length <= rightMods.length) leftMods.push(m);
+    else rightMods.push(m);
+  }
+  for (const m of schematicMods.filter((x) => feederOf.has(x.node_id))) {
+    const targetCol = [leftMods, rightMods].find((col) => col.some((x) => x.node_id === feederOf.get(m.node_id))) ?? leftMods;
+    const feederIdx = targetCol.findIndex((x) => x.node_id === feederOf.get(m.node_id));
+    targetCol.splice(feederIdx + 1, 0, m);
+  }
+
+  const modSideMap = new Map();
+  for (const m of leftMods) {
+    m.side = "left";
+    modSideMap.set(m.node_id, "left");
+  }
+  for (const m of rightMods) {
+    m.side = "right";
+    modSideMap.set(m.node_id, "right");
+  }
+  if (extModNode) extModNode.side = "center";
+
+  const railUsage = {
+    GND: wires.some((w) => classifyPowerTarget(w) === "GND"),
+    "3V3": wires.some((w) => classifyPowerTarget(w) === "3V3"),
+    "5V": wires.some((w) => classifyPowerTarget(w) === "5V"),
+  };
+
+  const annotatedWires = wires.map((w) => {
+    const pwr = classifyPowerTarget(w);
+    const side = extModNode && w.from_node === extModNode.node_id ? "left" : (modSideMap.get(w.from_node) ?? "left");
+    const sideVi = side === "left" ? "trái" : "phải";
+    if (pwr) {
+      const breadboardRail = pwr === "GND" ? "-GND" : pwr === "3V3" ? "+3V3" : hasExt5v ? "+5V*" : "+5V";
+      const railHuman = pwr === "GND" ? "-GND" : pwr === "3V3" ? "+3V3" : hasExt5v ? "+5V* (Nguồn ngoài)" : "+5V";
+      const schematicRail = pwr === "GND" ? "−GND" : pwr === "3V3" ? "+3V3" : hasExt5v ? "+5V* (Nguồn ngoài)" : "+5V";
+      return {
+        ...w,
+        via_breadboard: true,
+        breadboard_side: side,
+        breadboard_rail: breadboardRail,
+        schematic_to_label: `Breadboard (${sideVi}) ${schematicRail}`,
+        checklist_target_vi: `thanh ${railHuman} của breadboard ${sideVi}`,
+      };
+    }
+    if (w.to_node && w.to_node !== "NODE_MCU") {
+      const targetMod = modById.get(w.to_node);
+      return {
+        ...w,
+        via_breadboard: false,
+        checklist_target_vi: `chân ${w.to_terminal} trên ${targetMod?.instance_label_vi ?? w.to_node}`,
+      };
+    }
+    const pinText = formatSilkscreenPin(w.to_terminal, silkscreenMap);
+    return {
+      ...w,
+      via_breadboard: false,
+      checklist_target_vi: `chân ${pinText} trên ${mcuName}`,
+    };
+  });
+
+  return { annotatedWires, railUsage, hasExt5v };
+}
 
 /**
  * Validate connectivity vs MCU built-in WiFi (BR-03) and normalize required components + automatic relay/power accessories (BR-05).
  */
-export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, previousSnapshot = null }) {
+export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponentsMap, specCard, ownedMap, previousSnapshot = null }) {
+  const mcu = applyComponentOverride(rawMcu);
+  const componentsMap = new Map([...rawComponentsMap.entries()].map(([k, v]) => [k, applyComponentOverride(v)]));
   const mode = specCard.connectivity_mode ?? "OFFLINE";
   if ((mode === "BLYNK" || mode === "SUPABASE_WEB") && !Number(mcu.has_builtin_wifi)) {
     return {
@@ -64,7 +199,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     if (!comp) return { ok: false, httpStatus: 400, code: "ERR_UNKNOWN_COMPONENT", message_vi: `Không tìm thấy linh kiện ${item.component_code} trong Kho.` };
     // BR-15: the tally of a Spec Card saved before an MCU switch may still hold the old board; only the chosen one is used
     if (comp.category === "MCU") continue;
-    if (comp.status !== "ACTIVE") return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: `Linh kiện ${comp.name_vi} đã ngừng sử dụng (ARCHIVED), vui lòng thay thế bằng mã ACTIVE.` };
+    if (comp.status !== "ACTIVE") return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: `Linh kiện ${comp.name_vi} đã ngừng sử dụng, vui lòng thay thế bằng linh kiện đang hỗ trợ.` };
     tally.set(item.component_code, (tally.get(item.component_code) ?? 0) + qty);
   }
 
@@ -74,7 +209,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     for (const code of [...(fn.input_component_codes ?? []), ...(fn.output_component_codes ?? [])]) {
       const comp = componentsMap.get(code);
       if (!comp) return { ok: false, httpStatus: 400, code: "ERR_UNKNOWN_COMPONENT", message_vi: `Chức năng "${fn.title_vi}" tham chiếu linh kiện chưa có trong Kho: ${code}.` };
-      if (comp.status !== "ACTIVE") return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: `Linh kiện ${comp.name_vi} đã ở trạng thái ARCHIVED.` };
+      if (comp.status !== "ACTIVE") return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: `Linh kiện ${comp.name_vi} hiện đang ngừng sử dụng.` };
       if (!tally.has(code)) tally.set(code, 1);
     }
   }
@@ -87,24 +222,29 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   const existingRelays = tally.get(RELAY_CODE) ?? 0;
   if (relayLoadsCount > existingRelays) {
     if (componentsMap.get(RELAY_CODE)?.status !== "ACTIVE") {
-      return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: "Bơm/Quạt cần Module Rơ-le nhưng Rơ-le đang không khả dụng trong Kho, nên không thể nối dây an toàn (BR-05)." };
+      return { ok: false, httpStatus: 409, code: "ERR_ARCHIVED_COMPONENT", message_vi: "Bơm/Quạt cần Module Rơ-le nhưng Rơ-le đang không khả dụng trong Kho, nên không thể nối dây an toàn." };
     }
     tally.set(RELAY_CODE, relayLoadsCount);
   }
 
-  // BR-05: Power consumption & external 5V warning check
+  // BR-05 / B3: Power consumption & external 5V check (any 5V module, >= 1 Servo, relay load, or > 300mA triggers PWR_EXT_5V_2A + common GND)
   let totalBoardRailMa = 0;
   let hasExternalPowerComponent = false;
+  let hasAny5VModule = false;
   const servoCount = tally.get("ACT_SERVO_SG90") ?? 0;
   for (const [code, qty] of tally.entries()) {
-    if (code === mcu.component_code) continue;
+    if (code === mcu.component_code || code === "PWR_EXT_5V_2A") continue;
     const comp = componentsMap.get(code);
     if (!comp) continue;
     if (Number(comp.requires_external_power)) hasExternalPowerComponent = true;
     else totalBoardRailMa += Number(comp.peak_current_ma ?? 0) * qty;
+    const sch = parseJson(comp.pin_schema_json, {});
+    if ((sch.module_terminals ?? []).some((t) => t.connects_to === "POWER_5V" || t.connects_to === "EXT_5V")) {
+      hasAny5VModule = true;
+    }
   }
-  const boardMaxMa = Number(mcu.peak_current_ma ?? 400);
-  const needsExternal5V = hasExternalPowerComponent || servoCount >= 2 || totalBoardRailMa > boardMaxMa;
+  const boardMaxMa = Math.min(Number(mcu.peak_current_ma ?? BOARD_RAIL_SAFE_MA), BOARD_RAIL_SAFE_MA);
+  const needsExternal5V = hasAny5VModule || hasExternalPowerComponent || servoCount >= 1 || totalBoardRailMa > boardMaxMa;
   if (needsExternal5V && !tally.has("PWR_EXT_5V_2A") && componentsMap.get("PWR_EXT_5V_2A")?.status === "ACTIVE") {
     tally.set("PWR_EXT_5V_2A", 1);
   }
@@ -158,8 +298,8 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     if (t === "ADC") return 4;
     if (t === "PWM") return 5;
     if (t === "ONEWIRE" || t === "DIGITAL_ARRAY" || t === "DIGITAL_DUAL") return 6;
-    if (t === "DIGITAL_OUT") return 7;
-    if (t === "DIGITAL_IN") return 8;
+    if (t === "DIGITAL_IN" || t === "DIGITAL_IN_PULLUP") return 7;
+    if (t === "DIGITAL_OUT") return 8;
     return 9;
   };
   instances.sort((a, b) => priorityScore(a) - priorityScore(b));
@@ -170,32 +310,53 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   const relayOfLoad = new Map(relayLoads.map((load, i) => [load.instance_key, relayInstances[i]]));
   const loadOfRelay = new Map(relayLoads.map((load, i) => [relayInstances[i].instance_key, load]));
 
-  const allocatePin = (cap, preferredPinId, allowDigitalFallback = false) => {
+  const allocatePin = (cap, preferredPinId, allowDigitalFallback = false, termMeta = {}) => {
+    const isInputCap = ["DIGITAL_IN", "DIGITAL_IN_PULLUP", "ADC", "ONEWIRE", "UART_RX"].includes(cap);
+    const isBootPinSafe = (p, requiredCap) => {
+      if (!p.boot_level) return true;
+      if (["DIGITAL_IN", "DIGITAL_IN_PULLUP", "ADC", "ONEWIRE", "UART_RX"].includes(requiredCap)) {
+        // Push-pull sensors switch between active_level and idle_level; never assign if either opposes boot_level
+        return Boolean(termMeta.active_level && termMeta.idle_level && termMeta.active_level === p.boot_level && termMeta.idle_level === p.boot_level);
+      }
+      const idleOut = termMeta.idle_output_level ?? "LOW";
+      return p.boot_level === idleOut && termMeta.output_safe_for_low_boot !== false;
+    };
+
     const isOk = (p, requiredCap) =>
       p &&
       !forbidden.has(p.pin_id) &&
       !usedPins.has(p.pin_id) &&
       (p.caps ?? []).includes(requiredCap) &&
-      !(requiredCap === "DIGITAL_OUT" && p.input_only) &&
-      !(requiredCap === "PWM" && p.input_only);
+      !(["DIGITAL_OUT", "PWM", "DIGITAL_IN_PULLUP"].includes(requiredCap) && p.input_only) &&
+      !(requiredCap === "DIGITAL_IN_PULLUP" && p.no_pullup) &&
+      isBootPinSafe(p, requiredCap);
 
     if (preferredPinId && isOk(pinMap.get(preferredPinId), cap)) {
       usedPins.add(preferredPinId);
       return pinMap.get(preferredPinId);
     }
-    // Prefer input_only pins (GPIO34-39) first for DIGITAL_IN to save versatile pins!
-    const ordered = [...pins].sort((a, b) => {
-      if (cap === "DIGITAL_IN" && Boolean(a.input_only) !== Boolean(b.input_only)) return a.input_only ? -1 : 1;
-      if (Boolean(a.boot_sensitive) !== Boolean(b.boot_sensitive)) return a.boot_sensitive ? 1 : -1;
-      return 0;
-    });
+
+    const orderFor = (targetCap) =>
+      [...pins].sort((a, b) => {
+        if (targetCap === "DIGITAL_IN" && Boolean(a.input_only) !== Boolean(b.input_only)) return a.input_only ? -1 : 1;
+        if (targetCap === "DIGITAL_OUT" && Boolean(a.prefer_simple_output) !== Boolean(b.prefer_simple_output)) {
+          return a.prefer_simple_output ? -1 : 1;
+        }
+        if (targetCap === "DIGITAL_IN" && Boolean(a.prefer_simple_output) !== Boolean(b.prefer_simple_output)) {
+          return a.prefer_simple_output ? 1 : -1;
+        }
+        if (Boolean(a.boot_sensitive) !== Boolean(b.boot_sensitive)) return a.boot_sensitive ? 1 : -1;
+        return 0;
+      });
+
+    const ordered = orderFor(cap);
     const match = ordered.find((p) => isOk(p, cap));
     if (match) {
       usedPins.add(match.pin_id);
       return match;
     }
-    if (allowDigitalFallback) {
-      const fb = ordered.find((p) => isOk(p, "DIGITAL_IN"));
+    if (allowDigitalFallback && isInputCap) {
+      const fb = orderFor("DIGITAL_IN").find((p) => isOk(p, "DIGITAL_IN"));
       if (fb) {
         usedPins.add(fb.pin_id);
         return { ...fb, used_fallback_digital: true };
@@ -212,15 +373,16 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
   const powerWarnings = [];
   const moduleNodes = [];
   const activeLeft = new Set(["3V3", "GND"]);
-  const activeRight = new Set(["5V", "GND"]);
+  const activeRight = new Set(["GND"]);
   let wireIdx = 1;
   let colorIdx = 0;
 
   if (needsExternal5V) {
+    const pin5vName = formatSilkscreenPin("5V", mcuSchema.board_silkscreen);
     powerWarnings.push({
       severity: "HIGH",
       title_vi: "Bắt buộc dùng Nguồn phụ 5V ngoài & Nối chung GND",
-      message_vi: `Mạch tiêu thụ dòng đỉnh cao (${totalBoardRailMa} mA trên rail mạch hoặc có Bơm/Quạt/Rơ-le/${servoCount} Servo). Tuyệt đối không lấy nguồn trực tiếp từ chân 5V của ${mcu.name_vi}; hãy cấp bằng Nguồn phụ 5V-2A và BẮT BUỘC nối chung dây GND với mạch.`,
+      message_vi: `Mạch có linh kiện dùng 5V (${totalBoardRailMa} mA trên rail mạch${servoCount > 0 ? `, gồm ${servoCount} Servo` : ""}${hasExternalPowerComponent ? ", có Bơm/Quạt/Rơ-le" : ""}). Tuyệt đối không lấy nguồn 5V trực tiếp từ chân ${pin5vName} của ${mcu.name_vi}; hệ thống đã cấp toàn bộ đường +5V qua Nguồn phụ 5V-2A ngoài — BẮT BUỘC nối chung dây GND với ${mcu.name_vi}.`,
     });
   }
 
@@ -228,7 +390,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     powerWarnings.push({
       severity: "HIGH",
       title_vi: "Thử Rơ-le trước khi nối Bơm/Quạt",
-      message_vi: "Dương nguồn phụ 5V vào chân COM, chân NO của Rơ-le ra cực dương Bơm/Quạt. Nạp code và kiểm tra Rơ-le nhả khi chưa kích rồi mới nối tải; nếu Rơ-le đóng ngay lúc nghỉ thì module kích mức THẤP, hãy đổi RELAY_MUC_BAT trong code thành LOW.",
+      message_vi: `Dương nguồn phụ 5V vào chân COM, chân NO của Rơ-le ra cực dương Bơm/Quạt. Nạp code và kiểm tra Rơ-le nhả khi chưa kích rồi mới nối tải; nếu Rơ-le đóng ngay lúc nghỉ thì module kích mức THẤP, hãy đổi ${RELAY_ACTIVE_MACRO} trong code thành LOW.`,
     });
   }
 
@@ -239,7 +401,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
       node_id: inst.node_id,
       component_code: inst.component_code,
       instance_label_vi: inst.label,
-      terminals: [...terminals.map((t) => t.terminal), ...(drivenLoad ? ["COM", "NO"] : [])],
+      terminals: [...new Set([...terminals.map((t) => t.terminal), ...(drivenLoad ? ["COM", "NO"] : [])])],
     });
     if (drivenLoad) {
       wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: "COM", to_node: "NODE_MCU", to_terminal: "EXT_5V", wire_role: "EXT_5V", color_hex: WIRE_COLORS.EXT_5V.hex, color_name_vi: WIRE_COLORS.EXT_5V.name });
@@ -251,6 +413,27 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         severity: "HIGH",
         title_vi: "Cảnh báo điện áp 3.3V cho RFID RC522",
         message_vi: inst.schema.voltage_warning_vi ?? "Chân 3.3V của RFID RC522 BẮT BUỘC cắm vào chân 3V3 (cấm cắm 5V gây cháy chip).",
+      });
+    }
+
+    const mcuLogicV = Number(mcu.logic_voltage_v ?? 3.3);
+    const compLogicV = Number(inst.comp.logic_voltage_v ?? 3.3);
+    const inputSignalTerms = terminals.filter((t) => ["DIGITAL_IN", "ADC", "ONEWIRE", "UART_RX"].includes(t.connects_to));
+    const needsInputDivider = compLogicV > mcuLogicV && inputSignalTerms.length > 0;
+    if (needsInputDivider) {
+      const termList = inputSignalTerms.map((t) => t.terminal).join(", ");
+      powerWarnings.push({
+        severity: "HIGH",
+        title_vi: `Cần chia áp tín hiệu ${compLogicV}V → ${mcuLogicV}V cho ${inst.label}`,
+        message_vi: `Chân ${termList} của ${inst.label} xuất tín hiệu mức ${compLogicV}V trong khi ${mcu.name_vi} dùng logic ${mcuLogicV}V. Hãy mắc bộ chia áp (trở 1 kΩ từ chân ${termList} tới chân GPIO, trở 2 kΩ từ chân GPIO xuống GND) để bảo vệ vi điều khiển.`,
+      });
+    }
+    const mcuOutputTerms = terminals.filter((t) => ["SPI_MOSI", "SPI_SCK", "DIGITAL_OUT", "PWM", "UART_TX"].includes(t.connects_to));
+    if (mcuLogicV > compLogicV && inst.comp.operating_voltage === "3.3V" && mcuOutputTerms.length > 0) {
+      powerWarnings.push({
+        severity: "HIGH",
+        title_vi: `Cảnh báo mức logic ${mcuLogicV}V → 3.3V cho ${inst.label}`,
+        message_vi: `${mcu.name_vi} xuất tín hiệu mức ${mcuLogicV}V trong khi ${inst.label} là chip 3.3V. Khuyên dùng module chuyển mức logic ${mcuLogicV}V↔3.3V hoặc bộ chia áp (1 kΩ + 2 kΩ) trên các chân nhận tín hiệu từ MCU (${mcuOutputTerms.map((t) => t.terminal).join(", ")}).`,
       });
     }
 
@@ -278,6 +461,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
 
     for (const term of terminals) {
       const cto = term.connects_to;
+      if (cto === "RELAY_COM" || cto === "RELAY_NO") continue;
       if (cto === "GND") {
         wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: term.terminal, to_node: "NODE_MCU", to_terminal: "GND", wire_role: "GND", color_hex: WIRE_COLORS.GND.hex, color_name_vi: WIRE_COLORS.GND.name });
         continue;
@@ -292,7 +476,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         continue;
       }
       if (cto === "POWER_5V" || cto === "EXT_5V") {
-        const useExt = cto === "EXT_5V" || (needsExternal5V && (inst.component_code === "ACT_SERVO_SG90" || inst.component_code === "ACT_RELAY_1CH"));
+        const useExt = cto === "EXT_5V" || needsExternal5V;
         wires.push({
           wire_id: `W-${String(wireIdx++).padStart(2, "0")}`,
           from_node: inst.node_id,
@@ -379,23 +563,47 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         continue;
       }
 
-      // Single GPIO / ADC / PWM / ONEWIRE pin
+      // Single GPIO / ADC / PWM / ONEWIRE / DIGITAL_IN_PULLUP pin
       const preferred = prevMap.get(`${inst.instance_key}:${term.terminal}`);
-      const allocated = allocatePin(cto, preferred, Boolean(inst.schema.supports_digital_fallback));
+      const termMeta = {
+        active_level: term.active_level ?? inst.schema.active_level,
+        idle_level: term.idle_level ?? inst.schema.idle_level,
+        idle_output_level: term.idle_output_level ?? inst.schema.idle_output_level,
+        output_safe_for_low_boot: inst.schema.output_safe_for_low_boot,
+      };
+      const allocated = allocatePin(cto, preferred, Boolean(inst.schema.supports_digital_fallback), termMeta);
       if (!allocated) {
         return {
           ok: false,
           httpStatus: 422,
           code: "ERR_INSUFFICIENT_PINS",
-          message_vi: `Mạch ${mcu.name_vi} không đủ chân loại ${cto} cho linh kiện "${inst.label}". Hãy đổi lên mạch ESP32 DevKit V1 hoặc giảm bớt chức năng phụ.`,
+          message_vi: `Mạch ${mcu.name_vi} không đủ chân an toàn loại ${cto} cho linh kiện "${inst.label}"${mcu.component_code === "MCU_ESP8266_NODEMCU" ? " (các chân D3/D4/D8 bị khóa để tránh lỗi khởi động boot)" : ""}. Hãy đổi lên mạch ESP32 DevKit V1 hoặc giảm bớt chức năng phụ.`,
           resolution_options: mcu.component_code !== "MCU_ESP32_DEVKIT_V1" ? [{ action: "SWITCH_MCU", target_mcu: "MCU_ESP32_DEVKIT_V1", label_vi: "Đổi sang ESP32 DevKit V1 (nhiều chân GPIO & 6 chân ADC1)" }] : [],
         };
+      }
+      if (allocated.used_fallback_digital) {
+        const wantsAnalog = (specCard.functions ?? []).some(
+          (f) =>
+            f.enabled !== false &&
+            (f.input_component_codes ?? []).includes(inst.component_code) &&
+            (/%|phan tram|gia tri|lcd|dht|nhiet do|do am|nong do/i.test(`${f.title_vi} ${f.condition_vi}`) ||
+              (f.output_component_codes ?? []).includes("DSP_LCD_1602_I2C") ||
+              mode !== "OFFLINE"),
+        );
+        powerWarnings.push({
+          severity: "INFO",
+          title_vi: `${inst.label} chuyển sang chân DO (ngưỡng biến trở)`,
+          message_vi: `${inst.label} dùng chân DO (bật/tắt theo ngưỡng chỉnh bằng biến trở trên module) vì ${mcu.name_vi} chỉ có 1 chân analog A0.${wantsAnalog ? " Chức năng có nhu cầu đo giá trị analog/phần trăm — gợi ý đổi sang ESP32 DevKit V1 để có 6 kênh ADC1." : ""}`,
+        });
       }
       // An analog module read as a digital threshold is wired from its DO pin, not from A0
       const terminalName = allocated.used_fallback_digital ? "DO" : term.terminal;
       const col = SIGNAL_PALETTE[colorIdx++ % SIGNAL_PALETTE.length];
       if (allocated.input_only || cto === "ADC") activeLeft.add(allocated.pin_id);
       else activeRight.add(allocated.pin_id);
+      const wireNotes = [];
+      if (allocated.used_fallback_digital) wireNotes.push("Dùng chân DO (bật/tắt theo ngưỡng chỉnh bằng biến trở trên module vì ESP8266 chỉ có 1 chân A0).");
+      if (needsInputDivider && ["DIGITAL_IN", "ADC", "ONEWIRE"].includes(cto)) wireNotes.push(`Mắc qua cầu chia áp 1 kΩ + 2 kΩ (hạ tín hiệu ${compLogicV}V → ${mcuLogicV}V an toàn cho chân MCU).`);
       wires.push({
         wire_id: `W-${String(wireIdx++).padStart(2, "0")}`,
         from_node: inst.node_id,
@@ -405,7 +613,7 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
         wire_role: "SIGNAL_GPIO",
         color_hex: col.hex,
         color_name_vi: col.name,
-        note_vi: allocated.used_fallback_digital ? "Đã tự động chuyển sang chân đọc ngưỡng Digital (xoay biến trở xanh trên module)." : undefined,
+        note_vi: wireNotes.length ? wireNotes.join(" ") : undefined,
       });
       pinConstants.push({
         macro_name: `PIN_${macroBase(inst.instance_key)}_${macroBase(terminalName)}`,
@@ -422,27 +630,108 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
     }
   }
 
-  // Step-by-step wiring checklist (Safety first: GND -> 3.3V -> 5V/EXT_5V -> Signals)
-  const sortedWires = [...wires].sort((a, b) => {
+  const { annotatedWires, railUsage, hasExt5v } = annotateSchematicRouting({
+    mcuName: mcu.name_vi,
+    silkscreenMap: mcuSchema.board_silkscreen ?? {},
+    moduleNodes,
+    wires,
+    activeLeft,
+    activeRight,
+  });
+  if (!hasExt5v && railUsage["5V"]) activeRight.add("5V");
+
+  // Step-by-step wiring checklist (Safety first: GND -> 3.3V -> 5V/EXT_5V -> Signals), derived from annotatedWires
+  const sortedWires = [...annotatedWires].sort((a, b) => {
     const rank = (r) => (r === "GND" ? 1 : r === "POWER_3V3" ? 2 : r === "POWER_5V" || r === "EXT_5V" ? 3 : 4);
     return rank(a.wire_role) - rank(b.wire_role);
   });
-  const stepByStepChecklist = sortedWires.map((w, idx) => {
-    const mod = moduleNodes.find((m) => m.node_id === w.from_node);
-    const target = w.to_terminal === "EXT_5V" ? "Nguồn phụ 5V ngoài" : w.to_node === "NODE_MCU" ? mcu.name_vi : (moduleNodes.find((m) => m.node_id === w.to_node)?.instance_label_vi ?? w.to_node);
-    const phase =
-      w.wire_role === "GND"
-        ? "Bước nối đất chung (GND)"
-        : w.wire_role === "POWER_3V3"
-          ? "Bước cấp nguồn 3.3V (Lưu ý chống cháy)"
-          : w.wire_role === "POWER_5V" || w.wire_role === "EXT_5V"
-            ? "Bước cấp nguồn 5V"
-            : "Bước đấu dây tín hiệu";
+  const modMap = new Map(moduleNodes.map((m) => [m.node_id, m]));
+  const rawSteps = [];
+  if (railUsage.GND || hasExt5v) {
+    rawSteps.push({
+      phase_vi: "Bước nối đất chung (GND)",
+      wire_id: "FEED_GND_TOP",
+      color_hex: WIRE_COLORS.GND.hex,
+      instruction_vi: `Dùng dây màu Đen nối chân GND trên ${mcu.name_vi} vào thanh -GND của breadboard (nối thông cả 2 dải trái & phải).`,
+    });
+  }
+  if (hasExt5v) {
+    rawSteps.push({
+      phase_vi: "Bước nối đất chung (GND)",
+      wire_id: "FEED_EXT_GND",
+      color_hex: WIRE_COLORS.GND.hex,
+      instruction_vi: "Dùng dây màu Đen nối cực âm (-) của Nguồn phụ 5V ngoài vào thanh -GND của breadboard để nối chung mass.",
+    });
+  }
+  for (const w of sortedWires.filter((x) => x.wire_role === "GND")) {
+    const mod = modMap.get(w.from_node);
+    rawSteps.push({
+      phase_vi: "Bước nối đất chung (GND)",
+      wire_id: w.wire_id,
+      color_hex: w.color_hex,
+      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào ${w.checklist_target_vi}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+    });
+  }
+  if (railUsage["3V3"]) {
+    rawSteps.push({
+      phase_vi: "Bước cấp nguồn 3.3V (Lưu ý chống cháy)",
+      wire_id: "FEED_3V3_TOP",
+      color_hex: WIRE_COLORS.POWER_3V3.hex,
+      instruction_vi: `Dùng dây màu Cam nối chân 3V3 trên ${mcu.name_vi} vào thanh +3V3 của breadboard.`,
+    });
+  }
+  for (const w of sortedWires.filter((x) => x.wire_role === "POWER_3V3")) {
+    const mod = modMap.get(w.from_node);
+    rawSteps.push({
+      phase_vi: "Bước cấp nguồn 3.3V (Lưu ý chống cháy)",
+      wire_id: w.wire_id,
+      color_hex: w.color_hex,
+      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào ${w.checklist_target_vi}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+    });
+  }
+  if (hasExt5v) {
+    const pin5vName = formatSilkscreenPin("5V", mcuSchema.board_silkscreen);
+    rawSteps.push({
+      phase_vi: "Bước cấp nguồn 5V",
+      wire_id: "FEED_EXT_5V",
+      color_hex: WIRE_COLORS.POWER_5V.hex,
+      instruction_vi: `Dùng dây màu Đỏ nối cực dương (+) của Nguồn phụ 5V ngoài vào thanh +5V* (Nguồn ngoài) của breadboard (KHÔNG lấy nguồn từ chân ${pin5vName} trên ${mcu.name_vi}).`,
+    });
+  } else if (railUsage["5V"]) {
+    const pin5vName = formatSilkscreenPin("5V", mcuSchema.board_silkscreen);
+    rawSteps.push({
+      phase_vi: "Bước cấp nguồn 5V",
+      wire_id: "FEED_5V_TOP",
+      color_hex: WIRE_COLORS.POWER_5V.hex,
+      instruction_vi: `Dùng dây màu Đỏ nối chân ${pin5vName} trên ${mcu.name_vi} vào thanh +5V của breadboard.`,
+    });
+  }
+  for (const w of sortedWires.filter((x) => x.wire_role === "POWER_5V" || x.wire_role === "EXT_5V")) {
+    const mod = modMap.get(w.from_node);
+    rawSteps.push({
+      phase_vi: "Bước cấp nguồn 5V",
+      wire_id: w.wire_id,
+      color_hex: w.color_hex,
+      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào ${w.checklist_target_vi}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+    });
+  }
+  for (const w of sortedWires.filter((x) => !["GND", "POWER_3V3", "POWER_5V", "EXT_5V"].includes(x.wire_role))) {
+    const mod = modMap.get(w.from_node);
+    rawSteps.push({
+      phase_vi: "Bước đấu dây tín hiệu",
+      wire_id: w.wire_id,
+      color_hex: w.color_hex,
+      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào ${w.checklist_target_vi}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+    });
+  }
+  const stepByStepChecklist = rawSteps.map((s, idx) => {
+    const esp32VpVn = idx === 0 && mcu.component_code === "MCU_ESP32_DEVKIT_V1" ? " · Chân 36/39 in là VP/VN trên board" : "";
     return {
       step_id: `STEP-${String(idx + 1).padStart(2, "0")}`,
-      phase_vi: `${idx === 0 ? "Rút cáp USB trước khi cắm • " : ""}${phase}`,
-      wire_id: w.wire_id,
-      instruction_vi: `Dùng dây màu ${w.color_name_vi} nối chân ${w.from_terminal} của ${mod?.instance_label_vi ?? w.from_node} vào chân ${w.to_terminal} trên ${target}.${w.note_vi ? ` (${w.note_vi})` : ""}`,
+      phase_vi: `${idx === 0 ? "Rút cáp USB trước khi cắm • " : ""}${s.phase_vi}${esp32VpVn}`,
+      wire_id: s.wire_id,
+      color_hex: s.color_hex,
+      instruction_vi: s.instruction_vi,
     };
   });
 
@@ -528,13 +817,26 @@ export function runHardwareRuleEngine({ mcu, componentsMap, specCard, ownedMap, 
       extra_owned_items: extraOwnedItems,
       total_additional_cost_vnd: totalAdditionalCostVnd,
       total_saved_vnd: totalSavedVnd,
+      external_5v_required: needsExternal5V,
+      external_5v_owned: (ownedMap.get("PWR_EXT_5V_2A") ?? 0) > 0,
+      external_5v_note_vi: needsExternal5V
+        ? "Mọi module 5V cấp qua Nguồn phụ 5V ngoài (Adapter 5V-2A, sạc dự phòng 5V cắt dây hoặc pin 18650 kèm mạch hạ áp 5V) và bắt buộc nối chung dây GND với vi điều khiển."
+        : null,
     },
     wiringView: {
       layout_mode: "HUB_AND_SPOKE_2D",
       power_warnings: powerWarnings,
-      board_node: { node_id: "NODE_MCU", component_code: mcu.component_code, title_vi: `Mạch chính: ${mcu.name_vi}`, active_pins_left: [...activeLeft], active_pins_right: [...activeRight] },
+      board_node: {
+        node_id: "NODE_MCU",
+        component_code: mcu.component_code,
+        title_vi: `Mạch chính: ${mcu.name_vi}`,
+        active_pins_left: [...activeLeft],
+        active_pins_right: [...activeRight],
+        silkscreen_map: mcuSchema.board_silkscreen ?? {},
+        silkscreen_note_vi: mcuSchema.silkscreen_note_vi ?? null,
+      },
       module_nodes: moduleNodes,
-      wires,
+      wires: annotatedWires,
       pin_constants: pinConstants,
       step_by_step_checklist: stepByStepChecklist,
     },

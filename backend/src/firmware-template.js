@@ -2,6 +2,8 @@
 // Rules it keeps: every pin is a locked constant, every loop step is non-blocking, an actuator is off until a condition or a person turns it on,
 // and the Virtual Pins / telemetry names of the guide come from the same list as the code.
 
+import { RELAY_ACTIVE_MACRO, RELAY_ACTIVE_VALUE, RELAY_IDLE_MACRO, SENSOR_DIGITAL_LOGIC } from "./hardware-engine.js";
+
 const fold = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 /** free text from the Spec Card → safe inside a // comment */
 const comment = (s) => String(s ?? "").replace(/[\p{Cc}\\]+/gu, " ").trim().slice(0, 160);
@@ -75,8 +77,12 @@ function inputModule(inst, board) {
       },
     };
   }
-  if ((code === "SEN_MQ2" || code === "SEN_SOIL_MOISTURE") && any.digital_fallback) {
-    return digital(any.macro_name, code === "SEN_MQ2" ? "LOW" : "HIGH", code === "SEN_MQ2" ? "chân DO của MQ-2 xuống LOW khi có khói, chỉnh ngưỡng bằng biến trở" : "chân DO lên HIGH khi đất khô, chỉnh ngưỡng bằng biến trở");
+  if (code === "SEN_MQ2" && any.digital_fallback) {
+    return digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_MQ2?.active_level ?? "LOW", "chân DO của MQ-2 xuống LOW khi có khói, chỉnh ngưỡng bằng biến trở");
+  }
+  if (code === "SEN_SOIL_MOISTURE" && any.digital_fallback) {
+    const d = digital(any.macro_name, "HIGH", "chân DO lên HIGH khi đất khô, chỉnh ngưỡng bằng biến trở");
+    return { ...d, cond: (text) => (/du am|dat uot|am cao/.test(fold(text)) ? `!kich_${id}` : `kich_${id}`) };
   }
   if (code === "SEN_MQ2") return analog(any.macro_name, { name: "khoi", label: "Nồng độ khói/gas", inverted: false, op: ">", limit: 45 });
   if (code === "SEN_SOIL_MOISTURE") return analog(any.macro_name, { name: "amDat", label: "Độ ẩm đất", inverted: true, op: "<", limit: 40 });
@@ -104,15 +110,15 @@ function inputModule(inst, board) {
       },
     };
   }
-  if (code === "SEN_PIR_HCSR501") return digital(any.macro_name, "HIGH", "PIR lên HIGH khi có người");
-  if (code === "SEN_FLAME") return digital(any.macro_name, "LOW", "chân DO xuống LOW khi thấy lửa");
-  if (code === "SEN_IR_OBSTACLE") return digital(any.macro_name, "LOW", "chân OUT xuống LOW khi có vật cản");
+  if (code === "SEN_PIR_HCSR501") return digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_PIR_HCSR501.active_level, SENSOR_DIGITAL_LOGIC.SEN_PIR_HCSR501.active_meaning_vi);
+  if (code === "SEN_FLAME") return digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_FLAME.active_level, SENSOR_DIGITAL_LOGIC.SEN_FLAME.active_meaning_vi);
+  if (code === "SEN_IR_OBSTACLE") return digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_IR_OBSTACLE.active_level, SENSOR_DIGITAL_LOGIC.SEN_IR_OBSTACLE.active_meaning_vi);
   if (code === "SEN_RAIN") {
-    const d = digital(any.macro_name, "LOW", "chân DO xuống LOW khi có nước mưa");
+    const d = digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_RAIN.active_level, SENSOR_DIGITAL_LOGIC.SEN_RAIN.active_meaning_vi);
     return { ...d, cond: (text) => (/khong mua|tanh|het mua|troi nang/.test(fold(text)) ? `!kich_${id}` : `kich_${id}`) };
   }
   if (code === "SEN_LDR_LIGHT") {
-    const d = digital(any.macro_name, "HIGH", "chân DO lên HIGH khi trời tối");
+    const d = digital(any.macro_name, SENSOR_DIGITAL_LOGIC.SEN_LDR_LIGHT.inactive_level, `${SENSOR_DIGITAL_LOGIC.SEN_LDR_LIGHT.active_meaning_vi}; ${SENSOR_DIGITAL_LOGIC.SEN_LDR_LIGHT.inactive_meaning_vi}`);
     return { ...d, cond: (text) => (/troi nang|du sang|troi sang/.test(fold(text)) && !/\btoi\b/.test(fold(text)) ? `!kich_${id}` : `kich_${id}`) };
   }
   if (code === "COM_RFID_RC522" && pins.SDA && pins.RST) {
@@ -194,8 +200,10 @@ function inputModule(inst, board) {
       cond: () => `kich_${id}`,
     };
   }
-  // a module the admin added later: one plain signal pin can still be read
-  if (Object.keys(pins).length === 1 && any.connects_to === "DIGITAL_IN") return digital(any.macro_name, "HIGH", "module mới trong Kho: kiểm tra lại mức tín hiệu khi kích");
+  // a module the admin added later: one plain signal pin (or digital fallback) can still be read
+  if (Object.keys(pins).length === 1 && (any.connects_to === "DIGITAL_IN" || any.connects_to === "DIGITAL_IN_PULLUP" || any.digital_fallback)) {
+    return digital(any.macro_name, "HIGH", any.digital_fallback ? "dùng chân DO đọc ngưỡng biến trở trên module" : "module mới trong Kho: kiểm tra lại mức tín hiệu khi kích");
+  }
   if (Object.keys(pins).length === 1 && any.connects_to === "ADC") return analog(any.macro_name, { name: "giaTri", label: "Giá trị analog", inverted: false, op: ">", limit: 50 });
   return null;
 }
@@ -324,7 +332,7 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
 
   const L = [];
   if (mode === "BLYNK") {
-    L.push('#define BLYNK_TEMPLATE_ID "TMPL_IOT102_FPT" // Thay bằng Template ID của bạn', '#define BLYNK_TEMPLATE_NAME "IOT102_Project"', '#define BLYNK_AUTH_TOKEN "NHAP_TOKEN_BLYNK_CUA_BAN"', "");
+    L.push('#define BLYNK_TEMPLATE_ID "TMPLxxxxxx" // Thay TMPLxxxxxx bằng Template ID lấy ở Tab 4', '#define BLYNK_TEMPLATE_NAME "IOT102_Project" // Thay bằng tên Template của bạn', '#define BLYNK_AUTH_TOKEN "your_token_here" // Thay your_token_here bằng Auth Token ở Tab 4', "");
     L.push(...(esp32 ? ["#include <WiFi.h>", "#include <BlynkSimpleEsp32.h>"] : ["#include <ESP8266WiFi.h>", "#include <BlynkSimpleEsp8266.h>"]));
   } else if (mode === "SUPABASE_WEB") {
     L.push(...(esp32 ? ["#include <WiFi.h>", "#include <HTTPClient.h>"] : ["#include <ESP8266WiFi.h>", "#include <ESP8266HTTPClient.h>"]), "#include <WiFiClientSecure.h>");
@@ -342,7 +350,13 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
   if (mode === "BLYNK") for (const v of virtualPins) L.push(`#define ${v.macro} ${v.pin} // ${comment(v.label)}`);
   if (inputs.some((m) => m.read.some((x) => x.includes("ADC_MAX")))) L.push(`const long ADC_MAX = ${board.adcMax}; // Dải đọc analog của mạch này`);
   if (outputs.some((m) => m.include?.includes("SERVO"))) L.push("const int GOC_DONG = 0; // Góc servo khi nghỉ", "const int GOC_MO = 90; // Góc servo khi kích");
-  if (outputs.some((m) => m.relay)) L.push("// Module Rơ-le kích mức CAO. Nếu Rơ-le đóng ngay khi chưa kích, đổi HIGH thành LOW trước khi nối Bơm/Quạt.", "const int RELAY_MUC_BAT = HIGH;", "const int RELAY_MUC_TAT = RELAY_MUC_BAT == HIGH ? LOW : HIGH;");
+  if (outputs.some((m) => m.relay)) {
+    L.push(
+      "// Module Rơ-le kích mức CAO. Nếu Rơ-le đóng ngay khi chưa kích, đổi HIGH thành LOW trước khi nối Bơm/Quạt.",
+      `#define ${RELAY_ACTIVE_MACRO} ${RELAY_ACTIVE_VALUE}`,
+      `const int ${RELAY_IDLE_MACRO} = ${RELAY_ACTIVE_MACRO} == HIGH ? LOW : HIGH;`,
+    );
+  }
   if (plan.some((f) => f.events.length)) L.push("const unsigned long GIU_MS = 5000; // Giữ thiết bị mở 5 giây sau khi xác thực đúng");
 
   L.push("", "// ===== Cảm biến, thiết bị và trạng thái =====");
@@ -448,7 +462,7 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
   return {
     firmware_ino_code: L.join("\n"),
     remote_setup_guide_md: guide({ mode, board, plan, virtualPins, includes, manual, relay: outputs.some((m) => m.relay), events: plan.some((f) => f.inputs.includes("COM_RFID_RC522")), unsupported }),
-    virtual_pins: virtualPins.map(({ pin, macro, label, type }) => ({ pin, macro, label, type })),
+    virtual_pins: virtualPins.map(({ pin, macro, label, type, widget, range, write }) => ({ pin, macro, label, type, widget, range, direction: write ? "CONTROL" : "TELEMETRY" })),
     unsupported: [...unsupported],
   };
 }
@@ -460,42 +474,57 @@ const LIBRARY = {
 function guide({ mode, board, plan, virtualPins, includes, manual, relay, events, unsupported }) {
   const libs = [...(mode === "BLYNK" ? ["Blynk"] : []), ...[...includes].map((x) => LIBRARY[x]).filter(Boolean)];
   const out = [];
-  const install = `Mở **Arduino IDE** → *Sketch > Include Library > Manage Libraries*, cài: ${libs.length ? libs.map((x) => `**${x}**`).join(", ") : "không cần thư viện ngoài"}.`;
+  const boardName = board.esp32 ? "ESP32 Dev Module" : board.esp8266 ? "NodeMCU 1.0 (ESP-12E Module)" : "Arduino Uno";
+  const install = `Mở **Arduino IDE** → *Sketch > Include Library > Manage Libraries*, tìm và cài: ${libs.length ? libs.map((x) => `**${x}**`).join(", ") : "không cần thêm thư viện ngoài"}.`;
   if (mode === "BLYNK") {
     out.push(
-      "### Hướng dẫn Cấu hình Điều khiển qua Blynk (Mức 1)",
-      `1. ${install}`,
-      `2. Truy cập [blynk.cloud](https://blynk.cloud), tạo **Template mới** với phần cứng \`${board.esp32 ? "ESP32" : "ESP8266"}\`, kết nối \`WiFi\`.`,
-      "3. Tạo đúng các **Datastream (Virtual Pin)** sau, khớp với hằng số trong file `.ino`:",
-      ...virtualPins.map((v) => `   - **${v.pin}** (\`${v.macro}\`): Kiểu *${v.type}*, giá trị ${v.range}, widget ${v.widget} — ${v.label}`),
-      "4. Chép `BLYNK_TEMPLATE_ID`, `BLYNK_TEMPLATE_NAME`, `BLYNK_AUTH_TOKEN` và thông tin WiFi 2.4 GHz vào đầu file `.ino` rồi nạp code.",
+      "### Hướng dẫn Cấu hình Điều khiển qua Blynk từng bước",
+      "1. **Tạo tài khoản Blynk:** Truy cập [blynk.cloud](https://blynk.cloud), đăng ký miễn phí hoặc đăng nhập tài khoản sẵn có.",
+      `2. **Tạo Template mới:** Vào mục *Templates > + New Template*, đặt tên đồ án, chọn Hardware là \`${board.esp32 ? "ESP32" : "ESP8266"}\` và Connection là \`WiFi\`.`,
+      "3. **Tạo Datastream / Virtual Pin theo đúng đồ án:** Trong tab *Datastreams > + New Datastream > Virtual Pin*, tạo lần lượt các chân ảo khớp với file `.ino`:",
+      ...(virtualPins.length
+        ? virtualPins.map((v) => `   - **${v.pin}** (\`${v.macro}\`): Kiểu *${v.type}*, dải ${v.range}, Widget gợi ý: **${v.widget}** — ${v.label}`)
+        : ["   - Dự án chưa có cảm biến/điều khiển Virtual Pin riêng."]),
+      "4. **Tạo Device & lấy mã xác thực:** Vào *Devices > + New Device > From template*, chọn Template vừa tạo. Mở tab *Device Info* để copy `BLYNK_TEMPLATE_ID`, `BLYNK_TEMPLATE_NAME` và `BLYNK_AUTH_TOKEN`.",
+      "5. **Dán mã và cấu hình WiFi vào đầu file `.ino` (Tab 3):**",
+      "   - Thay `TMPLxxxxxx` trong `#define BLYNK_TEMPLATE_ID` bằng Template ID vừa copy.",
+      "   - Thay `IOT102_Project` trong `#define BLYNK_TEMPLATE_NAME` bằng tên Template của bạn.",
+      "   - Thay `your_token_here` trong `#define BLYNK_AUTH_TOKEN` bằng Auth Token của Device.",
+      "   - Nhập tên WiFi (`WIFI_SSID`) và mật khẩu (`WIFI_PASS`) dùng mạng **WiFi 2.4 GHz**.",
+      `6. **Cài thư viện trong Arduino IDE:** ${install}`,
+      `7. **Chọn Board & Nạp code:** Vào *Tools > Board* chọn **${boardName}**, vào *Tools > Port* chọn cổng COM đang cắm mạch, bấm **Verify (✓)** rồi bấm **Upload (→)**. Mở *Serial Monitor* tốc độ \`115200 baud\` để kiểm tra kết nối WiFi và Blynk.`,
     );
   } else if (mode === "SUPABASE_WEB") {
     out.push(
-      "### Hướng dẫn Kết nối Dữ liệu Web trên Supabase (Mức 1)",
-      `1. ${install}`,
-      "2. Tạo Project trên [supabase.com](https://supabase.com), mở **SQL Editor** và chạy:",
+      "### Hướng dẫn Kết nối Dữ liệu Web trên Supabase từng bước",
+      "1. **Tạo Project Supabase:** Đăng ký/đăng nhập tại [supabase.com](https://supabase.com), bấm *New Project* và chờ khởi tạo cơ sở dữ liệu.",
+      "2. **Tạo bảng dữ liệu:** Mở mục **SQL Editor**, dán và bấm *Run* đoạn lệnh sau:",
       "```sql",
       "CREATE TABLE iot_telemetry (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, metric_name TEXT NOT NULL, metric_value DOUBLE PRECISION, created_at TIMESTAMPTZ DEFAULT now());",
       "ALTER TABLE iot_telemetry ENABLE ROW LEVEL SECURITY;",
       'CREATE POLICY "mach ghi so lieu" ON iot_telemetry FOR INSERT TO anon WITH CHECK (true);',
       'CREATE POLICY "web doc so lieu" ON iot_telemetry FOR SELECT TO anon USING (true);',
       "```",
-      "3. Vào *Project Settings → API*, chép **Project URL** và **anon public key** vào `SUPABASE_URL` (giữ phần `/rest/v1/iot_telemetry`) và `SUPABASE_ANON_KEY`. Không dùng khóa `service_role`.",
-      "4. Mạch gửi mỗi 10 giây một lần, các giá trị `metric_name` gồm:",
+      "3. **Lấy URL & khóa API:** Vào *Project Settings > API*, copy **Project URL** và **anon public key**. Tuyệt đối không dùng khóa `service_role`.",
+      "4. **Dán cấu hình & WiFi vào file `.ino` (Tab 3):** Thay `SUPABASE_URL` (giữ đuôi `/rest/v1/iot_telemetry`), `SUPABASE_ANON_KEY`, `WIFI_SSID` và `WIFI_PASS` (WiFi **2.4 GHz**).",
+      `5. **Cài thư viện trong Arduino IDE:** ${install}`,
+      `6. **Chọn Board & Nạp code:** Vào *Tools > Board* chọn **${boardName}**, chọn đúng cổng COM ở *Tools > Port*, bấm **Upload (→)** và mở *Serial Monitor* (\`115200 baud\`) để kiểm tra mạch gửi dữ liệu mỗi 10 giây:`,
       ...virtualPins.filter((v) => v.value).map((v) => `   - \`${v.macro.slice(3).toLowerCase()}\` — ${v.label}`),
-      "5. Trang Web đọc số liệu mới nhất bằng `GET /rest/v1/iot_telemetry?select=*&order=created_at.desc&limit=20` với header `apikey`.",
+      "7. **Đọc dữ liệu lên Web:** Gọi `GET /rest/v1/iot_telemetry?select=*&order=created_at.desc&limit=20` kèm header `apikey` là khóa anon.",
     );
   } else {
     out.push(
-      "### Hướng dẫn Nạp Code & Kiểm tra Tại chỗ (Chế độ Offline)",
-      `1. ${install}`,
-      "2. Mở file `.ino` bằng **Arduino IDE 2.x**, chọn đúng Board và cổng COM.",
-      "3. Bấm **Verify (✓)** để biên dịch, sau đó bấm **Upload (→)**.",
-      "4. Mở **Serial Monitor** ở tốc độ `115200 baud` để xem trạng thái chức năng và số liệu cảm biến mỗi 2 giây.",
+      "### Hướng dẫn Nạp Code & Chạy Tại chỗ (Chế độ Offline) từng bước",
+      `1. **Cài thư viện trong Arduino IDE:** ${install}`,
+      "2. **Mở file `.ino`:** Tải file từ Tab 3 và mở bằng **Arduino IDE 2.x**.",
+      `3. **Chọn đúng Board & cổng COM:** Vào *Tools > Board* chọn **${boardName}**; vào *Tools > Port* chọn đúng cổng COM của cáp USB đang cắm mạch.`,
+      "4. **Biên dịch & Nạp code:** Bấm **Verify (✓)** để kiểm tra không có lỗi cú pháp, sau đó bấm **Upload (→)** và chờ thông báo *Done uploading*.",
+      "5. **Kiểm tra trên Serial Monitor:** Mở *Tools > Serial Monitor*, chọn tốc độ `115200 baud` để theo dõi số liệu cảm biến và trạng thái kích hoạt mỗi 2 giây.",
     );
   }
-  out.push("", "### Kiểm tra từng chức năng");
+  out.push("", "### Kiểm tra từng chức năng & Lưu ý chân board");
+  if (board.esp32) out.push("- **Tên chân in trên ESP32 DevKit V1:** Chân nguồn 5V in là **VIN (5V)**, chân 36/39 in là **VP/VN** (các module 5V cấp qua nguồn phụ 5V ngoài, nối chung **GND**).");
+  else if (board.esp8266) out.push("- **Tên chân in trên NodeMCU ESP8266:** Chân nguồn 5V in là **VIN (5V)** (hoặc **VU** trên bản LoLin V3); các module 5V cấp qua nguồn phụ 5V ngoài, nối chung **GND**. Chân **D3/D4/D8** liên quan boot nên hệ thống chỉ dùng đầu ra an toàn.");
   if (relay) out.push("- **Rơ-le:** thử khi CHƯA nối Bơm/Quạt. Rơ-le phải nhả lúc nghỉ; nếu đóng ngay thì đổi `RELAY_MUC_BAT` thành `LOW` rồi nạp lại.");
   if (manual.length) out.push(`- **Bật tay:** gõ ${manual.filter((f) => f.n <= 9).map((f) => `\`${f.n}\` (${f.title_vi})`).join(", ")} trong Serial Monitor để bật, gõ lại để tắt.`);
   if (events) out.push("- **Thẻ RFID:** quẹt thẻ, chép UID hiện trên Serial Monitor vào `uidHopLe_...`. Khi chưa điền, không thẻ nào mở được cửa.");

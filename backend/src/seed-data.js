@@ -1,5 +1,10 @@
 // Dữ liệu mẫu chuẩn IOT102 (Đại học FPT): 3 MCU trường phát + 21 linh kiện chuẩn + 5 chủ đề mẫu + đồ án demo.
 
+import { mergeComponentsCatalog } from "./component-overrides.js";
+import { buildFirmware } from "./firmware-template.js";
+import { runHardwareRuleEngine } from "./hardware-engine.js";
+import { validateFirmwareOutputGate } from "./output-gate.js";
+
 const MCU_UNO_SCHEMA = {
   board_family: "ARDUINO_UNO",
   power_rails: ["5V", "3V3", "GND"],
@@ -83,116 +88,48 @@ const modSchema = (interfaceType, terminals, extra = {}) => ({
   ...extra,
 });
 
-const DEFAULT_SNAPSHOT_DATA = {
-  locked_spec_json: {
-    mcu_component_code: "MCU_ESP32_DEVKIT_V1",
-    connectivity_mode: "BLYNK",
-    functions: [
-      {
-        func_id: "FN-01",
-        title_vi: "Phát hiện khói & khí gas báo cháy",
-        enabled: true,
-        input_component_codes: ["SEN_MQ2"],
-        condition_vi: "Giá trị khói MQ-2 > 1800 trên ADC 12-bit",
-        output_component_codes: ["ACT_BUZZER_ACTIVE", "ACT_LED_MODULE"],
-        remote_sync: "Gửi cảnh báo cháy lên Blynk V1",
-      },
-      {
-        func_id: "FN-02",
-        title_vi: "Đo nhiệt độ & độ ẩm hiển thị LCD",
-        enabled: true,
-        input_component_codes: ["SEN_DHT11"],
-        condition_vi: "Đọc định kỳ mỗi 2 giây và hiển thị lên LCD 1602",
-        output_component_codes: ["DSP_LCD_1602_I2C"],
-        remote_sync: "Đồng bộ nhiệt độ (V2) & độ ẩm (V3) lên Blynk",
-      },
-      {
-        func_id: "FN-03",
-        title_vi: "Mở cửa bằng thẻ từ RFID",
-        enabled: true,
-        input_component_codes: ["COM_RFID_RC522"],
-        condition_vi: "Quẹt đúng UID thẻ hợp lệ đã lưu",
-        output_component_codes: ["ACT_SERVO_SG90"],
-        remote_sync: "Ghi trạng thái cửa lên Blynk V4",
-      },
-    ],
-    required_components_tally: [
-      { component_code: "MCU_ESP32_DEVKIT_V1", qty_required: 1 },
-      { component_code: "SEN_MQ2", qty_required: 1 },
-      { component_code: "SEN_DHT11", qty_required: 1 },
-      { component_code: "COM_RFID_RC522", qty_required: 1 },
-      { component_code: "ACT_BUZZER_ACTIVE", qty_required: 1 },
-      { component_code: "ACT_LED_MODULE", qty_required: 1 },
-      { component_code: "ACT_SERVO_SG90", qty_required: 1 },
-      { component_code: "DSP_LCD_1602_I2C", qty_required: 1 },
-    ],
-  },
-  bom_json: {
-    reused_items: [
-      { component_code: "MCU_ESP32_DEVKIT_V1", name_vi: "ESP32 DevKit V1 (WiFi + BLE)", qty: 1, unit_price_vnd: 110000, cost_vnd: 0 },
-      { component_code: "SEN_DHT11", name_vi: "Cảm biến nhiệt độ & độ ẩm DHT11", qty: 1, unit_price_vnd: 25000, cost_vnd: 0 },
-      { component_code: "COM_RFID_RC522", name_vi: "Module đọc thẻ từ RFID RC522 (3.3V)", qty: 1, unit_price_vnd: 35000, cost_vnd: 0 },
-    ],
-    to_buy_items: [
-      { component_code: "SEN_MQ2", name_vi: "Cảm biến khí gas & khói MQ-2", qty: 1, unit_price_vnd: 30000, cost_vnd: 30000, purchase_url: "https://shopee.vn/search?keyword=cam+bien+mq2" },
-      { component_code: "ACT_BUZZER_ACTIVE", name_vi: "Còi báo động Buzzer 5V/3.3V", qty: 1, unit_price_vnd: 8000, cost_vnd: 8000, purchase_url: "https://shopee.vn/search?keyword=coi+buzzer+5v" },
-      { component_code: "ACT_LED_MODULE", name_vi: "Đèn LED đơn / Module LED", qty: 1, unit_price_vnd: 10000, cost_vnd: 10000, purchase_url: "https://shopee.vn/search?keyword=module+led+arduino" },
-      { component_code: "ACT_SERVO_SG90", name_vi: "Động cơ góc Servo SG90", qty: 1, unit_price_vnd: 25000, cost_vnd: 25000, purchase_url: "https://shopee.vn/search?keyword=servo+sg90" },
-      { component_code: "DSP_LCD_1602_I2C", name_vi: "Màn hình LCD 1602 kèm module I2C", qty: 1, unit_price_vnd: 45000, cost_vnd: 45000, purchase_url: "https://shopee.vn/search?keyword=lcd+1602+i2c" },
-    ],
-    total_additional_cost_vnd: 118000,
-    total_saved_vnd: 170000,
-  },
-  wiring_view_json: {
-    layout_mode: "HUB_AND_SPOKE_2D",
-    power_warnings: [
-      {
-        severity: "HIGH",
-        title_vi: "Lưu ý điện áp 3.3V cho RFID RC522",
-        message_vi: "Chân nguồn 3.3V của RFID RC522 BẮT BUỘC cắm vào chân 3V3 trên ESP32 (cấm cắm 5V gây cháy chip RC522).",
-      },
-    ],
-    board_node: {
-      node_id: "NODE_MCU",
-      component_code: "MCU_ESP32_DEVKIT_V1",
-      title_vi: "Mạch chính: ESP32 DevKit V1",
-      active_pins_left: ["3V3", "GND", "GPIO34", "GPIO32", "GPIO13", "GPIO14"],
-      active_pins_right: ["5V", "GND", "GPIO23", "GPIO22", "GPIO21", "GPIO19", "GPIO18", "GPIO4"],
+const DEFAULT_PROJECT1_SPEC = {
+  mcu_component_code: "MCU_ESP32_DEVKIT_V1",
+  connectivity_mode: "BLYNK",
+  functions: [
+    {
+      func_id: "FN-01",
+      title_vi: "Phát hiện khói & khí gas báo cháy",
+      enabled: true,
+      input_component_codes: ["SEN_MQ2"],
+      condition_vi: "Nồng độ khói MQ-2 vượt ngưỡng (> 50%)",
+      output_component_codes: ["ACT_BUZZER_ACTIVE", "ACT_LED_MODULE"],
+      remote_sync: "Gửi cảnh báo cháy lên Blynk",
     },
-    module_nodes: [
-      { node_id: "NODE_MOD_1", component_code: "SEN_MQ2", instance_label_vi: "Cảm biến khói MQ-2", terminals: ["VCC", "GND", "A0"] },
-      { node_id: "NODE_MOD_2", component_code: "SEN_DHT11", instance_label_vi: "Nhiệt ẩm DHT11", terminals: ["VCC", "GND", "DATA"] },
-      { node_id: "NODE_MOD_3", component_code: "DSP_LCD_1602_I2C", instance_label_vi: "LCD 1602 I2C (0x27)", terminals: ["VCC", "GND", "SDA", "SCL"] },
-      { node_id: "NODE_MOD_4", component_code: "COM_RFID_RC522", instance_label_vi: "RFID RC522 (3.3V)", terminals: ["3.3V", "GND", "SDA", "SCK", "MOSI", "MISO", "RST"] },
-      { node_id: "NODE_MOD_5", component_code: "ACT_SERVO_SG90", instance_label_vi: "Servo SG90", terminals: ["VCC", "GND", "PWM"] },
-      { node_id: "NODE_MOD_6", component_code: "ACT_BUZZER_ACTIVE", instance_label_vi: "Còi Buzzer", terminals: ["VCC", "GND", "IN"] },
-      { node_id: "NODE_MOD_7", component_code: "ACT_LED_MODULE", instance_label_vi: "Module LED", terminals: ["VCC", "GND", "IN"] },
-    ],
-    wires: [
-      { wire_id: "W-01", from_node: "NODE_MOD_1", from_terminal: "GND", to_node: "NODE_MCU", to_terminal: "GND", wire_role: "GND", color_hex: "#171717", color_name_vi: "Đen" },
-      { wire_id: "W-02", from_node: "NODE_MOD_1", from_terminal: "VCC", to_node: "NODE_MCU", to_terminal: "5V", wire_role: "POWER_5V", color_hex: "#DC2626", color_name_vi: "Đỏ" },
-      { wire_id: "W-03", from_node: "NODE_MOD_1", from_terminal: "A0", to_node: "NODE_MCU", to_terminal: "GPIO34", wire_role: "SIGNAL_GPIO", color_hex: "#16A34A", color_name_vi: "Xanh lá" },
-      { wire_id: "W-04", from_node: "NODE_MOD_2", from_terminal: "DATA", to_node: "NODE_MCU", to_terminal: "GPIO4", wire_role: "SIGNAL_GPIO", color_hex: "#9333EA", color_name_vi: "Tím" },
-      { wire_id: "W-05", from_node: "NODE_MOD_3", from_terminal: "SDA", to_node: "NODE_MCU", to_terminal: "GPIO21", wire_role: "I2C_SDA", color_hex: "#2563EB", color_name_vi: "Xanh dương" },
-      { wire_id: "W-06", from_node: "NODE_MOD_3", from_terminal: "SCL", to_node: "NODE_MCU", to_terminal: "GPIO22", wire_role: "I2C_SCL", color_hex: "#CA8A04", color_name_vi: "Vàng" },
-      { wire_id: "W-07", from_node: "NODE_MOD_4", from_terminal: "3.3V", to_node: "NODE_MCU", to_terminal: "3V3", wire_role: "POWER_3V3", color_hex: "#EA580C", color_name_vi: "Cam" },
-      { wire_id: "W-08", from_node: "NODE_MOD_4", from_terminal: "SDA", to_node: "NODE_MCU", to_terminal: "GPIO13", wire_role: "SIGNAL_GPIO", color_hex: "#0891B2", color_name_vi: "Ngọc" },
-      { wire_id: "W-09", from_node: "NODE_MOD_4", from_terminal: "RST", to_node: "NODE_MCU", to_terminal: "GPIO14", wire_role: "SIGNAL_GPIO", color_hex: "#DB2777", color_name_vi: "Hồng" },
-      { wire_id: "W-10", from_node: "NODE_MOD_5", from_terminal: "PWM", to_node: "NODE_MCU", to_terminal: "GPIO32", wire_role: "SIGNAL_GPIO", color_hex: "#16A34A", color_name_vi: "Xanh lá" },
-    ],
-    step_by_step_checklist: [
-      { step_id: "STEP-01", phase_vi: "Bước 1: Nối đất chung (GND)", wire_id: "W-01", instruction_vi: "Rút cáp USB khỏi máy tính. Dùng dây màu Đen nối chân GND của các module vào thanh GND chung với ESP32." },
-      { step_id: "STEP-02", phase_vi: "Bước 2: Cấp nguồn 3.3V cho RFID RC522", wire_id: "W-07", instruction_vi: "Dùng dây màu Cam nối chân 3.3V của RFID RC522 vào đúng chân 3V3 trên ESP32 (cấm cắm 5V)." },
-      { step_id: "STEP-03", phase_vi: "Bước 3: Cấp nguồn 5V cho MQ-2, Servo, LCD", wire_id: "W-02", instruction_vi: "Dùng dây màu Đỏ nối chân VCC của MQ-2, LCD 1602 I2C và Servo SG90 vào chân 5V (VIN)." },
-      { step_id: "STEP-04", phase_vi: "Bước 4: Đấu tín hiệu Analog MQ-2", wire_id: "W-03", instruction_vi: "Dùng dây màu Xanh lá nối chân A0 của MQ-2 vào chân GPIO34 (Input-Only ADC1)." },
-      { step_id: "STEP-05", phase_vi: "Bước 5: Đấu dữ liệu DHT11", wire_id: "W-04", instruction_vi: "Dùng dây màu Tím nối chân DATA của DHT11 vào chân GPIO4." },
-      { step_id: "STEP-06", phase_vi: "Bước 6: Đấu bus I2C cho LCD 1602", wire_id: "W-05", instruction_vi: "Nối chân SDA của LCD vào GPIO21 (Xanh dương) và chân SCL vào GPIO22 (Vàng)." },
-      { step_id: "STEP-07", phase_vi: "Bước 7: Đấu chân CS & RST cho RFID", wire_id: "W-08", instruction_vi: "Nối chân SDA(SS) của RC522 vào GPIO13, RST vào GPIO14, và 3 chân SPI (MOSI=23, MISO=19, SCK=18)." },
-      { step_id: "STEP-08", phase_vi: "Bước 8: Đấu chân điều khiển Servo cửa", wire_id: "W-10", instruction_vi: "Dùng dây màu Xanh lá nối dây cam tín hiệu Servo SG90 vào chân GPIO32." },
-    ],
-  },
-  firmware_ino_code: `#define BLYNK_TEMPLATE_ID "TMPL_IOT102_DEMO"\n#define BLYNK_TEMPLATE_NAME "NhaThongMinhIOT102"\n#define BLYNK_AUTH_TOKEN "YOUR_BLYNK_TOKEN"\n\n#include <WiFi.h>\n#include <BlynkSimpleEsp32.h>\n#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\n#include <DHT.h>\n#include <SPI.h>\n#include <MFRC522.h>\n#include <ESP32Servo.h>\n\n// Bảng chân khóa cứng từ Hardware Rule Engine\n#define PIN_MQ2_AO 34\n#define PIN_DHT11_DATA 4\n#define PIN_LCD_SDA 21\n#define PIN_LCD_SCL 22\n#define PIN_RFID_SS 13\n#define PIN_RFID_RST 14\n#define PIN_SERVO_DOOR 32\n\nconst char* WIFI_SSID = "YOUR_WIFI_SSID";\nconst char* WIFI_PASS = "YOUR_WIFI_PASS";\n\nDHT dht(PIN_DHT11_DATA, DHT11);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nMFRC522 rfid(PIN_RFID_SS, PIN_RFID_RST);\nServo doorServo;\nBlynkTimer timer;\n\nvoid docCamBien() {\n  int smoke = analogRead(PIN_MQ2_AO);\n  float t = dht.readTemperature();\n  float h = dht.readHumidity();\n  lcd.setCursor(0, 0);\n  lcd.print("T:"); lcd.print(t, 1); lcd.print("C H:"); lcd.print(h, 0); lcd.print("%  ");\n  lcd.setCursor(0, 1);\n  lcd.print(smoke > 1800 ? "CANH BAO KHOI!" : "An toan       ");\n  Blynk.virtualWrite(V1, smoke > 1800 ? 1 : 0);\n  Blynk.virtualWrite(V2, t);\n  Blynk.virtualWrite(V3, h);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Wire.begin(PIN_LCD_SDA, PIN_LCD_SCL);\n  lcd.init(); lcd.backlight();\n  dht.begin();\n  SPI.begin();\n  rfid.PCD_Init();\n  doorServo.attach(PIN_SERVO_DOOR);\n  doorServo.write(0);\n  Blynk.begin(BLYNK_AUTH_TOKEN, WIFI_SSID, WIFI_PASS);\n  timer.setInterval(2000L, docCamBien);\n}\n\nvoid loop() {\n  Blynk.run();\n  timer.run();\n  if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) {\n    doorServo.write(90);\n    Blynk.virtualWrite(V4, 1);\n    rfid.PICC_HaltA();\n  }\n}\n`,
-  remote_setup_guide_md: `### Hướng dẫn Cấu hình Blynk (Mức 1)\n1. Cài đặt thư viện trong Arduino IDE: **Blynk**, **DHT sensor library**, **LiquidCrystal I2C**, **MFRC522**, **ESP32Servo**.\n2. Tạo Template trên [blynk.cloud](https://blynk.cloud) và khai báo 4 Datastream:\n   - **V1** (Integer 0..1): Cảnh báo khói cháy\n   - **V2** (Double °C): Nhiệt độ phòng\n   - **V3** (Double %): Độ ẩm không khí\n   - **V4** (Integer 0..1): Trạng thái mở cửa RFID\n3. Thay \`BLYNK_TEMPLATE_ID\`, \`BLYNK_AUTH_TOKEN\`, \`WIFI_SSID\`, \`WIFI_PASS\` ở đầu file \`.ino\` rồi bấm Upload.`,
+    {
+      func_id: "FN-02",
+      title_vi: "Đo nhiệt độ & độ ẩm hiển thị LCD",
+      enabled: true,
+      input_component_codes: ["SEN_DHT11"],
+      condition_vi: "Đọc định kỳ mỗi 2 giây và hiển thị lên LCD 1602",
+      output_component_codes: ["DSP_LCD_1602_I2C"],
+      remote_sync: "Đồng bộ nhiệt độ & độ ẩm lên Blynk",
+    },
+    {
+      func_id: "FN-03",
+      title_vi: "Mở cửa bằng thẻ từ RFID",
+      enabled: true,
+      input_component_codes: ["COM_RFID_RC522"],
+      condition_vi: "Quẹt đúng UID thẻ hợp lệ đã lưu",
+      output_component_codes: ["ACT_SERVO_SG90"],
+      remote_sync: "Ghi trạng thái cửa lên Blynk",
+    },
+  ],
+  required_components_tally: [
+    { component_code: "MCU_ESP32_DEVKIT_V1", qty_required: 1 },
+    { component_code: "SEN_MQ2", qty_required: 1 },
+    { component_code: "SEN_DHT11", qty_required: 1 },
+    { component_code: "COM_RFID_RC522", qty_required: 1 },
+    { component_code: "ACT_BUZZER_ACTIVE", qty_required: 1 },
+    { component_code: "ACT_LED_MODULE", qty_required: 1 },
+    { component_code: "ACT_SERVO_SG90", qty_required: 1 },
+    { component_code: "DSP_LCD_1602_I2C", qty_required: 1 },
+  ],
 };
 
 export const ROWS = {
@@ -692,7 +629,7 @@ export const ROWS = {
       mcu_component_code: "MCU_ESP32_DEVKIT_V1",
       connectivity_mode: "BLYNK",
       status: "GENERATED",
-      spec_card_json: JSON.stringify(DEFAULT_SNAPSHOT_DATA.locked_spec_json),
+      spec_card_json: JSON.stringify(DEFAULT_PROJECT1_SPEC),
       generation_count: 1,
       latest_version_no: 1,
     },
@@ -804,7 +741,7 @@ export const ROWS = {
       project_id: 1,
       user_id: 1,
       sender_role: "ASSISTANT",
-      content: "Chào Khôi! Nhóm bạn đã khai báo sẵn mạch ESP32 DevKit, cảm biến DHT11 và thẻ từ RFID RC522. Mình đã ghép sẵn chức năng báo cháy MQ-2, hiển thị LCD 1602 và mở cửa thẻ từ RFID lên Bảng phương án chốt bên phải để bạn kiểm tra.",
+      content: "Chào Khôi! Nhóm bạn đã khai báo sẵn mạch ESP32 DevKit, cảm biến DHT11 và thẻ từ RFID RC522. Mình đã ghép sẵn chức năng báo cháy MQ-2, hiển thị LCD 1602 và mở cửa thẻ từ RFID lên Bảng phương án chốt để bạn kiểm tra.",
       spec_delta_json: JSON.stringify({}),
       model_name: "seed-demo",
       tokens_used: 0,
@@ -819,20 +756,7 @@ export const ROWS = {
       tokens_used: 0,
     },
   ],
-  project_version_snapshots: [
-    {
-      project_id: 1,
-      version_number: 1,
-      locked_spec_json: JSON.stringify(DEFAULT_SNAPSHOT_DATA.locked_spec_json),
-      bom_json: JSON.stringify(DEFAULT_SNAPSHOT_DATA.bom_json),
-      total_additional_cost_vnd: DEFAULT_SNAPSHOT_DATA.bom_json.total_additional_cost_vnd,
-      wiring_view_json: JSON.stringify(DEFAULT_SNAPSHOT_DATA.wiring_view_json),
-      firmware_ino_code: DEFAULT_SNAPSHOT_DATA.firmware_ino_code,
-      remote_setup_guide_md: DEFAULT_SNAPSHOT_DATA.remote_setup_guide_md,
-      diff_summary_json: null,
-      checklist_progress_json: JSON.stringify({ "STEP-01": true, "STEP-02": true }),
-    },
-  ],
+  project_version_snapshots: [],
   unmet_component_requests: [
     {
       project_id: 1,
@@ -856,3 +780,49 @@ export const ROWS = {
     { project_id: 1, from_status: "SPEC_LOCKED", to_status: "GENERATED", reason: "Sinh Snapshot v1 thành công", changed_by: 1, changed_at: new Date(Date.now() - 3500e3).toISOString() },
   ],
 };
+
+/**
+ * Generates the demo project #1 snapshot strictly from runHardwareRuleEngine + buildFirmware so seed data matches all runtime contracts.
+ */
+export function buildSeedProject1Snapshot(components = ROWS.iot_components, ownedItems = ROWS.project_owned_items) {
+  const merged = mergeComponentsCatalog(components);
+  const compMap = new Map(merged.map((c) => [c.component_code, c]));
+  const mcu = compMap.get(DEFAULT_PROJECT1_SPEC.mcu_component_code);
+  const ownedMap = new Map(ownedItems.filter((x) => x.project_id === 1).map((x) => [x.component_code, x.qty_owned]));
+  const hw = runHardwareRuleEngine({ mcu, componentsMap: compMap, specCard: DEFAULT_PROJECT1_SPEC, ownedMap });
+  if (!hw.ok) throw new Error(`Seed Project #1 Rule Engine failed: ${hw.message_vi}`);
+  const fw = buildFirmware({ mcu, spec: hw.lockedSpec, pinConstants: hw.pinConstants });
+  const gate = validateFirmwareOutputGate(fw.firmware_ino_code, hw.pinConstants, {
+    spec: hw.lockedSpec,
+    mcu,
+    mode: hw.lockedSpec.connectivity_mode,
+    virtualPins: fw.virtual_pins,
+    guideMd: fw.remote_setup_guide_md,
+  });
+  if (!gate.ok) throw new Error(`Seed Project #1 Firmware Gate failed: ${gate.errors.join("; ")}`);
+  return {
+    locked_spec_json: hw.lockedSpec,
+    bom_json: hw.bom,
+    wiring_view_json: hw.wiringView,
+    firmware_ino_code: fw.firmware_ino_code,
+    remote_setup_guide_md: fw.remote_setup_guide_md,
+    virtual_pins: fw.virtual_pins,
+  };
+}
+
+const GENERATED_PROJECT1_SNAPSHOT = buildSeedProject1Snapshot();
+ROWS.projects[0].spec_card_json = JSON.stringify(GENERATED_PROJECT1_SNAPSHOT.locked_spec_json);
+ROWS.project_version_snapshots = [
+  {
+    project_id: 1,
+    version_number: 1,
+    locked_spec_json: JSON.stringify(GENERATED_PROJECT1_SNAPSHOT.locked_spec_json),
+    bom_json: JSON.stringify(GENERATED_PROJECT1_SNAPSHOT.bom_json),
+    total_additional_cost_vnd: GENERATED_PROJECT1_SNAPSHOT.bom_json.total_additional_cost_vnd,
+    wiring_view_json: JSON.stringify(GENERATED_PROJECT1_SNAPSHOT.wiring_view_json),
+    firmware_ino_code: GENERATED_PROJECT1_SNAPSHOT.firmware_ino_code,
+    remote_setup_guide_md: GENERATED_PROJECT1_SNAPSHOT.remote_setup_guide_md,
+    diff_summary_json: null,
+    checklist_progress_json: JSON.stringify({ "STEP-01": true, "STEP-02": true }),
+  },
+];

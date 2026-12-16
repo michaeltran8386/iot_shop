@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyComponentOverride } from "./component-overrides.js";
 import { all, close, get, initDb, insert, isPostgres, update } from "./db.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -114,7 +115,7 @@ export async function syncKnowledgeBase({ includeNeedsReview = false } = {}) {
     const is3v3 = compPins.some((p) => /3\.3|VDDIO/i.test(String(p.voltage_domain ?? "")));
     const existing = await get("SELECT id, reference_price_vnd, purchase_url FROM iot_components WHERE component_code = ?", code);
 
-    const payload = {
+    const payload = applyComponentOverride({
       component_code: code,
       name_vi: String(c.canonical_name ?? c.component_id).slice(0, 120),
       category,
@@ -129,7 +130,7 @@ export async function syncKnowledgeBase({ includeNeedsReview = false } = {}) {
       arduino_libraries_json: JSON.stringify([]),
       pin_schema_json: JSON.stringify(pinSchema),
       status: "ACTIVE",
-    };
+    });
 
     if (existing) {
       await update("iot_components", existing.id, { ...payload, updated_at: new Date().toISOString() });

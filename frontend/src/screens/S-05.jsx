@@ -1,10 +1,14 @@
 // S-05 Hồ sơ mạch & Nối dây — Xem 4 tab kết quả giải pháp IOT102: BOM 2 nhóm, Sơ đồ nối dây 2D theo màu + Checklist cắm dây, Code .ino khớp 100% chân, và Hướng dẫn Blynk/Supabase Mức 1 (US-008, US-009, US-010)
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useNarrow } from "../components/DataTable.jsx";
 import { Empty, Failed, Loading } from "../components/States.jsx";
+import { MarkdownText } from "../components/MarkdownText.jsx";
+import { Modal } from "../components/Modal.jsx";
 import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
+import { date } from "../lib/format.js";
 import { changed, moment as playMoment, rise } from "../lib/motion.js";
 import access from "../ux-access.json";
 
@@ -134,6 +138,16 @@ function isMcuPowerPin(pin) {
   return ["GND", "3V3", "3.3V", "5V", "VCC", "VIN"].includes(normTerm(pin));
 }
 
+/** Formats physical silkscreen pin label on the MCU board card (E3), keeping internal pin IDs untouched. */
+function formatSilkscreenPin(pin, silkscreenMap = {}) {
+  const norm = normTerm(pin);
+  const silk = silkscreenMap?.[norm] ?? silkscreenMap?.[pin];
+  if (!silk || normTerm(silk) === norm) return pin;
+  if (norm === "5V") return `${silk} (5V)`;
+  if (norm === "GPIO36" || norm === "GPIO39") return `${pin} (${silk})`;
+  return `${silk} (${pin})`;
+}
+
 /**
  * Builds a clean rounded orthogonal SVG path from polyline waypoints.
  * @param {Array<[number, number]>} rawPoints
@@ -227,7 +241,7 @@ function buildSchematicLayout(wiring) {
   const allKnownPins = new Set([...extraLeft, ...extraRight].map(normTerm));
   if (railUsage.GND && !allKnownPins.has("GND")) extraLeft.add("GND");
   if (railUsage["3V3"] && !allKnownPins.has("3V3") && !allKnownPins.has("3.3V")) extraLeft.add("3V3");
-  if (!hasExt5v && railUsage["5V"] && !allKnownPins.has("5V") && !allKnownPins.has("VIN") && !allKnownPins.has("VCC")) {
+  if (railUsage["5V"] && !allKnownPins.has("5V") && !allKnownPins.has("VIN") && !allKnownPins.has("VCC")) {
     extraLeft.add("5V");
   }
 
@@ -246,7 +260,13 @@ function buildSchematicLayout(wiring) {
   /** @type {any[]} */
   const rightMods = [];
   const feederOf = new Map(wires.filter((w) => w.to_node && w.to_node !== "NODE_MCU").map((w) => [w.from_node, w.to_node]));
+  const hasPrecomputedSides = modules.every((m) => m.side === "left" || m.side === "right");
   for (const m of modules.filter((x) => !feederOf.has(x.node_id))) {
+    if (hasPrecomputedSides) {
+      if (m.side === "right") rightMods.push(m);
+      else leftMods.push(m);
+      continue;
+    }
     const mWires = wires.filter((w) => w.from_node === m.node_id && !classifyPowerTarget(w) && (!w.to_node || w.to_node === "NODE_MCU"));
     const goesLeft = mWires.some((w) => extraLeft.has(w.to_terminal));
     const goesRight = mWires.some((w) => extraRight.has(w.to_terminal));
@@ -282,7 +302,7 @@ function buildSchematicLayout(wiring) {
     terms.sort((a, b) => getTerminalRank(a) - getTerminalRank(b));
 
     const titleLines = wrapLabelLines(m.instance_label_vi ?? m.component_code, 33);
-    const headerH = titleLines.length > 1 ? 52 : 38;
+    const headerH = titleLines.length > 1 ? 42 : 30;
     const rowH = 22;
     const h = headerH + 8 + Math.max(1, terms.length) * rowH + 6;
     return { m, side, titleLines, headerH, rowH, terms, h };
@@ -581,7 +601,8 @@ function buildSchematicLayout(wiring) {
     // Case 2: Power or GND jumper straight into same-side Breadboard rail at exact same Y
     const powerTarget = classifyPowerTarget(w);
     if (powerTarget) {
-      const bbRails = fromSide === "left" ? SC_COLS.leftBbRails : SC_COLS.rightBbRails;
+      const targetSide = w.breadboard_side ?? fromSide;
+      const bbRails = targetSide === "left" ? SC_COLS.leftBbRails : SC_COLS.rightBbRails;
       const tx = bbRails[powerTarget];
       const ty = sy;
       const d = buildOrthoPath([[sx, sy], [tx, ty]], 2);
@@ -597,7 +618,7 @@ function buildSchematicLayout(wiring) {
         powerRole: powerTarget,
         bridgeSegment: null,
         fromLabel: fromBox?.instance_label_vi ?? w.from_node,
-        toLabel: `Breadboard (${fromSide === "left" ? "trái" : "phải"}) ${railHuman}`,
+        toLabel: w.schematic_to_label ?? `Breadboard (${targetSide === "left" ? "trái" : "phải"}) ${railHuman}`,
       };
     }
 
@@ -697,7 +718,7 @@ function buildSchematicLayout(wiring) {
       powerRole: null,
       bridgeSegment,
       fromLabel: fromBox?.instance_label_vi ?? w.from_node,
-      toLabel: `Chân ${w.to_terminal} (${wiring?.board_node?.title_vi ?? "MCU"})`,
+      toLabel: `Chân ${formatSilkscreenPin(w.to_terminal, wiring?.board_node?.silkscreen_map)} (${wiring?.board_node?.title_vi ?? "MCU"})`,
     };
   });
 
@@ -784,22 +805,44 @@ function BreadboardRailStrip({ side, bbTopY, bbBottomY, hasExt5v, activePowerRol
   );
 }
 
+function useTouchDevice() {
+  const [touch, setTouch] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(hover: none)")?.matches ? true : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(hover: none)");
+    if (!mq) return undefined;
+    const sync = () => setTouch(Boolean(mq.matches));
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return touch;
+}
+
 /**
  * Interactive 2D Breadboard + Hub-and-Spoke SVG Wiring Schematic showing every module's exact port pins,
  * Left/Right Breadboard power rails, MCU pins, external 5V rail, and live step/wire inspector.
  * @param {{ wiring: any, activeWireId: string | null, onSelectWire?: (wireId: string | null) => void }} props
  */
 function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
+  const isTouch = useTouchDevice();
   const [hoverWireId, setHoverWireId] = useState(null);
   const [focusedModId, setFocusedModId] = useState(null);
   const svgRef = useRef(null);
   const layout = useMemo(() => buildSchematicLayout(wiring), [wiring]);
+  const silkMap = wiring?.board_node?.silkscreen_map ?? {};
+  const formatMcuPin = (pin) => formatSilkscreenPin(pin, silkMap);
   const effectiveWireId = hoverWireId ?? activeWireId;
   const activeWire = useMemo(
     () => layout.routedWires.find((w) => w.wire_id === effectiveWireId) ?? null,
     [layout.routedWires, effectiveWireId],
   );
-  const activePowerRole = activeWire?.powerRole ?? null;
+  const activeTrunk = useMemo(
+    () => (activeWire ? null : (layout.feederTrunks.find((t) => t.id === effectiveWireId) ?? null)),
+    [layout.feederTrunks, activeWire, effectiveWireId],
+  );
+  const activePowerRole = activeWire?.powerRole ?? activeTrunk?.role ?? null;
   const hasFilter = Boolean(effectiveWireId || focusedModId);
   const isWireHighlighted = (w) => {
     if (effectiveWireId) return effectiveWireId === w.wire_id;
@@ -838,7 +881,7 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
 
   return (
     <div style={{ display: "grid", gap: "8px" }}>
-      <div className={`wire-inspector-bar ${activeWire || focusedModId ? "lit" : ""}`}>
+      <div className={`wire-inspector-bar ${activeWire || activeTrunk || focusedModId ? "lit" : ""}`}>
         {activeWire ? (
           <div className="wire-inspector-main">
             <span className="wire-swatch" style={{ background: activeWire.color_hex ?? "#0d6e6e" }} />
@@ -847,6 +890,13 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
               <code className="mono">(chân {activeWire.from_terminal})</code> ━━▶{" "}
               <strong>{activeWire.toLabel}</strong>
               <span className="muted"> · Dây {activeWire.color_name_vi ?? "tín hiệu"}</span>
+            </span>
+          </div>
+        ) : activeTrunk ? (
+          <div className="wire-inspector-main">
+            <span className="wire-swatch" style={{ background: activeTrunk.color ?? "#0d6e6e" }} />
+            <span>
+              <strong>Đường cấp nguồn chung:</strong> {activeTrunk.label}
             </span>
           </div>
         ) : focusedModId ? (
@@ -858,7 +908,8 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
           </div>
         ) : (
           <span className="muted">
-            Mỗi ô linh kiện đã ghi đủ chân cắm (<code>VCC, GND, AO, DATA, IN, COM, NO</code>). Rê chuột vào dây hoặc chọn linh kiện bên dưới để soi chi tiết.
+            Mỗi ô linh kiện đã ghi đủ chân cắm (<code>VCC, GND, AO, DATA, IN, COM, NO</code>).{" "}
+            {isTouch ? "Chạm vào dây" : "Rê chuột vào dây"} hoặc chọn linh kiện bên dưới để soi chi tiết.
           </span>
         )}
         {(activeWireId || focusedModId) && (
@@ -925,15 +976,16 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
 
           {/* Master Power Feeders (Top MCU -> Breadboards & Bottom External 5V -> Breadboards) */}
           {layout.feederTrunks.map((trunk) => {
-            const isMatchingRail = Boolean(activePowerRole && activePowerRole === trunk.role);
+            const isExactTrunk = effectiveWireId === trunk.id;
+            const isMatchingRail = isExactTrunk || Boolean(activePowerRole && activePowerRole === trunk.role);
             return (
               <path
                 key={trunk.id}
                 d={trunk.d}
                 fill="none"
                 stroke={trunk.color}
-                strokeWidth={isMatchingRail ? 3.5 : 2.1}
-                strokeOpacity={activeWire && !isMatchingRail ? 0.35 : 0.92}
+                strokeWidth={isExactTrunk ? 4.4 : isMatchingRail ? 3.5 : 2.1}
+                strokeOpacity={(activeWire || activeTrunk) && !isMatchingRail ? 0.25 : 0.92}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -959,7 +1011,7 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
               <g key={`L-${pin}`}>
                 <circle cx={c.x} cy={c.y} r="4.2" fill={isDisabled ? "#94a3b8" : "#fbbf24"} stroke="#084c4c" strokeWidth="1.2" />
                 <text x={c.x + 10} y={c.y + 3.5} fill={isDisabled ? "#99f6e4" : "#ffffff"} fontSize="10.5" fontWeight="600" fontFamily="JetBrains Mono, monospace">
-                  {pin}
+                  {formatMcuPin(pin)}
                   {isDisabled ? " (ngắt)" : ""}
                 </text>
               </g>
@@ -975,7 +1027,7 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
                 <circle cx={c.x} cy={c.y} r="4.2" fill={isDisabled ? "#94a3b8" : "#fbbf24"} stroke="#084c4c" strokeWidth="1.2" />
                 <text x={c.x - 10} y={c.y + 3.5} textAnchor="end" fill={isDisabled ? "#99f6e4" : "#ffffff"} fontSize="10.5" fontWeight="600" fontFamily="JetBrains Mono, monospace">
                   {isDisabled ? "(ngắt) " : ""}
-                  {pin}
+                  {formatMcuPin(pin)}
                 </text>
               </g>
             );
@@ -1029,17 +1081,15 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
                   fill={isCardFocused ? "#f0fdfa" : "#f8fafc"}
                 />
                 <line x1={m.x} y1={m.y + m.headerH} x2={m.x + m.w} y2={m.y + m.headerH} stroke="#e2e8f0" strokeWidth="1" />
-                <text x={m.x + 11} y={m.y + 17} fill="#0f172a" fontSize="11" fontWeight="700">
+                <title>{m.instance_label_vi}{m.component_code ? ` (Mã kho: ${m.component_code})` : ""}</title>
+                <text x={m.x + 11} y={m.y + 18} fill="#0f172a" fontSize="11" fontWeight="700">
                   {m.titleLines[0]}
                 </text>
                 {m.titleLines[1] && (
-                  <text x={m.x + 11} y={m.y + 31} fill="#0f172a" fontSize="11" fontWeight="700">
+                  <text x={m.x + 11} y={m.y + 33} fill="#0f172a" fontSize="11" fontWeight="700">
                     {m.titleLines[1]}
                   </text>
                 )}
-                <text x={m.x + 11} y={m.y + m.headerH - 6} fill="#64748b" fontSize="9" fontFamily="JetBrains Mono, monospace">
-                  {m.component_code}
-                </text>
 
                 {m.ports.map((p) => {
                   const isLit = Boolean(p.wire && isWireHighlighted(p.wire));
@@ -1131,9 +1181,79 @@ function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
   );
 }
 
+/**
+ * Auto-builds the wire color legend strictly from the wire colors active in this schematic,
+ * ensuring purple/green/teal/pink signal wires never go unlisted and Breadboard rail rules are clear.
+ * @param {{ wiring: any }} props
+ */
+function WireColorLegend({ wiring }) {
+  const legendItems = useMemo(() => {
+    const wires = Array.isArray(wiring?.wires) ? wiring.wires : [];
+    const hasExt5v = wires.some((w) => w.to_terminal === "EXT_5V" || w.wire_role === "EXT_5V") ||
+      (Array.isArray(wiring?.module_nodes) && wiring.module_nodes.some((m) => m.component_code === "PWR_EXT_5V_2A"));
+    const byColor = new Map();
+    const order = [];
+
+    const ensure = (hex, nameVi) => {
+      const key = String(hex ?? "#0d6e6e").toUpperCase();
+      if (!byColor.has(key)) {
+        const item = { hex: key, nameVi: nameVi ?? "Tín hiệu", labels: new Set(), powerRole: null };
+        byColor.set(key, item);
+        order.push(item);
+      }
+      return byColor.get(key);
+    };
+
+    for (const w of wires) {
+      const pwr = classifyPowerTarget(w);
+      const item = ensure(w.color_hex, w.color_name_vi);
+      if (pwr === "GND") {
+        item.powerRole = "GND";
+        item.nameVi = "Đen";
+        item.labels.add("GND chung (nối mass)");
+      } else if (pwr === "3V3") {
+        item.powerRole = "3V3";
+        item.nameVi = "Cam";
+        item.labels.add("Nguồn 3.3V");
+      } else if (pwr === "5V") {
+        item.powerRole = "5V";
+        item.nameVi = "Đỏ";
+        item.labels.add(hasExt5v ? "Nguồn 5V / Nguồn phụ (+5V*)" : "Nguồn VCC 5V");
+      } else if (w.to_node && w.to_node !== "NODE_MCU") {
+        item.labels.add(`${w.from_terminal} → Rơ-le ${w.to_terminal}`);
+      } else {
+        item.labels.add(`${w.from_terminal} → ${w.to_terminal}`);
+      }
+    }
+
+    const rank = (it) => (it.powerRole === "5V" ? 1 : it.powerRole === "3V3" ? 2 : it.powerRole === "GND" ? 3 : 4);
+    order.sort((a, b) => rank(a) - rank(b));
+    return order.map((it) => {
+      const desc = [...it.labels].slice(0, 2).join(", ");
+      const more = it.labels.size > 2 ? ` (+${it.labels.size - 2})` : "";
+      return { hex: it.hex, text: `${it.nameVi}: ${desc}${more}` };
+    });
+  }, [wiring]);
+
+  return (
+    <section className="chip-row" aria-label="Quy ước màu dây">
+      {legendItems.map((it) => (
+        <span key={it.hex} className="tag">
+          <span className="wire-swatch" style={{ background: it.hex }} />
+          {it.text}
+        </span>
+      ))}
+      <span className="tag status-info">
+        Thanh nguồn dọc Breadboard: các lỗ ● cùng một đường thẳng nối thông với nhau
+      </span>
+    </section>
+  );
+}
+
 export default function Screen() {
   const { id } = useParams();
   const go = useNavigate();
+  const isMobile = useNarrow(768);
 
   const { data: listData, loading: listLoading, error: listErr, reload: reloadList } = useGet("/projects?size=50", ["projects"]);
   const projects = listData?.items ?? [];
@@ -1157,6 +1277,7 @@ export default function Screen() {
   const [selectedVer, setSelectedVer] = useState(null);
   const [tab, setTab] = useState("wiring");
   const [activeWireId, setActiveWireId] = useState(null);
+  const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [progress, setProgress] = useState({});
   const tabPanelRef = useRef(null);
@@ -1274,7 +1395,7 @@ export default function Screen() {
             >
               {snapshots.map((s) => (
                 <option key={s.id} value={s.version_number}>
-                  v{s.version_number} ({s.created_at?.slice(0, 10)})
+                  v{s.version_number} ({date(s.created_at)})
                 </option>
               ))}
             </select>
@@ -1341,118 +1462,207 @@ export default function Screen() {
           <div ref={tabPanelRef} className="tab-stage">
             {tab === "bom" && (
             <section role="tabpanel" className="bom-split">
-              <div className="panel" style={{ display: "grid", gap: "10px" }}>
-                <div className="fn-head">
-                  <h2>Linh kiện tận dụng sẵn có (0 đ)</h2>
-                  <span className="tag status-ok">Tiết kiệm {Number(bom.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+              {(bom.external_5v_required || bom.external_5v_note_vi || [...(bom.reused_items ?? []), ...(bom.to_buy_items ?? [])].some((it) => it.component_code === "PWR_EXT_5V_2A")) && (
+                <div className="alert-banner info" style={{ gridColumn: "1 / -1" }} role="note">
+                  <strong>
+                    {bom.reused_items?.some((it) => it.component_code === "PWR_EXT_5V_2A")
+                      ? "Nguồn phụ 5V ngoài: Đã có sẵn (0 đ)"
+                      : "Lưu ý nguồn phụ 5V ngoài (Bắt buộc cho linh kiện 5V)"}
+                  </strong>
+                  <span>
+                    {bom.external_5v_note_vi ??
+                      "Đồ án dùng linh kiện 5V nên hệ thống cấp từ nguồn phụ 5V ngoài (Adapter 5V-2A, sạc dự phòng 5V hoặc pin 18650 kèm mạch hạ áp 5V) và nối chung dây GND với vi điều khiển."}
+                  </span>
                 </div>
-                <table className="bom-table">
-                  <thead>
-                    <tr>
-                      <th>Linh kiện</th>
-                      <th>Mã</th>
-                      <th>SL</th>
-                      <th>Chi phí</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              )}
+              <div className="panel" style={{ display: "grid", gap: "10px", alignContent: "start" }}>
+                <div className="fn-head bom-head">
+                  <h2>Linh kiện có sẵn (không tốn tiền)</h2>
+                </div>
+                <div className="bom-saved-row">
+                  <span className="tag status-ok">
+                    Tiết kiệm: {Number(bom.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ
+                  </span>
+                  <small className="muted">Đã có sẵn nên chi phí mua = 0 đ</small>
+                </div>
+                {isMobile ? (
+                  <ul className="bom-mobile-cards">
                     {(bom.reused_items ?? []).map((it) => (
-                      <tr key={it.component_code}>
-                        <td>{it.name_vi}</td>
-                        <td className="mono">{it.component_code}</td>
-                        <td>{it.qty}</td>
-                        <td>0 đ</td>
-                      </tr>
+                      <li key={it.component_code} className="bom-card">
+                        <strong title={`Mã kho: ${it.component_code}`}>{it.name_vi}</strong>
+                        <div className="bom-card-meta">
+                          <span>Số lượng: <b>{it.qty}</b></span>
+                          <span className="tag status-ok">0 đ</span>
+                        </div>
+                      </li>
                     ))}
                     {(bom.reused_items ?? []).length === 0 && (
-                      <tr>
-                        <td colSpan={4}>Chưa có linh kiện nào tận dụng từ đồ sẵn có.</td>
-                      </tr>
+                      <li className="bom-card muted">Chưa có linh kiện nào tận dụng từ đồ sẵn có.</li>
                     )}
-                  </tbody>
-                </table>
+                  </ul>
+                ) : (
+                  <div className="bom-table-wrap">
+                    <table className="bom-table">
+                      <thead>
+                        <tr>
+                          <th>Linh kiện</th>
+                          <th>SL</th>
+                          <th>Chi phí</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(bom.reused_items ?? []).map((it) => (
+                          <tr key={it.component_code}>
+                            <td title={`Mã kho: ${it.component_code}`}>{it.name_vi}</td>
+                            <td>{it.qty}</td>
+                            <td className="nowrap">0 đ</td>
+                          </tr>
+                        ))}
+                        {(bom.reused_items ?? []).length === 0 && (
+                          <tr>
+                            <td colSpan={3}>Chưa có linh kiện nào tận dụng từ đồ sẵn có.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
-              <div className="panel" style={{ display: "grid", gap: "10px" }}>
-                <div className="fn-head">
+              <div className="panel" style={{ display: "grid", gap: "10px", alignContent: "start" }}>
+                <div className="fn-head bom-head">
                   <h2>Linh kiện cần mua thêm</h2>
-                  <span className="tag status-warn">
+                  <span className="tag status-warn nowrap">
                     Tổng cộng: {Number(bom.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ
                   </span>
                 </div>
-                <table className="bom-table">
-                  <thead>
-                    <tr>
-                      <th>Linh kiện</th>
-                      <th>SL mua</th>
-                      <th>Đơn giá</th>
-                      <th>Thành tiền</th>
-                      <th>Mua tham khảo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                {isMobile ? (
+                  <ul className="bom-mobile-cards">
                     {(bom.to_buy_items ?? []).map((it) => (
-                      <tr key={it.component_code}>
-                        <td>{it.name_vi}</td>
-                        <td>{it.qty}</td>
-                        <td>{Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ</td>
-                        <td>
-                          <strong>{Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
-                        </td>
-                        <td>
-                          {it.purchase_url ? (
-                            <a href={it.purchase_url} target="_blank" rel="noreferrer">
+                      <li key={it.component_code} className="bom-card">
+                        <strong>{it.name_vi}</strong>
+                        <div className="bom-card-meta">
+                          <span>SL mua: <b>{it.qty}</b></span>
+                          <span>Đơn giá: {Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+                        </div>
+                        <div className="bom-card-meta">
+                          <span>Thành tiền: <strong>{Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong></span>
+                          {it.purchase_url && (
+                            <a className="btn quiet sm" href={it.purchase_url} target="_blank" rel="noreferrer">
                               Xem shop
                             </a>
-                          ) : (
-                            "—"
                           )}
-                        </td>
-                      </tr>
+                        </div>
+                      </li>
                     ))}
                     {(bom.to_buy_items ?? []).length === 0 && (
-                      <tr>
-                        <td colSpan={5}>Tuyệt vời! Bạn đã có đủ toàn bộ linh kiện, chi phí mua thêm = 0 đ.</td>
-                      </tr>
+                      <li className="bom-card muted">Tuyệt vời! Bạn đã có đủ toàn bộ linh kiện, chi phí mua thêm = 0 đ.</li>
                     )}
-                  </tbody>
-                </table>
+                  </ul>
+                ) : (
+                  <div className="bom-table-wrap">
+                    <table className="bom-table">
+                      <thead>
+                        <tr>
+                          <th>Linh kiện</th>
+                          <th className="nowrap">SL mua</th>
+                          <th className="nowrap">Đơn giá</th>
+                          <th className="nowrap">Thành tiền</th>
+                          <th className="nowrap">Mua tham khảo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(bom.to_buy_items ?? []).map((it) => (
+                          <tr key={it.component_code}>
+                            <td>{it.name_vi}</td>
+                            <td className="nowrap">{it.qty}</td>
+                            <td className="nowrap">{Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ</td>
+                            <td className="nowrap">
+                              <strong>{Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+                            </td>
+                            <td className="nowrap">
+                              {it.purchase_url ? (
+                                <a href={it.purchase_url} target="_blank" rel="noreferrer">
+                                  Xem shop
+                                </a>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        {(bom.to_buy_items ?? []).length === 0 && (
+                          <tr>
+                            <td colSpan={5}>Tuyệt vời! Bạn đã có đủ toàn bộ linh kiện, chi phí mua thêm = 0 đ.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
               {((bom.unused_owned_items?.length ?? 0) > 0 || (bom.extra_owned_items?.length ?? 0) > 0) && (
                 <div className="panel" style={{ display: "grid", gap: "10px", gridColumn: "1 / -1" }}>
-                  <div className="fn-head">
+                  <div className="fn-head bom-head">
                     <h2>Đồ trường phát còn dư &amp; Linh kiện ngoài danh sách</h2>
                     <span className="tag status-info">Dự phòng / Chưa đưa vào mạch</span>
                   </div>
-                  <table className="bom-table">
-                    <thead>
-                      <tr>
-                        <th>Tên linh kiện</th>
-                        <th>Loại nguồn</th>
-                        <th>SL còn dư</th>
-                        <th>Ghi chú</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  {isMobile ? (
+                    <ul className="bom-mobile-cards">
                       {(bom.unused_owned_items ?? []).map((u) => (
-                        <tr key={`unused-${u.component_code}`}>
-                          <td>{u.name_vi}</td>
-                          <td className="mono">{u.component_code}</td>
-                          <td>{u.qty}</td>
-                          <td>Đã khai báo sẵn có nhưng phương án hiện tại chưa dùng hết</td>
-                        </tr>
+                        <li key={`unused-${u.component_code}`} className="bom-card">
+                          <strong title={`Mã kho: ${u.component_code}`}>{u.name_vi}</strong>
+                          <div className="bom-card-meta">
+                            <span>Kho trường (khai báo sẵn)</span>
+                            <span>Còn dư: <b>{u.qty}</b></span>
+                          </div>
+                          <small className="muted">Đã khai báo sẵn có nhưng phương án hiện tại chưa dùng hết</small>
+                        </li>
                       ))}
                       {(bom.extra_owned_items ?? []).map((ex) => (
-                        <tr key={`extra-${ex.name_vi}`}>
-                          <td>{ex.name_vi}</td>
-                          <td>Ngoài kho chuẩn</td>
-                          <td>{ex.qty_owned}</td>
-                          <td>Đồ dư khóa trước / đồ cá nhân (giữ dự phòng hoặc tự nối thủ công)</td>
-                        </tr>
+                        <li key={`extra-${ex.name_vi}`} className="bom-card">
+                          <strong>{ex.name_vi}</strong>
+                          <div className="bom-card-meta">
+                            <span>Ngoài kho chuẩn</span>
+                            <span>SL: <b>{ex.qty_owned}</b></span>
+                          </div>
+                          <small className="muted">Linh kiện ngoài danh sách bạn tự có (giữ dự phòng hoặc tự nối thủ công)</small>
+                        </li>
                       ))}
-                    </tbody>
-                  </table>
+                    </ul>
+                  ) : (
+                    <div className="bom-table-wrap">
+                      <table className="bom-table">
+                        <thead>
+                          <tr>
+                            <th>Tên linh kiện</th>
+                            <th>Loại nguồn</th>
+                            <th className="nowrap">SL còn dư</th>
+                            <th>Ghi chú</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(bom.unused_owned_items ?? []).map((u) => (
+                            <tr key={`unused-${u.component_code}`}>
+                              <td title={`Mã kho: ${u.component_code}`}>{u.name_vi}</td>
+                              <td>Kho trường (khai báo sẵn)</td>
+                              <td className="nowrap">{u.qty}</td>
+                              <td>Đã khai báo sẵn có nhưng phương án hiện tại chưa dùng hết</td>
+                            </tr>
+                          ))}
+                          {(bom.extra_owned_items ?? []).map((ex) => (
+                            <tr key={`extra-${ex.name_vi}`}>
+                              <td>{ex.name_vi}</td>
+                              <td>Ngoài kho chuẩn</td>
+                              <td className="nowrap">{ex.qty_owned}</td>
+                              <td>Linh kiện ngoài danh sách bạn tự có (giữ dự phòng hoặc tự nối thủ công)</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </section>
@@ -1461,31 +1671,50 @@ export default function Screen() {
           {tab === "wiring" && (
             <section role="tabpanel" style={{ display: "grid", gap: "14px" }}>
               {(wiring.power_warnings ?? []).map((w) => (
-                <div key={w.code ?? w.message_vi} className="alert-banner" role="alert">
-                  <strong>Cảnh báo an toàn nguồn điện ({w.severity ?? "HIGH"})</strong>
+                <div
+                  key={w.code ?? `${w.title_vi}-${w.message_vi}`}
+                  className={`alert-banner ${w.severity === "INFO" ? "info" : w.severity === "MEDIUM" ? "warn" : ""}`}
+                  role={w.severity === "INFO" ? "note" : "alert"}
+                >
+                  <strong>
+                    {w.severity === "INFO"
+                      ? w.title_vi ?? "Thông tin kỹ thuật"
+                      : `${w.title_vi ?? "Cảnh báo an toàn nguồn điện"} (${w.severity ?? "HIGH"})`}
+                  </strong>
                   <span>{w.message_vi}</span>
                 </div>
               ))}
 
+              {(wiring?.board_node?.silkscreen_note_vi || wiring?.board_node?.component_code === "MCU_ESP32_DEVKIT_V1") && (
+                <div className="alert-banner info" role="note">
+                  <strong>Chú thích chân in trên mặt board</strong>
+                  <span>
+                    {wiring?.board_node?.silkscreen_note_vi ?? "Chân 36/39 in là VP/VN trên board; chân nguồn 5V in là VIN (5V)."}
+                  </span>
+                </div>
+              )}
+
               <div className={`wiring-grid ${checklistOpen ? "with-checklist" : "schematic-wide"}`}>
                 <div className="panel" style={{ display: "grid", gap: "10px", minWidth: 0 }}>
-                  <div className="fn-head">
+                  <div className="fn-head wiring-header">
                     <div>
                       <h2>Sơ đồ nối dây 2D (Qua Breadboard & Ghi rõ cổng)</h2>
                       <small className="muted">
                         {checklistOpen
                           ? "Nguồn +5V/+3V3/−GND đi qua 2 thanh Breadboard; tín hiệu nhảy cầu sạch qua rãnh riêng"
-                          : "Mở Checklist ở thanh bên phải để vừa tick bước vừa làm sáng dây tương ứng"}
+                          : isMobile
+                            ? "Mở Checklist bên dưới để vừa tick bước vừa làm sáng dây tương ứng"
+                            : "Mở Checklist ở thanh bên phải để vừa tick bước vừa làm sáng dây tương ứng"}
                       </small>
                     </div>
                     {!checklistOpen && (
                       <button
                         type="button"
-                        className="btn quiet sm"
+                        className="btn quiet sm wiring-open-btn"
                         aria-expanded={false}
                         onClick={() => setChecklistOpen(true)}
                       >
-                        ⟨ Mở Checklist ({completedCount}/{checklist.length})
+                        {isMobile ? `Mở Checklist (${completedCount}/${checklist.length})` : `⟨ Mở Checklist (${completedCount}/${checklist.length})`}
                       </button>
                     )}
                   </div>
@@ -1494,14 +1723,7 @@ export default function Screen() {
                     activeWireId={activeWireId}
                     onSelectWire={(wireId) => setActiveWireId((cur) => (wireId ? (cur === wireId ? null : wireId) : null))}
                   />
-                  <section className="chip-row" aria-label="Quy ước màu dây">
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#DC2626" }} />Đỏ: VCC 5V / Nguồn phụ (+5V*)</span>
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#EA580C" }} />Cam: 3.3V</span>
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#171717" }} />Đen: GND chung</span>
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#2563EB" }} />Xanh dương: SDA / Tín hiệu</span>
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#CA8A04" }} />Vàng: SCL / GPIO</span>
-                    <span className="tag status-info">Khay nguồn Breadboard: cắm ngang vào lỗ ●</span>
-                  </section>
+                  <WireColorLegend wiring={wiring} />
                 </div>
 
                 {!checklistOpen ? (
@@ -1518,57 +1740,66 @@ export default function Screen() {
                     <span className="tag status-info">{completedCount}/{checklist.length}</span>
                   </button>
                 ) : (
-                  <aside className="panel" style={{ display: "grid", gap: "10px" }} aria-label="Checklist cắm dây từng bước">
-                    <div className="fn-head">
-                      <div className="chip-row" style={{ alignItems: "center" }}>
-                        <h2>Checklist cắm dây</h2>
-                        <span className="tag status-info">{completedCount}/{checklist.length}</span>
+                  <>
+                    {isMobile && (
+                      <div className="checklist-drawer-backdrop" aria-hidden="true" onClick={() => setChecklistOpen(false)} />
+                    )}
+                    <aside
+                      className={`panel${isMobile ? " checklist-mobile-drawer" : ""}`}
+                      style={{ display: "grid", gap: "10px" }}
+                      aria-label="Checklist cắm dây từng bước"
+                    >
+                      <div className="fn-head">
+                        <div className="chip-row" style={{ alignItems: "center" }}>
+                          <h2>Checklist cắm dây</h2>
+                          <span className="tag status-info">{completedCount}/{checklist.length}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn quiet sm"
+                          aria-expanded={true}
+                          aria-label={isMobile ? "Đóng Checklist" : "Thu gọn Checklist"}
+                          title="Thu gọn để xem rộng sơ đồ 2D"
+                          onClick={() => setChecklistOpen(false)}
+                        >
+                          {isMobile ? "✕ Đóng" : "⟩ Thu gọn"}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn quiet sm"
-                        aria-expanded={true}
-                        aria-label="Thu gọn Checklist"
-                        title="Thu gọn để xem rộng sơ đồ 2D"
-                        onClick={() => setChecklistOpen(false)}
-                      >
-                        ⟩ Thu gọn
-                      </button>
-                    </div>
-                    <ol className="checklist-ol compact-checklist">
-                      {checklist.map((step, idx) => {
-                        const wire = (wiring.wires ?? []).find((x) => x.wire_id === step.wire_id);
-                        const checked = Boolean(progress[step.step_id]);
-                        const isLit = activeWireId === step.wire_id;
-                        return (
-                          <li
-                            key={step.step_id}
-                            className={`checklist-step ${isLit ? "active" : ""} ${checked ? "checked" : ""}`}
-                            onMouseEnter={() => setActiveWireId(step.wire_id)}
-                            onMouseLeave={() => setActiveWireId(null)}
-                          >
-                            <input
-                              type="checkbox"
-                              data-motion="status"
-                              checked={checked}
-                              aria-label={`Hoàn thành bước ${idx + 1}: ${step.instruction_vi}`}
-                              onChange={(ev) => toggleChecklistStep(step, ev)}
-                            />
-                            <div style={{ display: "grid", gap: "3px" }}>
-                              <small className="muted">
-                                <span
-                                  className="wire-swatch"
-                                  style={{ background: wire?.color_hex ?? "#0d6e6e" }}
-                                />
-                                {String(step.phase_vi ?? "").startsWith("Bước") ? step.phase_vi : `Bước ${idx + 1}: ${step.phase_vi}`}
-                              </small>
-                              <span>{step.instruction_vi}</span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </aside>
+                      <ol className="checklist-ol compact-checklist">
+                        {checklist.map((step, idx) => {
+                          const wire = (wiring.wires ?? []).find((x) => x.wire_id === step.wire_id);
+                          const checked = Boolean(progress[step.step_id]);
+                          const isLit = activeWireId === step.wire_id;
+                          return (
+                            <li
+                              key={step.step_id}
+                              className={`checklist-step ${isLit ? "active" : ""} ${checked ? "checked" : ""}`}
+                              onMouseEnter={() => setActiveWireId(step.wire_id)}
+                              onMouseLeave={() => setActiveWireId(null)}
+                            >
+                              <input
+                                type="checkbox"
+                                data-motion="status"
+                                checked={checked}
+                                aria-label={`Hoàn thành bước ${idx + 1}: ${step.instruction_vi}`}
+                                onChange={(ev) => toggleChecklistStep(step, ev)}
+                              />
+                              <div style={{ display: "grid", gap: "3px" }}>
+                                <small className="muted">
+                                  <span
+                                    className="wire-swatch"
+                                    style={{ background: step.color_hex ?? wire?.color_hex ?? "#0d6e6e" }}
+                                  />
+                                  {String(step.phase_vi ?? "").startsWith("Bước") ? step.phase_vi : `Bước ${idx + 1}: ${step.phase_vi}`}
+                                </small>
+                                <span>{step.instruction_vi}</span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </aside>
+                  </>
                 )}
               </div>
             </section>
@@ -1578,8 +1809,8 @@ export default function Screen() {
             <section role="tabpanel" className="panel" style={{ display: "grid", gap: "12px" }}>
               <div className="fn-head">
                 <div>
-                  <h2>Mã nguồn Arduino (.ino) — Output Gate Verified (BR-06)</h2>
-                  <small className="muted">Khớp 100% {wiring.pin_constants?.length ?? 0} hằng số chân từ Rule Engine</small>
+                  <h2>Mã nguồn Arduino (.ino) — đã kiểm tra khớp chân cắm</h2>
+                  <small className="muted">Hệ thống đã kiểm tra chân cắm khớp 100% ({wiring.pin_constants?.length ?? 0} chân trên sơ đồ)</small>
                 </div>
                 <div className="row-actions">
                   <button type="button" className="btn quiet" onClick={copyFirmware}>
@@ -1599,6 +1830,19 @@ export default function Screen() {
                     </span>
                   ))}
                 </section>
+              )}
+
+              {(project?.connectivity_mode === "BLYNK" || /BLYNK_TEMPLATE_ID/.test(snapshot.firmware_ino_code ?? "")) && (
+                <div className="code-setup-note" role="note">
+                  <strong>Lưu ý trước khi nạp code:</strong> Thay <code>TMPLxxxxxx</code> và{" "}
+                  <code>your_token_here</code> (cùng tên/mật khẩu WiFi 2.4 GHz) ở đầu file bằng giá trị lấy ở tab 4.
+                </div>
+              )}
+              {project?.connectivity_mode === "SUPABASE_WEB" && (
+                <div className="code-setup-note" role="note">
+                  <strong>Lưu ý trước khi nạp code:</strong> Thay <code>SUPABASE_URL</code>,{" "}
+                  <code>SUPABASE_ANON_KEY</code> và WiFi 2.4 GHz bằng giá trị lấy ở tab 4.
+                </div>
               )}
 
               <pre className="code-viewer">
@@ -1642,19 +1886,46 @@ export default function Screen() {
                 <div className="fn-head">
                   <h2>Hướng dẫn cài đặt điều khiển từ xa (Mức 1)</h2>
                   {project && project.status !== "ARCHIVED" && (
-                    <button type="button" className="btn quiet" onClick={handleUnlockAndEdit}>
+                    <button type="button" className="btn quiet" onClick={() => setUnlockConfirmOpen(true)}>
                       Chỉnh sửa & Tái sinh phiên bản mới ({project.generation_count}/5)
                     </button>
                   )}
                 </div>
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--font-body)", margin: 0, lineHeight: 1.6 }}>
-                  {snapshot.remote_setup_guide_md}
-                </pre>
+                <MarkdownText content={snapshot.remote_setup_guide_md} />
               </div>
             </section>
           )}
           </div>
         </>
+      )}
+
+      {unlockConfirmOpen && project && (
+        <Modal title="Xác nhận chỉnh sửa & tái sinh" onClose={() => setUnlockConfirmOpen(false)}>
+          <div style={{ display: "grid", gap: "12px" }}>
+            <p style={{ margin: 0 }}>
+              Thao tác này dùng 1 lượt sinh (còn{" "}
+              <strong>{Math.max(0, 5 - Number(project.generation_count ?? 0))}/5</strong>). Tiếp tục?
+            </p>
+            <small className="muted">
+              Bạn sẽ mở khóa chỉnh sửa phương án và quay về Chat AI để tạo phiên bản hồ sơ mới.
+            </small>
+            <div className="row-actions" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="btn quiet" onClick={() => setUnlockConfirmOpen(false)}>
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  setUnlockConfirmOpen(false);
+                  handleUnlockAndEdit();
+                }}
+              >
+                Tiếp tục
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </main>
   );

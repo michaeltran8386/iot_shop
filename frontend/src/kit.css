@@ -110,8 +110,8 @@ th.num, .num { text-align: right; font-variant-numeric: tabular-nums; }
 .modal.wide { width: min(920px, 96vw); }
 .modal::backdrop { background: rgb(0 0 0 / .45); }
 .modal > header { display: flex; justify-content: space-between; align-items: start; }
-.toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; }
-.toasts p { margin: 0; padding: 12px 16px; max-width: 420px; border-radius: var(--radius-md, 8px); background: var(--color-ink); color: var(--color-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .24); }
+.toasts { position: fixed; top: 68px; right: 16px; display: grid; gap: 8px; z-index: 60; pointer-events: none; max-width: calc(100vw - 24px); }
+.toasts p { margin: 0; padding: 12px 16px; max-width: 420px; border-radius: var(--radius-md, 8px); background: var(--color-ink); color: var(--color-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .24); pointer-events: auto; }
 .toasts .bad { background: var(--color-danger); color: #fff; }
 .empty, .failed { padding: 32px 20px; text-align: center; color: var(--color-ink-muted); border: 1px dashed var(--color-border); border-radius: var(--radius-md, 8px); margin: 0; }
 .failed { border-color: var(--color-danger); color: var(--color-ink); }

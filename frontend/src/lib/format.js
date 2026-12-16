@@ -12,6 +12,7 @@ export function initials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 export const date = (v) => (v ? DATE.format(new Date(v)) : "—");
+export const dateIsoVn = (v) => (v ? new Date(v).toLocaleDateString("en-CA", { timeZone: TZ }) : "—");
 export const datetime = (v) => (v ? DATETIME.format(new Date(v)) : "—");
 export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
 /** how a column is shown, from its type in the data model */

@@ -1,7 +1,7 @@
-// OnboardingTour.jsx — Spotlight Coachmark kiểu game: làm tối toàn màn hình, chỉ chiếu sáng nút/vùng thao tác chính cho tài khoản mới đăng ký hoặc khi bấm Xem tour
-import { useCallback, useEffect, useRef, useState } from "react";
+// OnboardingTour.jsx — Spotlight Coachmark: scrolls target into view first, computes & freezes viewport-clamped position before paint so buttons never jump.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { rise, shake } from "../lib/motion.js";
+import { shake } from "../lib/motion.js";
 
 const PENDING_KEY = "iot102_tour_pending_uid";
 const DONE_PREFIX = "iot102_tour_done_";
@@ -41,8 +41,8 @@ const STEPS = [
     route: "/khai-bao-do-an",
     selectors: ['[data-tour="owned-kit"]'],
     badge: "Bước 4 / 6 · Linh kiện sẵn có",
-    title: "Khai báo đồ trường phát & Đồ dư ngoài kho",
-    body: "Bấm dấu + ở các linh kiện bạn đang có sẵn trong hộp kit (hoặc thêm đồ dư khóa trước ở mục 6 bên dưới) để AI ưu tiên tái sử dụng 0đ.",
+    title: "Khai báo đồ trường phát & Linh kiện ngoài danh sách",
+    body: "Bấm dấu + ở các linh kiện bạn đang có sẵn trong hộp kit (hoặc thêm linh kiện ngoài danh sách bạn tự có ở mục 6 bên dưới) để AI ưu tiên tái sử dụng 0đ.",
     actionHint: "Đồ có sẵn sẽ không bị tính vào chi phí mua thêm trong bảng BOM.",
   },
   {
@@ -87,6 +87,55 @@ function findTargetElement(selectors) {
   return null;
 }
 
+function placePopover(rect, popW, popH) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 12;
+  const pad = 8;
+  const hx = Math.max(4, Math.round(rect.left - pad));
+  const hy = Math.max(4, Math.round(rect.top - pad));
+  const hw = Math.max(24, Math.min(vw - hx - 4, Math.round(rect.width + pad * 2)));
+  const hh = Math.max(24, Math.min(vh - hy - 4, Math.round(rect.height + pad * 2)));
+
+  const clampX = (x) => Math.max(margin, Math.min(vw - popW - margin, Math.round(x)));
+  const clampY = (y) => Math.max(margin, Math.min(vh - popH - margin, Math.round(y)));
+
+  const targetCenterX = hx + hw / 2;
+  const targetCenterY = hy + hh / 2;
+  const spaceBelow = vh - (hy + hh);
+  const spaceAbove = hy;
+  const spaceRight = vw - (hx + hw);
+  const spaceLeft = hx;
+
+  let px = clampX(targetCenterX - popW / 2);
+  let py = margin;
+  let arrowDir = "none";
+
+  if (spaceBelow >= popH + 18) {
+    py = clampY(hy + hh + 14);
+    arrowDir = "up";
+  } else if (spaceAbove >= popH + 18) {
+    py = clampY(hy - popH - 14);
+    arrowDir = "down";
+  } else if (spaceRight >= popW + 20) {
+    px = clampX(hx + hw + 14);
+    py = clampY(targetCenterY - popH / 2);
+    arrowDir = "none";
+  } else if (spaceLeft >= popW + 20) {
+    px = clampX(hx - popW - 14);
+    py = clampY(targetCenterY - popH / 2);
+    arrowDir = "none";
+  } else {
+    px = clampX(targetCenterX - popW / 2);
+    py = spaceBelow >= spaceAbove ? vh - popH - margin : margin;
+    py = clampY(py);
+    arrowDir = "none";
+  }
+
+  const pointerLeft = Math.max(18, Math.min(popW - 38, Math.round(targetCenterX - px - 11)));
+  return { hx, hy, hw, hh, px, py, arrowDir, pointerLeft };
+}
+
 export function OnboardingTour({ user }) {
   const go = useNavigate();
   const location = useLocation();
@@ -95,7 +144,7 @@ export function OnboardingTour({ user }) {
   const [active, setActive] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState(null);
-  const [popH, setPopH] = useState(250);
+  const [layout, setLayout] = useState(null);
 
   const popoverRef = useRef(null);
   const step = STEPS[stepIdx] ?? STEPS[0];
@@ -103,6 +152,7 @@ export function OnboardingTour({ user }) {
   const finishTour = useCallback(() => {
     setActive(false);
     setRect(null);
+    setLayout(null);
     if (!user?.id) return;
     try {
       localStorage.removeItem(PENDING_KEY);
@@ -149,25 +199,17 @@ export function OnboardingTour({ user }) {
     }
   }, [active, step.route, location.pathname, go]);
 
-  // Track highlighted element geometry & handle click-through advance
+  // Find target, scroll it to center ONCE before showing, bind direct click-advance & handle resize/Esc
   useEffect(() => {
     if (!active) return undefined;
 
     let cancelled = false;
     let boundEl = null;
+    let retryTimer = 0;
+    let settleRaf = 0;
 
-    const measure = () => {
-      if (cancelled) return false;
-      const el = findTargetElement(step.selectors);
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
-      const ph = popoverRef.current?.getBoundingClientRect().height;
-      if (ph && ph > 40) setPopH(Math.round(ph));
-      return el;
-    };
-
-    if (popoverRef.current) rise(popoverRef.current);
+    setRect(null);
+    setLayout(null);
 
     const onDirectClick = () => {
       if (step.advanceOnClick) {
@@ -175,78 +217,81 @@ export function OnboardingTour({ user }) {
       }
     };
 
-    const ensureTarget = () => {
-      const el = findTargetElement(step.selectors);
-      if (!el) return false;
-      el.scrollIntoView({ block: "nearest", inline: "nearest" });
-      requestAnimationFrame(() => measure());
+    const captureTarget = (el) => {
+      if (cancelled || !el) return;
       if (boundEl !== el) {
         if (boundEl) boundEl.removeEventListener("click", onDirectClick, true);
         el.addEventListener("click", onDirectClick, true);
         boundEl = el;
       }
-      return true;
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      settleRaf = requestAnimationFrame(() => {
+        settleRaf = requestAnimationFrame(() => {
+          if (cancelled) return;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+          }
+        });
+      });
     };
 
-    ensureTarget();
-    const timer = setInterval(() => {
-      if (!ensureTarget()) return;
-      measure();
-    }, 180);
+    let tries = 0;
+    const locate = () => {
+      if (cancelled) return;
+      const el = findTargetElement(step.selectors);
+      if (el) {
+        captureTarget(el);
+        return;
+      }
+      if (tries++ < 25) {
+        retryTimer = window.setTimeout(locate, 80);
+      }
+    };
 
-    const onResizeOrScroll = () => measure();
+    locate();
+
+    const onResize = () => {
+      const el = findTargetElement(step.selectors);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      setLayout(null);
+      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+    };
     const onKey = (e) => {
       if (e.key === "Escape") finishTour();
     };
-    window.addEventListener("resize", onResizeOrScroll);
-    window.addEventListener("scroll", onResizeOrScroll, true);
+    window.addEventListener("resize", onResize);
     window.addEventListener("keydown", onKey);
 
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      clearTimeout(retryTimer);
+      cancelAnimationFrame(settleRaf);
       if (boundEl) boundEl.removeEventListener("click", onDirectClick, true);
-      window.removeEventListener("resize", onResizeOrScroll);
-      window.removeEventListener("scroll", onResizeOrScroll, true);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
     };
   }, [active, step, finishTour]);
 
+  // Measure actual rendered popover height while hidden, compute clamped coords once, then lock & reveal
+  useLayoutEffect(() => {
+    if (!active || !rect || layout?.ready) return;
+    const popEl = popoverRef.current;
+    if (!popEl) return;
+    const popW = Math.min(360, window.innerWidth - 24);
+    const actualH = popEl.offsetHeight || 250;
+    const placed = placePopover(rect, popW, actualH);
+    setLayout({ ...placed, popW, ready: true });
+  }, [active, rect, layout?.ready]);
+
   if (!active || !isStudent || !rect) return null;
 
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const pad = 8;
-  const hx = Math.max(4, Math.round(rect.left - pad));
-  const hy = Math.max(4, Math.round(rect.top - pad));
-  const hw = Math.max(24, Math.min(vw - hx - 4, Math.round(rect.width + pad * 2)));
-  const hh = Math.max(24, Math.min(vh - hy - 4, Math.round(rect.height + pad * 2)));
+  const fallbackPopW = Math.min(360, vw - 24);
+  const cur = layout ?? { ...placePopover(rect, fallbackPopW, 250), popW: fallbackPopW, ready: false };
 
-  // Place coachmark popover cleanly using measured height so it never overlaps target or clips offscreen
-  const popW = Math.min(360, vw - 24);
-  const spaceBelow = vh - (hy + hh);
-  const spaceAbove = hy;
-  let px = Math.round(hx);
-  if (px + popW > vw - 12) px = vw - popW - 12;
-  if (px < 12) px = 12;
-
-  let py = hy + hh + 14;
-  let arrowDir = "up";
-  if (spaceBelow >= popH + 18) {
-    py = hy + hh + 14;
-    arrowDir = "up";
-  } else if (spaceAbove >= popH + 18) {
-    py = hy - popH - 14;
-    arrowDir = "down";
-  } else if (spaceAbove >= spaceBelow) {
-    py = Math.max(8, hy - popH - 14);
-    arrowDir = hy - popH >= 4 ? "down" : "none";
-  } else {
-    py = Math.max(8, Math.min(vh - popH - 8, hy + hh + 14));
-    arrowDir = "none";
-  }
-
-  const pointerLeft = Math.max(18, Math.min(popW - 38, Math.round(hx + hw / 2 - px - 11)));
   const nudgePopover = () => {
     shake(popoverRef.current);
   };
@@ -254,56 +299,60 @@ export function OnboardingTour({ user }) {
   return (
     <div className="tour-layer" aria-live="polite">
       {/* 4 dark-blocking edge shields leave the bright spotlight cutout clickable */}
-      <div className="tour-shield" aria-hidden="true" style={{ top: 0, left: 0, right: 0, height: `${hy}px` }} onPointerDown={nudgePopover} />
-      <div className="tour-shield" aria-hidden="true" style={{ top: `${hy + hh}px`, left: 0, right: 0, bottom: 0 }} onPointerDown={nudgePopover} />
-      <div className="tour-shield" aria-hidden="true" style={{ top: `${hy}px`, left: 0, width: `${hx}px`, height: `${hh}px` }} onPointerDown={nudgePopover} />
-      <div className="tour-shield" aria-hidden="true" style={{ top: `${hy}px`, left: `${hx + hw}px`, right: 0, height: `${hh}px` }} onPointerDown={nudgePopover} />
+      <div className="tour-shield" aria-hidden="true" style={{ top: 0, left: 0, right: 0, height: `${cur.hy}px` }} onPointerDown={nudgePopover} />
+      <div className="tour-shield" aria-hidden="true" style={{ top: `${cur.hy + cur.hh}px`, left: 0, right: 0, bottom: 0 }} onPointerDown={nudgePopover} />
+      <div className="tour-shield" aria-hidden="true" style={{ top: `${cur.hy}px`, left: 0, width: `${cur.hx}px`, height: `${cur.hh}px` }} onPointerDown={nudgePopover} />
+      <div className="tour-shield" aria-hidden="true" style={{ top: `${cur.hy}px`, left: `${cur.hx + cur.hw}px`, right: 0, height: `${cur.hh}px` }} onPointerDown={nudgePopover} />
 
       {/* Game-style spotlight hole + glowing animated ring */}
       <div
         className="tour-spotlight"
         aria-hidden="true"
         style={{
-          width: `${hw}px`,
-          height: `${hh}px`,
-          transform: `translate3d(${hx}px, ${hy}px, 0)`,
+          width: `${cur.hw}px`,
+          height: `${cur.hh}px`,
+          transform: `translate3d(${cur.hx}px, ${cur.hy}px, 0)`,
+          opacity: cur.ready ? 1 : 0,
         }}
       >
         <span className="tour-halo-pulse" />
       </div>
 
-      {/* Floating Coachmark Card */}
+      {/* Floating Coachmark Card: frozen position (left/top) once ready so animation never causes misclicks */}
       <section
         ref={popoverRef}
         className="tour-popover"
         role="dialog"
         aria-label={step.title}
         style={{
-          width: `${popW}px`,
-          transform: `translate3d(${px}px, ${py}px, 0)`,
+          width: `${cur.popW}px`,
+          left: `${cur.px}px`,
+          top: `${cur.py}px`,
+          visibility: cur.ready ? "visible" : "hidden",
+          opacity: cur.ready ? 1 : 0,
         }}
       >
-        {arrowDir === "up" && (
+        {cur.arrowDir === "up" && (
           <svg
             className="tour-arrow tour-arrow-up"
             width="22"
             height="12"
             viewBox="0 0 22 12"
             aria-hidden="true"
-            style={{ left: `${pointerLeft}px` }}
+            style={{ left: `${cur.pointerLeft}px` }}
           >
             <path d="M1 12 L11 2 L21 12 Z" fill="var(--color-surface)" />
             <path d="M1 12 L11 2 L21 12" fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeLinejoin="round" />
           </svg>
         )}
-        {arrowDir === "down" && (
+        {cur.arrowDir === "down" && (
           <svg
             className="tour-arrow tour-arrow-down"
             width="22"
             height="12"
             viewBox="0 0 22 12"
             aria-hidden="true"
-            style={{ left: `${pointerLeft}px` }}
+            style={{ left: `${cur.pointerLeft}px` }}
           >
             <path d="M1 0 L11 10 L21 0 Z" fill="var(--color-surface)" />
             <path d="M1 0 L11 10 L21 0" fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeLinejoin="round" />
