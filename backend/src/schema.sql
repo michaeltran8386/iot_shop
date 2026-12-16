@@ -172,6 +172,16 @@ CREATE TABLE IF NOT EXISTS project_status_history (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- Cấu hình giao diện theo mùa / ngày lễ (Quản trị viên tùy chọn)
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY,
+  setting_key TEXT NOT NULL UNIQUE,
+  value_json TEXT NOT NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT
+);
+
 CREATE INDEX IF NOT EXISTS ix_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS ix_audit_logs_user_id ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS ix_system_quotas_updated_by ON system_quotas(updated_by);

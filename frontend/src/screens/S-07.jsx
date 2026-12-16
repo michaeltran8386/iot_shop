@@ -1,6 +1,8 @@
 // S-07 Chủ đề & Quota — Quản lý danh mục Chủ đề đồ án mẫu IOT102 kèm đồ trường thường phát và điều chỉnh trần Quota miễn phí toàn hệ thống (US-013)
 import { useEffect, useRef, useState } from "react";
 import { DataTable } from "../components/DataTable.jsx";
+import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
+import { HolidayThemeModal } from "../components/HolidayThemeModal.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { RecordForm } from "../components/RecordForm.jsx";
 import { toast } from "../components/Toast.jsx";
@@ -8,6 +10,7 @@ import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
 import { changed, shake } from "../lib/motion.js";
+import { useTheme } from "../lib/theme.jsx";
 
 const COLUMNS = [
   { name: "topic_slug", label: "Mã chủ đề", render: (r) => <span className="mono">{r.topic_slug}</span> },
@@ -30,8 +33,10 @@ const FIELDS = [
 
 export default function Screen() {
   const { can } = useAuth();
+  const { effective, config } = useTheme();
   const [edit, setEdit] = useState(null); // null | {} (new) | row
   const [quotaOpen, setQuotaOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const { data: quotaData, reload: reloadQuota } = useGet("/v1/quotas/me", ["system_quotas"]);
 
   const [maxProjects, setMaxProjects] = useState("5");
@@ -86,6 +91,9 @@ export default function Screen() {
           <p>Quản lý danh mục Chủ đề đồ án mẫu IOT102 kèm đồ trường thường phát và điều chỉnh trần Quota miễn phí toàn hệ thống</p>
         </div>
         <div className="row-actions">
+          <button type="button" className="btn quiet" onClick={() => setThemeOpen(true)}>
+            <HolidayEmblem kind={effective?.motif_kind} size={16} /> Giao diện lễ hội
+          </button>
           {can("update", "system_quotas") && (
             <button type="button" className="btn quiet" onClick={() => setQuotaOpen(true)}>
               Cấu hình Quota miễn phí
@@ -99,7 +107,7 @@ export default function Screen() {
         </div>
       </header>
 
-      <section className="quota-strip" aria-label="Cấu hình Quota miễn phí hiện hành">
+      <section className="quota-strip" aria-label="Cấu hình Quota miễn phí và Giao diện hiện hành">
         <div className="quota-pill">
           <span>Số Project tối đa / tài khoản (1–50)</span>
           <strong>{limits.max_active_projects}</strong>
@@ -111,6 +119,22 @@ export default function Screen() {
         <div className="quota-pill">
           <span>Lượt chat AI tối đa / ngày (5–500)</span>
           <strong>{limits.max_daily_chat_messages}</strong>
+        </div>
+        <div className="quota-pill quota-pill-theme">
+          <div className="quota-pill-meta">
+            <span>Giao diện lễ hội</span>
+            <small className="muted">
+              {config?.mode === "auto" ? "Tự động theo lịch" : "Admin chọn thủ công"}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="btn quiet sm quota-theme-btn"
+            onClick={() => setThemeOpen(true)}
+          >
+            <HolidayEmblem kind={effective?.motif_kind} size={15} />
+            <strong>{effective?.short_vi ?? "Mặc định"}</strong>
+          </button>
         </div>
       </section>
 
@@ -188,6 +212,7 @@ export default function Screen() {
           </form>
         </Modal>
       )}
+      {themeOpen && <HolidayThemeModal onClose={() => setThemeOpen(false)} />}
     </main>
   );
 }

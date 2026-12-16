@@ -24,238 +24,1109 @@ function parseJson(raw, fallback) {
   }
 }
 
-/**
- * Interactive 2D Hub-and-Spoke SVG Wiring Schematic showing MCU pins, external 5V rail,
- * color-coded wires, and live checklist step highlight.
- * @param {{ wiring: any, activeWireId: string | null }} props
- */
-function WiringSchematicSvg({ wiring, activeWireId }) {
-  const layout = useMemo(() => {
-    const modules = Array.isArray(wiring?.module_nodes) ? wiring.module_nodes : [];
-    const wires = Array.isArray(wiring?.wires) ? wiring.wires : [];
-    const leftPinsRaw = Array.isArray(wiring?.board_node?.active_pins_left) ? wiring.board_node.active_pins_left : [];
-    const rightPinsRaw = Array.isArray(wiring?.board_node?.active_pins_right) ? wiring.board_node.active_pins_right : [];
+const SCHEMATIC_VIEW_W = 1240;
+const SC_COLS = {
+  leftModX: 16,
+  modW: 276,
+  leftGapLaneX: 307,
+  leftBbX: 322,
+  bbW: 94,
+  leftBbRails: { GND: 338, "3V3": 369, "5V": 400 },
+  leftGutterMin: 424,
+  leftGutterMax: 476,
+  mcuX: 486,
+  mcuW: 268,
+  rightGutterMin: 764,
+  rightGutterMax: 816,
+  rightBbX: 824,
+  rightBbRails: { "5V": 840, "3V3": 871, GND: 902 },
+  rightGapLaneX: 933,
+  rightModX: 948,
+};
 
-    // Ensure power terminals referenced by wires exist on MCU rails
-    const hasExt5v = wires.some((w) => w.to_terminal === "EXT_5V");
-    const extraLeft = new Set(leftPinsRaw);
-    const extraRight = new Set(rightPinsRaw);
+const TERMINAL_ORDER = new Map([
+  ["VCC", 1],
+  ["VIN", 1],
+  ["5V", 1],
+  ["+5V", 1],
+  ["EXT_5V", 1],
+  ["3V3", 2],
+  ["3.3V", 2],
+  ["GND", 3],
+  ["COM", 4],
+  ["NO", 5],
+  ["NC", 6],
+  ["IN", 7],
+  ["SIG", 8],
+  ["SDA", 10],
+  ["SCL", 11],
+  ["SCK", 12],
+  ["MOSI", 13],
+  ["MISO", 14],
+  ["SS", 15],
+  ["CS", 16],
+  ["RST", 17],
+  ["TX", 18],
+  ["RX", 19],
+  ["TRIG", 20],
+  ["ECHO", 21],
+  ["PWM", 22],
+  ["DATA", 23],
+  ["AO", 24],
+  ["AOUT", 25],
+  ["DO", 26],
+  ["DOUT", 27],
+]);
+
+/** @param {unknown} raw */
+function normTerm(raw) {
+  return String(raw ?? "").trim().toUpperCase();
+}
+
+/**
+ * Wraps a module label onto up to 2 clean word-boundary lines inside the SVG card header.
+ * @param {string} text
+ * @param {number} [maxChars]
+ * @returns {string[]}
+ */
+function wrapLabelLines(text, maxChars = 34) {
+  const clean = String(text ?? "").trim().replace(/\s+/g, " ");
+  if (!clean) return ["Module IOT102"];
+  if (clean.length <= maxChars) return [clean];
+  const words = clean.split(" ");
+  let line1 = "";
+  let idx = 0;
+  while (idx < words.length) {
+    const candidate = line1 ? `${line1} ${words[idx]}` : words[idx];
+    if (candidate.length > maxChars && line1) break;
+    line1 = candidate;
+    idx += 1;
+  }
+  const rest = words.slice(idx).join(" ");
+  if (!rest) return [line1];
+  const line2 = rest.length > maxChars ? `${rest.slice(0, maxChars - 1).trimEnd()}…` : rest;
+  return [line1, line2];
+}
+
+/**
+ * Classifies whether a wire feeds a Breadboard shared power/ground rail.
+ * Returns null for GPIO signal wires and Relay-to-Load switching wires.
+ * @param {any} w
+ * @returns {"GND" | "3V3" | "5V" | null}
+ */
+function classifyPowerTarget(w) {
+  if (!w) return null;
+  if (w.to_node && w.to_node !== "NODE_MCU") return null;
+  const toNorm = normTerm(w.to_terminal);
+  if (w.wire_role === "GND" || toNorm === "GND") return "GND";
+  if (w.wire_role === "POWER_3V3" || toNorm === "3V3" || toNorm === "3.3V") return "3V3";
+  if (w.wire_role === "POWER_5V" || w.wire_role === "EXT_5V" || ["5V", "EXT_5V", "VCC", "VIN"].includes(toNorm)) return "5V";
+  return null;
+}
+
+/** @param {string} term */
+function getTerminalRank(term) {
+  return TERMINAL_ORDER.get(normTerm(term)) ?? 40;
+}
+
+/** @param {string} pin */
+function isMcuPowerPin(pin) {
+  return ["GND", "3V3", "3.3V", "5V", "VCC", "VIN"].includes(normTerm(pin));
+}
+
+/**
+ * Builds a clean rounded orthogonal SVG path from polyline waypoints.
+ * @param {Array<[number, number]>} rawPoints
+ * @param {number} [radius]
+ * @returns {string}
+ */
+function buildOrthoPath(rawPoints, radius = 6) {
+  /** @type {Array<[number, number]>} */
+  const pts = [];
+  for (const p of rawPoints) {
+    const prev = pts[pts.length - 1];
+    if (!prev || prev[0] !== p[0] || prev[1] !== p[1]) pts.push(p);
+  }
+  if (pts.length < 2) return "";
+  if (pts.length === 2 || radius <= 0) {
+    return pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0]} ${p[1]}`).join(" ");
+  }
+  const cmds = [`M ${pts[0][0]} ${pts[0][1]}`];
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const d1 = Math.hypot(x1 - x0, y1 - y0);
+    const d2 = Math.hypot(x2 - x1, y2 - y1);
+    const r = Math.min(radius, d1 / 2, d2 / 2);
+    if (r < 1.5) {
+      cmds.push(`L ${x1} ${y1}`);
+      continue;
+    }
+    const bx = x1 - ((x1 - x0) / d1) * r;
+    const by = y1 - ((y1 - y0) / d1) * r;
+    const ax = x1 + ((x2 - x1) / d2) * r;
+    const ay = y1 + ((y2 - y1) / d2) * r;
+    cmds.push(`L ${bx.toFixed(1)} ${by.toFixed(1)} Q ${x1} ${y1} ${ax.toFixed(1)} ${ay.toFixed(1)}`);
+  }
+  const last = pts[pts.length - 1];
+  cmds.push(`L ${last[0]} ${last[1]}`);
+  return cmds.join(" ");
+}
+
+/**
+ * Computes evenly spaced gutter X coordinates so parallel vertical traces never overlap.
+ * @param {number} count
+ * @param {number} idx
+ * @param {number} minX
+ * @param {number} maxX
+ * @returns {number}
+ */
+function pickLaneX(count, idx, minX, maxX) {
+  if (count <= 1) return Math.round((minX + maxX) / 2);
+  const span = maxX - minX;
+  const step = Math.min(9.5, span / Math.max(1, count - 1));
+  const usedWidth = step * (count - 1);
+  const start = minX + (span - usedWidth) / 2;
+  return Math.round((start + idx * step) * 10) / 10;
+}
+
+/**
+ * Computes geometry for Breadboard power rails, MCU pins, labeled peripheral cards,
+ * and orthogonal non-overlapping signal/power traces.
+ * @param {any} wiring
+ */
+function buildSchematicLayout(wiring) {
+  const modulesRaw = Array.isArray(wiring?.module_nodes) ? wiring.module_nodes : [];
+  const wires = Array.isArray(wiring?.wires) ? wiring.wires : [];
+  const leftPinsRaw = Array.isArray(wiring?.board_node?.active_pins_left) ? wiring.board_node.active_pins_left : [];
+  const rightPinsRaw = Array.isArray(wiring?.board_node?.active_pins_right) ? wiring.board_node.active_pins_right : [];
+
+  const extModNode = modulesRaw.find((m) => m.component_code === "PWR_EXT_5V_2A") ?? null;
+  const hasExt5v = wires.some((w) => w.to_terminal === "EXT_5V" || w.wire_role === "EXT_5V") || Boolean(extModNode);
+  const modules = extModNode ? modulesRaw.filter((m) => m.node_id !== extModNode.node_id) : modulesRaw;
+  const modById = new Map(modulesRaw.map((m) => [m.node_id, m]));
+
+  // Detect rails actually consumed by peripheral modules
+  const railUsage = {
+    GND: wires.some((w) => classifyPowerTarget(w) === "GND"),
+    "3V3": wires.some((w) => classifyPowerTarget(w) === "3V3"),
+    "5V": wires.some((w) => classifyPowerTarget(w) === "5V"),
+  };
+
+  // Ensure MCU pin lists hold every pin needed by signal wires or master power feeders (never show EXT_5V on MCU)
+  const extraLeft = new Set(leftPinsRaw.filter((p) => normTerm(p) !== "EXT_5V"));
+  const extraRight = new Set(rightPinsRaw.filter((p) => normTerm(p) !== "EXT_5V"));
+  for (const w of wires) {
+    if (normTerm(w.to_terminal) === "EXT_5V" || (w.to_node && w.to_node !== "NODE_MCU")) continue;
+    if (!extraLeft.has(w.to_terminal) && !extraRight.has(w.to_terminal)) {
+      if (isMcuPowerPin(w.to_terminal)) extraLeft.add(w.to_terminal);
+      else extraRight.add(w.to_terminal);
+    }
+  }
+  const allKnownPins = new Set([...extraLeft, ...extraRight].map(normTerm));
+  if (railUsage.GND && !allKnownPins.has("GND")) extraLeft.add("GND");
+  if (railUsage["3V3"] && !allKnownPins.has("3V3") && !allKnownPins.has("3.3V")) extraLeft.add("3V3");
+  if (!hasExt5v && railUsage["5V"] && !allKnownPins.has("5V") && !allKnownPins.has("VIN") && !allKnownPins.has("VCC")) {
+    extraLeft.add("5V");
+  }
+
+  // Place power pins above GPIO pins on MCU walls so top feeder risers never cross signal lines
+  const sortPinsPowerFirst = (pins) => {
+    const power = pins.filter((p) => isMcuPowerPin(p));
+    const sig = pins.filter((p) => !isMcuPowerPin(p));
+    return [...power, ...sig];
+  };
+  const leftPins = sortPinsPowerFirst([...extraLeft]);
+  const rightPins = sortPinsPowerFirst([...extraRight]);
+
+  // Partition peripheral modules cleanly between Left and Right columns, keeping Relay-fed loads adjacent
+  /** @type {any[]} */
+  const leftMods = [];
+  /** @type {any[]} */
+  const rightMods = [];
+  const feederOf = new Map(wires.filter((w) => w.to_node && w.to_node !== "NODE_MCU").map((w) => [w.from_node, w.to_node]));
+  for (const m of modules.filter((x) => !feederOf.has(x.node_id))) {
+    const mWires = wires.filter((w) => w.from_node === m.node_id && !classifyPowerTarget(w) && (!w.to_node || w.to_node === "NODE_MCU"));
+    const goesLeft = mWires.some((w) => extraLeft.has(w.to_terminal));
+    const goesRight = mWires.some((w) => extraRight.has(w.to_terminal));
+    if (goesLeft && !goesRight) leftMods.push(m);
+    else if (goesRight && leftMods.length > rightMods.length) rightMods.push(m);
+    else if (leftMods.length <= rightMods.length) leftMods.push(m);
+    else rightMods.push(m);
+  }
+  for (const m of modules.filter((x) => feederOf.has(x.node_id))) {
+    const targetCol = [leftMods, rightMods].find((col) => col.some((x) => x.node_id === feederOf.get(m.node_id))) ?? leftMods;
+    const feederIdx = targetCol.findIndex((x) => x.node_id === feederOf.get(m.node_id));
+    targetCol.splice(feederIdx + 1, 0, m);
+  }
+
+  // Pre-compute each module card's terminal pins + row geometry
+  const buildCardMeta = (m, side) => {
+    const rawTerms = Array.isArray(m.terminals) ? m.terminals : [];
+    const seen = new Set();
+    /** @type {string[]} */
+    const terms = [];
+    const pushUnique = (t) => {
+      const clean = String(t ?? "").trim();
+      const key = normTerm(clean);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      terms.push(clean);
+    };
+    for (const t of rawTerms) pushUnique(t);
     for (const w of wires) {
-      if (w.to_terminal === "EXT_5V" || (w.to_node && w.to_node !== "NODE_MCU")) continue;
-      if (!extraLeft.has(w.to_terminal) && !extraRight.has(w.to_terminal)) {
-        if (["5V", "VCC", "VIN", "3V3", "3.3V", "GND"].includes(w.to_terminal)) extraLeft.add(w.to_terminal);
-        else extraRight.add(w.to_terminal);
+      if (w.from_node === m.node_id) pushUnique(w.from_terminal);
+      if (w.to_node === m.node_id) pushUnique(w.to_terminal);
+    }
+    terms.sort((a, b) => getTerminalRank(a) - getTerminalRank(b));
+
+    const titleLines = wrapLabelLines(m.instance_label_vi ?? m.component_code, 33);
+    const headerH = titleLines.length > 1 ? 52 : 38;
+    const rowH = 22;
+    const h = headerH + 8 + Math.max(1, terms.length) * rowH + 6;
+    return { m, side, titleLines, headerH, rowH, terms, h };
+  };
+
+  const leftMetas = leftMods.map((m) => buildCardMeta(m, "left"));
+  const rightMetas = rightMods.map((m) => buildCardMeta(m, "right"));
+
+  const bbTopY = 74;
+  const modStartY = 124;
+  const cardGap = 14;
+  /** @type {any[]} */
+  const modBoxes = [];
+  /** @type {Map<string, any>} */
+  const modBoxMap = new Map();
+  /** @type {Map<string, Map<string, { x: number, y: number, side: string }>>} */
+  const modPortCoords = new Map();
+
+  const placeColumn = (metas, x, side) => {
+    let cursorY = modStartY;
+    for (const meta of metas) {
+      const box = {
+        ...meta.m,
+        x,
+        y: cursorY,
+        w: SC_COLS.modW,
+        h: meta.h,
+        side,
+        titleLines: meta.titleLines,
+        headerH: meta.headerH,
+        rowH: meta.rowH,
+        ports: [],
+      };
+      const portMap = new Map();
+      const portEdgeX = side === "left" ? x + box.w : x;
+      meta.terms.forEach((term, tIdx) => {
+        const py = box.y + meta.headerH + 8 + tIdx * meta.rowH + meta.rowH / 2;
+        const connOut = wires.find((w) => w.from_node === box.node_id && normTerm(w.from_terminal) === normTerm(term));
+        const connIn = wires.find((w) => w.to_node === box.node_id && normTerm(w.to_terminal) === normTerm(term));
+        const wire = connOut ?? connIn ?? null;
+        let destLabel = "bỏ trống";
+        let destColor = "#94a3b8";
+        if (connOut) {
+          const pwr = classifyPowerTarget(connOut);
+          if (pwr === "GND") {
+            destLabel = "→ BB −GND";
+            destColor = "#334155";
+          } else if (pwr === "3V3") {
+            destLabel = "→ BB +3V3";
+            destColor = "#c2410c";
+          } else if (pwr === "5V") {
+            destLabel = hasExt5v ? "→ BB +5V*" : "→ BB +5V";
+            destColor = "#b91c1c";
+          } else if (connOut.to_node && connOut.to_node !== "NODE_MCU") {
+            const targetMod = modById.get(connOut.to_node);
+            const targetShort = targetMod?.component_code?.includes("RELAY") ? "Rơ-le" : (targetMod?.instance_label_vi ?? "Module").slice(0, 10);
+            destLabel = `→ ${targetShort} ${connOut.to_terminal}`;
+            destColor = "#9a3412";
+          } else {
+            destLabel = `→ ${connOut.to_terminal}`;
+            destColor = "#0f766e";
+          }
+        } else if (connIn) {
+          const srcMod = modById.get(connIn.from_node);
+          const srcShort = (srcMod?.instance_label_vi ?? "Tải").split(" ").slice(0, 2).join(" ");
+          destLabel = `← ${srcShort}`;
+          destColor = "#0f766e";
+        }
+        const portObj = {
+          term,
+          y: py,
+          x: portEdgeX,
+          wire,
+          colorHex: wire?.color_hex ?? null,
+          destLabel,
+          destColor,
+        };
+        box.ports.push(portObj);
+        portMap.set(normTerm(term), { x: portEdgeX, y: py, side });
+      });
+      modPortCoords.set(box.node_id, portMap);
+      modBoxes.push(box);
+      modBoxMap.set(box.node_id, box);
+      cursorY += meta.h + cardGap;
+    }
+    return cursorY;
+  };
+
+  const leftBottom = placeColumn(leftMetas, SC_COLS.leftModX, "left");
+  const rightBottom = placeColumn(rightMetas, SC_COLS.rightModX, "right");
+
+  const pinPitch = 28;
+  const pinRows = Math.max(leftPins.length, rightPins.length, 4);
+  const mcuHeight = Math.max(210, pinRows * pinPitch + 86);
+  const mcuBox = { x: SC_COLS.mcuX, y: 124, w: SC_COLS.mcuW, h: mcuHeight };
+  /** @type {Map<string, { x: number, y: number, side: string, pin: string }>} */
+  const mcuPinCoords = new Map();
+  const disabledPins = new Set();
+
+  leftPins.forEach((pin, idx) => {
+    const py = mcuBox.y + 62 + idx * pinPitch;
+    mcuPinCoords.set(pin, { x: mcuBox.x, y: py, side: "left", pin });
+    if (hasExt5v && ["5V", "VCC", "VIN"].includes(normTerm(pin))) disabledPins.add(pin);
+  });
+  rightPins.forEach((pin, idx) => {
+    const py = mcuBox.y + 62 + idx * pinPitch;
+    mcuPinCoords.set(pin, { x: mcuBox.x + mcuBox.w, y: py, side: "right", pin });
+    if (hasExt5v && ["5V", "VCC", "VIN"].includes(normTerm(pin))) disabledPins.add(pin);
+  });
+
+  // Classify signal wires so vertical & under-MCU cross lanes allocate cleanly without collisions
+  const mcuSignalWires = wires.filter((w) => {
+    if (extModNode && w.from_node === extModNode.node_id) return false;
+    if (classifyPowerTarget(w)) return false;
+    return !w.to_node || w.to_node === "NODE_MCU";
+  });
+
+  const leftGutterQueue = [];
+  const rightGutterQueue = [];
+  const crossBusWires = [];
+
+  for (const w of mcuSignalWires) {
+    const fromBox = modBoxMap.get(w.from_node);
+    const pinCoord = mcuPinCoords.get(w.to_terminal);
+    const fromSide = fromBox?.side ?? "left";
+    const toSide = pinCoord?.side ?? "right";
+    if (fromSide === "left" && toSide === "left") {
+      leftGutterQueue.push(w);
+    } else if (fromSide === "right" && toSide === "right") {
+      rightGutterQueue.push(w);
+    } else {
+      crossBusWires.push(w);
+      if (fromSide === "left" || toSide === "left") leftGutterQueue.push(w);
+      if (fromSide === "right" || toSide === "right") rightGutterQueue.push(w);
+    }
+  }
+
+  // Sort gutter queues top-to-bottom by source anchor height for minimal crossings
+  const wireStartY = (w) => {
+    const p = modPortCoords.get(w.from_node)?.get(normTerm(w.from_terminal));
+    return p?.y ?? mcuBox.y + 80;
+  };
+  leftGutterQueue.sort((a, b) => wireStartY(a) - wireStartY(b));
+  rightGutterQueue.sort((a, b) => wireStartY(a) - wireStartY(b));
+  crossBusWires.sort((a, b) => wireStartY(a) - wireStartY(b));
+
+  const leftLaneMap = new Map(leftGutterQueue.map((w, i) => [w.wire_id, pickLaneX(leftGutterQueue.length, i, SC_COLS.leftGutterMin, SC_COLS.leftGutterMax)]));
+  const rightLaneMap = new Map(rightGutterQueue.map((w, i) => [w.wire_id, pickLaneX(rightGutterQueue.length, i, SC_COLS.rightGutterMin, SC_COLS.rightGutterMax)]));
+
+  const crossBusTopY = mcuBox.y + mcuBox.h + 20;
+  const underYMap = new Map(crossBusWires.map((w, i) => [w.wire_id, crossBusTopY + i * 11]));
+  const crossBusBottomY = crossBusTopY + Math.max(0, crossBusWires.length - 1) * 11;
+
+  const extBoxY = Math.max(mcuBox.y + mcuBox.h + 30, crossBusBottomY + (crossBusWires.length > 0 ? 22 : 0));
+  const extBox = { x: SC_COLS.mcuX, y: extBoxY, w: SC_COLS.mcuW, h: 72 };
+  const extTopTapY = extBox.y + 28;
+  const extGndTapY = extBox.y + 52;
+
+  const centerBottom = hasExt5v ? extBox.y + extBox.h + 28 : Math.max(mcuBox.y + mcuBox.h + 24, crossBusBottomY + 24);
+  const totalHeight = Math.max(leftBottom + 16, rightBottom + 16, centerBottom, 340);
+  const bbBottomY = totalHeight - 16;
+
+  // Build master power feeder trunks connecting MCU & External 5V cleanly into Breadboard rails
+  const findMcuPin = (aliases) => {
+    for (const a of aliases) {
+      for (const [k, v] of mcuPinCoords.entries()) {
+        if (normTerm(k) === normTerm(a)) return v;
       }
     }
-    const leftPins = [...extraLeft];
-    const rightPins = [...extraRight];
+    return null;
+  };
 
-    // Partition modules between left and right columns based on where their signal pins connect
-    const leftMods = [];
-    const rightMods = [];
-    // a pump or fan sits right below the relay that feeds it, so its wire never crosses the board
-    const feederOf = new Map(wires.filter((w) => w.to_node && w.to_node !== "NODE_MCU").map((w) => [w.from_node, w.to_node]));
-    for (const m of modules.filter((x) => !feederOf.has(x.node_id))) {
-      const mWires = wires.filter((w) => w.from_node === m.node_id && w.wire_role !== "GND" && !w.wire_role.startsWith("POWER") && w.wire_role !== "EXT_5V");
-      const goesLeft = mWires.some((w) => extraLeft.has(w.to_terminal));
-      if (goesLeft || leftMods.length <= rightMods.length) leftMods.push(m);
-      else rightMods.push(m);
+  /** @type {Array<{ id: string, role: string, label: string, color: string, d: string, holes: Array<[number, number]> }>} */
+  const feederTrunks = [];
+  const bbTopHoleY = bbTopY;
+  const sideRiserCount = { left: 0, right: 0 };
+
+  const addTopBusFeeder = (id, role, label, color, topY, mcuPin, railKey) => {
+    const lx = SC_COLS.leftBbRails[railKey];
+    const rx = SC_COLS.rightBbRails[railKey];
+    const holes = [
+      [lx, bbTopHoleY],
+      [rx, bbTopHoleY],
+    ];
+    let d = `${buildOrthoPath([[lx, bbTopHoleY], [lx, topY], [rx, topY], [rx, bbTopHoleY]], 4)}`;
+    if (mcuPin) {
+      const idxOnSide = mcuPin.side === "left" ? sideRiserCount.left++ : sideRiserCount.right++;
+      const riserStep = 12 + idxOnSide * 10;
+      const fx = mcuPin.side === "left" ? mcuPin.x - riserStep : mcuPin.x + riserStep;
+      const branchPath = buildOrthoPath([
+        [mcuPin.x, mcuPin.y],
+        [fx, mcuPin.y],
+        [fx, topY],
+      ], 4);
+      d = `${d} ${branchPath}`;
+      holes.push([mcuPin.x, mcuPin.y]);
     }
-    for (const m of modules.filter((x) => feederOf.has(x.node_id))) {
-      const column = [leftMods, rightMods].find((col) => col.some((x) => x.node_id === feederOf.get(m.node_id))) ?? leftMods;
-      column.splice(column.findIndex((x) => x.node_id === feederOf.get(m.node_id)) + 1, 0, m);
-    }
+    /** @type {Array<[number, number]>} */
+    const typedHoles = holes.map(([hx, hy]) => [Number(hx), Number(hy)]);
+    feederTrunks.push({ id, role, label, color, d, holes: typedHoles });
+  };
 
-    const rowHeight = 74;
-    const modPad = 78;
-    const leftHeight = modPad + leftMods.length * rowHeight + 24;
-    const rightHeight = modPad + rightMods.length * rowHeight + 24;
-    const pinRows = Math.max(leftPins.length, rightPins.length, 4);
-    const mcuHeight = Math.max(200, pinRows * 26 + 76);
-    const totalHeight = Math.max(leftHeight, rightHeight, mcuHeight + (hasExt5v ? 120 : 50), 320);
+  // Order feeder trunks by pin height so higher MCU pins get inner riser steps (zero exit overlaps)
+  const feederCandidates = [];
+  if (railUsage.GND || hasExt5v) {
+    feederCandidates.push({ id: "FEED_GND_TOP", role: "GND", label: "MCU GND → 2 thanh −GND Breadboard", color: "#171717", topY: 26, pin: findMcuPin(["GND"]), railKey: "GND" });
+  }
+  if (railUsage["3V3"]) {
+    feederCandidates.push({ id: "FEED_3V3_TOP", role: "3V3", label: "MCU 3V3 → 2 thanh +3V3 Breadboard", color: "#EA580C", topY: 42, pin: findMcuPin(["3V3", "3.3V"]), railKey: "3V3" });
+  }
+  if (!hasExt5v && railUsage["5V"]) {
+    feederCandidates.push({ id: "FEED_5V_TOP", role: "5V", label: "MCU 5V → 2 thanh +5V Breadboard", color: "#DC2626", topY: 58, pin: findMcuPin(["5V", "VCC", "VIN"]), railKey: "5V" });
+  }
+  feederCandidates.sort((a, b) => (a.pin?.y ?? 999) - (b.pin?.y ?? 999));
+  for (const fc of feederCandidates) {
+    addTopBusFeeder(fc.id, fc.role, fc.label, fc.color, fc.topY, fc.pin, fc.railKey);
+  }
 
-    const mcuBox = { x: 385, y: 36, w: 250, h: mcuHeight };
-    const mcuPinCoords = new Map();
-    leftPins.forEach((pin, idx) => {
-      mcuPinCoords.set(pin, { x: mcuBox.x, y: mcuBox.y + 60 + idx * 24, side: "left" });
+  if (hasExt5v) {
+    const extPlusD = [
+      buildOrthoPath([[extBox.x, extTopTapY], [SC_COLS.leftBbRails["5V"], extTopTapY]], 4),
+      buildOrthoPath([[extBox.x + extBox.w, extTopTapY], [SC_COLS.rightBbRails["5V"], extTopTapY]], 4),
+    ].join(" ");
+    feederTrunks.push({
+      id: "FEED_EXT_5V",
+      role: "5V",
+      label: "Nguồn phụ 5V ngoài → 2 thanh +5V* Breadboard",
+      color: "#DC2626",
+      d: extPlusD,
+      holes: [
+        [extBox.x, extTopTapY],
+        [extBox.x + extBox.w, extTopTapY],
+        [SC_COLS.leftBbRails["5V"], extTopTapY],
+        [SC_COLS.rightBbRails["5V"], extTopTapY],
+      ],
     });
-    rightPins.forEach((pin, idx) => {
-      mcuPinCoords.set(pin, { x: mcuBox.x + mcuBox.w, y: mcuBox.y + 60 + idx * 24, side: "right" });
-    });
 
-    const extBox = { x: 415, y: mcuBox.y + mcuBox.h + 26, w: 190, h: 52 };
-    if (hasExt5v) {
-      mcuPinCoords.set("EXT_5V", { x: extBox.x + extBox.w / 2, y: extBox.y, side: "bottom" });
+    const extGndD = [
+      buildOrthoPath([[extBox.x, extGndTapY], [SC_COLS.leftBbRails.GND, extGndTapY]], 4),
+      buildOrthoPath([[extBox.x + extBox.w, extGndTapY], [SC_COLS.rightBbRails.GND, extGndTapY]], 4),
+    ].join(" ");
+    feederTrunks.push({
+      id: "FEED_EXT_GND",
+      role: "GND",
+      label: "Chung GND Nguồn phụ ↔ Thanh −GND Breadboard",
+      color: "#171717",
+      d: extGndD,
+      holes: [
+        [extBox.x, extGndTapY],
+        [extBox.x + extBox.w, extGndTapY],
+        [SC_COLS.leftBbRails.GND, extGndTapY],
+        [SC_COLS.rightBbRails.GND, extGndTapY],
+      ],
+    });
+  }
+
+  // Route every schematic wire cleanly onto either a Breadboard rail hole, Tap Gap bridge, or Gutter trace
+  let gapLoadCountLeft = 0;
+  let gapLoadCountRight = 0;
+
+  const routedWires = wires.map((w) => {
+    const color = w.color_hex ?? "#0d6e6e";
+
+    // Case 1: Wire originating from PWR_EXT_5V_2A module maps to the bottom center External Supply box
+    if (extModNode && w.from_node === extModNode.node_id) {
+      const pwr = classifyPowerTarget(w) ?? "5V";
+      const tapY = pwr === "GND" ? extGndTapY : extTopTapY;
+      const sx = extBox.x;
+      const tx = pwr === "GND" ? SC_COLS.leftBbRails.GND : SC_COLS.leftBbRails["5V"];
+      const d = buildOrthoPath([[sx, tapY], [tx, tapY]], 4);
+      return {
+        ...w,
+        d,
+        sx,
+        sy: tapY,
+        tx,
+        ty: tapY,
+        kind: "ext",
+        powerRole: pwr,
+        bridgeSegment: null,
+        fromLabel: extModNode.instance_label_vi ?? "Nguồn phụ 5V ngoài",
+        toLabel: pwr === "GND" ? "Thanh −GND Breadboard" : "Thanh +5V* Breadboard",
+      };
     }
 
-    const modBoxes = [];
-    const modAnchorMap = new Map();
-    const placeColumn = (colMods, x, side) => {
-      colMods.forEach((m, idx) => {
-        const y = modPad + idx * rowHeight;
-        const box = { ...m, x, y, w: 260, h: 58, side };
-        modBoxes.push(box);
-        modAnchorMap.set(m.node_id, {
-          x: side === "left" ? x + box.w : x,
-          y: y + box.h / 2,
-          side,
-        });
-      });
+    const fromBox = modBoxMap.get(w.from_node);
+    const fromSide = fromBox?.side ?? "left";
+    const fromPort = modPortCoords.get(w.from_node)?.get(normTerm(w.from_terminal)) ?? {
+      x: fromSide === "left" ? SC_COLS.leftModX + SC_COLS.modW : SC_COLS.rightModX,
+      y: (fromBox?.y ?? 120) + 46,
+      side: fromSide,
     };
-    placeColumn(leftMods, 16, "left");
-    placeColumn(rightMods, 744, "right");
+    const sx = fromPort.x;
+    const sy = fromPort.y;
 
-    // Spread multiple wires leaving the same module vertically by +/- 10px
-    const modWireIndex = new Map();
-    const routedWires = wires.map((w, idx) => {
-      const fromBase = modAnchorMap.get(w.from_node) ?? { x: 233, y: 80, side: "left" };
-      // a pump or fan is fed by the relay contact, so that wire ends on the relay card, not on the board
-      const toModule = w.to_node && w.to_node !== "NODE_MCU" ? modAnchorMap.get(w.to_node) : null;
-      const to = toModule ? { x: toModule.x, y: toModule.y + 16, side: "module" } : (mcuPinCoords.get(w.to_terminal) ?? { x: mcuBox.x, y: mcuBox.y + 60, side: "left" });
-      const countSoFar = modWireIndex.get(w.from_node) ?? 0;
-      modWireIndex.set(w.from_node, countSoFar + 1);
-      const yOffset = ((countSoFar % 4) - 1.5) * 8;
-      const sx = fromBase.x;
-      const sy = fromBase.y + yOffset;
-      const tx = to.x;
-      const ty = to.y;
-      const laneOffset = ((idx % 5) - 2) * 7;
-      const sameColumn = to.side === "module" && sx === tx;
-      const midX = sameColumn ? sx + (fromBase.side === "left" ? 1 : -1) * (34 + (idx % 3) * 8) : to.side === "bottom" ? (sx + tx) / 2 : (sx + tx) / 2 + laneOffset;
-      const d =
-        to.side === "bottom"
-          ? `M ${sx} ${sy} C ${midX} ${sy}, ${tx} ${ty - 36}, ${tx} ${ty}`
-          : `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ty} L ${tx} ${ty}`;
-      return { ...w, d, sx, sy, tx, ty };
-    });
+    // Case 2: Power or GND jumper straight into same-side Breadboard rail at exact same Y
+    const powerTarget = classifyPowerTarget(w);
+    if (powerTarget) {
+      const bbRails = fromSide === "left" ? SC_COLS.leftBbRails : SC_COLS.rightBbRails;
+      const tx = bbRails[powerTarget];
+      const ty = sy;
+      const d = buildOrthoPath([[sx, sy], [tx, ty]], 2);
+      const railHuman = powerTarget === "GND" ? "−GND" : powerTarget === "3V3" ? "+3V3" : hasExt5v ? "+5V* (Nguồn ngoài)" : "+5V";
+      return {
+        ...w,
+        d,
+        sx,
+        sy,
+        tx,
+        ty,
+        kind: "rail",
+        powerRole: powerTarget,
+        bridgeSegment: null,
+        fromLabel: fromBox?.instance_label_vi ?? w.from_node,
+        toLabel: `Breadboard (${fromSide === "left" ? "trái" : "phải"}) ${railHuman}`,
+      };
+    }
 
-    return { totalHeight, mcuBox, extBox, hasExt5v, leftPins, rightPins, mcuPinCoords, modBoxes, routedWires };
-  }, [wiring]);
+    // Case 3: Relay-to-Load wire (Pump/Fan VCC -> Relay NO) inside adjacent Tap Gap
+    if (w.to_node && w.to_node !== "NODE_MCU") {
+      const toBox = modBoxMap.get(w.to_node);
+      const toSide = toBox?.side ?? fromSide;
+      const toPort = modPortCoords.get(w.to_node)?.get(normTerm(w.to_terminal)) ?? {
+        x: toSide === "left" ? SC_COLS.leftModX + SC_COLS.modW : SC_COLS.rightModX,
+        y: (toBox?.y ?? sy + 30) + 46,
+        side: toSide,
+      };
+      const tx = toPort.x;
+      const ty = toPort.y;
+      if (fromSide === toSide) {
+        const idx = fromSide === "left" ? gapLoadCountLeft++ : gapLoadCountRight++;
+        const offset = (idx % 3) * 5;
+        const laneX = fromSide === "left" ? SC_COLS.leftGapLaneX + offset : SC_COLS.rightGapLaneX - offset;
+        const d = buildOrthoPath([[sx, sy], [laneX, sy], [laneX, ty], [tx, ty]], 6);
+        return {
+          ...w,
+          d,
+          sx,
+          sy,
+          tx,
+          ty,
+          kind: "load",
+          powerRole: null,
+          bridgeSegment: null,
+          fromLabel: fromBox?.instance_label_vi ?? w.from_node,
+          toLabel: `${toBox?.instance_label_vi ?? w.to_node} (${w.to_terminal})`,
+        };
+      }
+      const laneL = SC_COLS.leftGutterMin;
+      const laneR = SC_COLS.rightGutterMax;
+      const midY = crossBusBottomY + 8;
+      const d = buildOrthoPath(
+        fromSide === "left"
+          ? [[sx, sy], [laneL, sy], [laneL, midY], [laneR, midY], [laneR, ty], [tx, ty]]
+          : [[sx, sy], [laneR, sy], [laneR, midY], [laneL, midY], [laneL, ty], [tx, ty]],
+        6,
+      );
+      return {
+        ...w,
+        d,
+        sx,
+        sy,
+        tx,
+        ty,
+        kind: "load",
+        powerRole: null,
+        bridgeSegment: null,
+        fromLabel: fromBox?.instance_label_vi ?? w.from_node,
+        toLabel: `${toBox?.instance_label_vi ?? w.to_node} (${w.to_terminal})`,
+      };
+    }
+
+    // Case 4: Signal wire jumping OVER side Breadboard -> Signal Gutter -> MCU Pin (same side or under-MCU bus)
+    const pinCoord = mcuPinCoords.get(w.to_terminal) ?? { x: mcuBox.x + mcuBox.w, y: mcuBox.y + 80, side: "right" };
+    const tx = pinCoord.x;
+    const ty = pinCoord.y;
+    const toSide = pinCoord.side;
+
+    // White bridge casing span across the Breadboard body so jumper visibly hops over power rails
+    const bridgeSegment =
+      fromSide === "left"
+        ? `M ${SC_COLS.leftBbX - 4} ${sy} L ${SC_COLS.leftBbX + SC_COLS.bbW + 4} ${sy}`
+        : `M ${SC_COLS.rightBbX + SC_COLS.bbW + 4} ${sy} L ${SC_COLS.rightBbX - 4} ${sy}`;
+
+    /** @type {Array<[number, number]>} */
+    let pts = [];
+    if (fromSide === "left" && toSide === "left") {
+      const laneX = leftLaneMap.get(w.wire_id) ?? 450;
+      pts = [[sx, sy], [laneX, sy], [laneX, ty], [tx, ty]];
+    } else if (fromSide === "right" && toSide === "right") {
+      const laneX = rightLaneMap.get(w.wire_id) ?? 790;
+      pts = [[sx, sy], [laneX, sy], [laneX, ty], [tx, ty]];
+    } else {
+      const laneL = leftLaneMap.get(w.wire_id) ?? 442;
+      const laneR = rightLaneMap.get(w.wire_id) ?? 798;
+      const underY = underYMap.get(w.wire_id) ?? crossBusTopY;
+      pts =
+        fromSide === "left"
+          ? [[sx, sy], [laneL, sy], [laneL, underY], [laneR, underY], [laneR, ty], [tx, ty]]
+          : [[sx, sy], [laneR, sy], [laneR, underY], [laneL, underY], [laneL, ty], [tx, ty]];
+    }
+
+    return {
+      ...w,
+      color_hex: color,
+      d: buildOrthoPath(pts, 6),
+      sx,
+      sy,
+      tx,
+      ty,
+      kind: "signal",
+      powerRole: null,
+      bridgeSegment,
+      fromLabel: fromBox?.instance_label_vi ?? w.from_node,
+      toLabel: `Chân ${w.to_terminal} (${wiring?.board_node?.title_vi ?? "MCU"})`,
+    };
+  });
+
+  // Collect Breadboard hole positions where wires tap into each rail
+  const bbSocketDots = [];
+  for (const w of routedWires) {
+    if (w.kind === "rail" || w.kind === "ext") {
+      bbSocketDots.push({ id: `bb-${w.wire_id}`, wireId: w.wire_id, x: w.tx, y: w.ty, color: w.color_hex ?? "#0d6e6e", role: w.powerRole });
+    }
+  }
+  for (const t of feederTrunks) {
+    for (const [hx, hy] of t.holes) {
+      bbSocketDots.push({ id: `feed-${t.id}-${hx}-${hy}`, wireId: null, x: hx, y: hy, color: t.color, role: t.role });
+    }
+  }
+
+  return {
+    totalHeight,
+    bbTopY,
+    bbBottomY,
+    mcuBox,
+    extBox,
+    hasExt5v,
+    leftPins,
+    rightPins,
+    disabledPins,
+    mcuPinCoords,
+    modBoxes,
+    routedWires,
+    feederTrunks,
+    railUsage,
+    bbSocketDots,
+  };
+}
+
+/**
+ * Renders one Left or Right Breadboard shared power rail strip (`−GND`, `+3V3`, `+5V`).
+ * @param {{ side: "left" | "right", bbTopY: number, bbBottomY: number, hasExt5v: boolean, activePowerRole: string | null }} props
+ */
+function BreadboardRailStrip({ side, bbTopY, bbBottomY, hasExt5v, activePowerRole }) {
+  const x = side === "left" ? SC_COLS.leftBbX : SC_COLS.rightBbX;
+  const rails = side === "left" ? SC_COLS.leftBbRails : SC_COLS.rightBbRails;
+  const railStartY = bbTopY + 48;
+  const railEndY = bbBottomY - 6;
+  const specs = [
+    { key: "GND", title: "−GND", x: rails.GND, color: "#1e293b", stripe: "#171717" },
+    { key: "3V3", title: "+3V3", x: rails["3V3"], color: "#c2410c", stripe: "#ea580c" },
+    { key: "5V", title: hasExt5v ? "+5V*" : "+5V", x: rails["5V"], color: "#b91c1c", stripe: "#dc2626" },
+  ];
+  const socketYs = [];
+  for (let sy = railStartY + 12; sy < railEndY - 8; sy += 20) socketYs.push(sy);
 
   return (
-    <div className="schematic-box">
-      <svg
-        className="schematic-svg"
-        viewBox={`0 0 1020 ${layout.totalHeight}`}
-        role="img"
-        aria-label="Sơ đồ nối dây 2D chuẩn màu IOT102"
-      >
-        <defs>
-          <pattern id="pcb-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5ebe8" strokeWidth="0.8" />
-          </pattern>
-        </defs>
-        <rect x="0" y="0" width="1020" height={layout.totalHeight} fill="url(#pcb-grid)" rx="8" />
-
-        {/* MCU Center Hub */}
-        <rect
-          x={layout.mcuBox.x}
-          y={layout.mcuBox.y}
-          width={layout.mcuBox.w}
-          height={layout.mcuBox.h}
-          rx="10"
-          fill="#0d6e6e"
-          stroke="#084c4c"
-          strokeWidth="2"
-        />
-        <text
-          x={layout.mcuBox.x + layout.mcuBox.w / 2}
-          y={layout.mcuBox.y + 24}
-          textAnchor="middle"
-          fill="#ffffff"
-          fontSize="12"
-          fontWeight="700"
-        >
-          {wiring?.board_node?.title_vi ?? "Mạch vi điều khiển"}
-        </text>
-
-        {/* Left Pins */}
-        {layout.leftPins.map((pin) => {
-          const c = layout.mcuPinCoords.get(pin);
-          return (
-            <g key={`L-${pin}`}>
-              <circle cx={c.x} cy={c.y} r="4" fill="#fbbf24" stroke="#084c4c" strokeWidth="1" />
-              <text x={c.x + 10} y={c.y + 4} fill="#eef7f6" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                {pin}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Right Pins */}
-        {layout.rightPins.map((pin) => {
-          const c = layout.mcuPinCoords.get(pin);
-          return (
-            <g key={`R-${pin}`}>
-              <circle cx={c.x} cy={c.y} r="4" fill="#fbbf24" stroke="#084c4c" strokeWidth="1" />
-              <text x={c.x - 10} y={c.y + 4} textAnchor="end" fill="#eef7f6" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                {pin}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* External 5V Supply Box if needed (BR-05) */}
-        {layout.hasExt5v && (
-          <g>
-            <rect
-              x={layout.extBox.x}
-              y={layout.extBox.y}
-              width={layout.extBox.w}
-              height={layout.extBox.h}
-              rx="8"
-              fill="#7c2d12"
-              stroke="#c2410c"
-              strokeWidth="1.5"
+    <g>
+      <rect x={x} y={bbTopY} width={SC_COLS.bbW} height={bbBottomY - bbTopY} rx="8" fill="#fbf9f2" stroke="#cbd5e1" strokeWidth="1.5" />
+      <rect x={x + 4} y={bbTopY + 8} width={SC_COLS.bbW - 8} height={36} rx="5" fill="#e2e8f0" />
+      <text x={x + SC_COLS.bbW / 2} y={bbTopY + 21} textAnchor="middle" fill="#334155" fontSize="8.5" fontWeight="700">
+        {side === "left" ? "BREADBOARD TRÁI" : "BREADBOARD PHẢI"}
+      </text>
+      {specs.map((r) => {
+        const isLit = activePowerRole === r.key;
+        return (
+          <g key={`${side}-${r.key}`}>
+            <text x={r.x} y={bbTopY + 37} textAnchor="middle" fill={r.color} fontSize="8.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+              {r.title}
+            </text>
+            <line
+              x1={r.x}
+              y1={railStartY}
+              x2={r.x}
+              y2={railEndY}
+              stroke={r.stripe}
+              strokeWidth={isLit ? 3.2 : 2}
+              strokeOpacity={isLit ? 0.92 : 0.34}
+              strokeLinecap="round"
             />
-            <text x={layout.extBox.x + layout.extBox.w / 2} y={layout.extBox.y + 23} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">
-              Nguồn phụ 5V ngoài
-            </text>
-            <text x={layout.extBox.x + layout.extBox.w / 2} y={layout.extBox.y + 39} textAnchor="middle" fill="#fed7aa" fontSize="10">
-              Chung GND với MCU
-            </text>
+            {socketYs.map((sy) => (
+              <rect key={`${side}-${r.key}-${sy}`} x={r.x - 2} y={sy - 2} width="4" height="4" rx="1" fill="#d6d3c9" />
+            ))}
           </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * Interactive 2D Breadboard + Hub-and-Spoke SVG Wiring Schematic showing every module's exact port pins,
+ * Left/Right Breadboard power rails, MCU pins, external 5V rail, and live step/wire inspector.
+ * @param {{ wiring: any, activeWireId: string | null, onSelectWire?: (wireId: string | null) => void }} props
+ */
+function WiringSchematicSvg({ wiring, activeWireId, onSelectWire }) {
+  const [hoverWireId, setHoverWireId] = useState(null);
+  const [focusedModId, setFocusedModId] = useState(null);
+  const svgRef = useRef(null);
+  const layout = useMemo(() => buildSchematicLayout(wiring), [wiring]);
+  const effectiveWireId = hoverWireId ?? activeWireId;
+  const activeWire = useMemo(
+    () => layout.routedWires.find((w) => w.wire_id === effectiveWireId) ?? null,
+    [layout.routedWires, effectiveWireId],
+  );
+  const activePowerRole = activeWire?.powerRole ?? null;
+  const hasFilter = Boolean(effectiveWireId || focusedModId);
+  const isWireHighlighted = (w) => {
+    if (effectiveWireId) return effectiveWireId === w.wire_id;
+    if (focusedModId) return w.from_node === focusedModId || w.to_node === focusedModId;
+    return false;
+  };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    const findWireId = (ev) => {
+      const target = ev.target instanceof Element ? ev.target.closest("[data-wire-id]") : null;
+      return target ? target.getAttribute("data-wire-id") : null;
+    };
+    const handleOver = (ev) => {
+      const id = findWireId(ev);
+      if (id) setHoverWireId(id);
+    };
+    const handleOut = (ev) => {
+      const next = ev.relatedTarget instanceof Element ? ev.relatedTarget.closest("[data-wire-id]") : null;
+      if (!next) setHoverWireId(null);
+    };
+    const handleClick = (ev) => {
+      const id = findWireId(ev);
+      if (id && onSelectWire) onSelectWire(id);
+    };
+    svg.addEventListener("mouseover", handleOver);
+    svg.addEventListener("mouseout", handleOut);
+    svg.addEventListener("click", handleClick);
+    return () => {
+      svg.removeEventListener("mouseover", handleOver);
+      svg.removeEventListener("mouseout", handleOut);
+      svg.removeEventListener("click", handleClick);
+    };
+  }, [onSelectWire]);
+
+  return (
+    <div style={{ display: "grid", gap: "8px" }}>
+      <div className={`wire-inspector-bar ${activeWire || focusedModId ? "lit" : ""}`}>
+        {activeWire ? (
+          <div className="wire-inspector-main">
+            <span className="wire-swatch" style={{ background: activeWire.color_hex ?? "#0d6e6e" }} />
+            <span>
+              <strong>{activeWire.fromLabel}</strong>{" "}
+              <code className="mono">(chân {activeWire.from_terminal})</code> ━━▶{" "}
+              <strong>{activeWire.toLabel}</strong>
+              <span className="muted"> · Dây {activeWire.color_name_vi ?? "tín hiệu"}</span>
+            </span>
+          </div>
+        ) : focusedModId ? (
+          <div className="wire-inspector-main">
+            <span>
+              Đang soi toàn bộ dây của{" "}
+              <strong>{layout.modBoxes.find((m) => m.node_id === focusedModId)?.instance_label_vi ?? focusedModId}</strong>
+            </span>
+          </div>
+        ) : (
+          <span className="muted">
+            Mỗi ô linh kiện đã ghi đủ chân cắm (<code>VCC, GND, AO, DATA, IN, COM, NO</code>). Rê chuột vào dây hoặc chọn linh kiện bên dưới để soi chi tiết.
+          </span>
         )}
+        {(activeWireId || focusedModId) && (
+          <button
+            type="button"
+            className="btn quiet sm"
+            onClick={() => {
+              if (onSelectWire) onSelectWire(null);
+              setFocusedModId(null);
+            }}
+          >
+            Xem tất cả dây
+          </button>
+        )}
+      </div>
 
-        {/* Peripheral Module Cards */}
-        {layout.modBoxes.map((m) => (
-          <g key={m.node_id}>
-            <rect
-              x={m.x}
-              y={m.y}
-              width={m.w}
-              height={m.h}
-              rx="8"
-              fill="#ffffff"
-              stroke="#94a3b8"
-              strokeWidth="1.5"
-            />
-            <text x={m.x + 12} y={m.y + 23} fill="#14201f" fontSize="11.5" fontWeight="600">
-              {(m.instance_label_vi ?? m.component_code).slice(0, 34)}
-            </text>
-            <text x={m.x + 12} y={m.y + 41} fill="#4b5e5b" fontSize="10" fontFamily="JetBrains Mono, monospace">
-              {m.component_code}
-            </text>
-          </g>
-        ))}
+      {layout.modBoxes.length > 0 && (
+        <section className="mod-focus-row" aria-label="Lọc dây theo từng linh kiện">
+          <button
+            type="button"
+            className={`mod-focus-pill ${!focusedModId && !activeWireId ? "active" : ""}`}
+            onClick={() => {
+              setFocusedModId(null);
+              if (onSelectWire) onSelectWire(null);
+            }}
+          >
+            Tất cả ({layout.routedWires.length} dây)
+          </button>
+          {layout.modBoxes.map((m) => (
+            <button
+              key={`pill-${m.node_id}`}
+              type="button"
+              className={`mod-focus-pill ${focusedModId === m.node_id ? "active" : ""}`}
+              onClick={() => {
+                if (onSelectWire) onSelectWire(null);
+                setFocusedModId((cur) => (cur === m.node_id ? null : m.node_id));
+              }}
+            >
+              {(m.instance_label_vi ?? m.component_code).split("(")[0].trim()}
+            </button>
+          ))}
+        </section>
+      )}
 
-        {/* Wires */}
-        {layout.routedWires.map((w) => {
-          const isLit = activeWireId === w.wire_id;
-          const isDim = activeWireId && !isLit;
-          return (
-            <g key={w.wire_id}>
+      <div className="schematic-box">
+        <svg
+          ref={svgRef}
+          className="schematic-svg"
+          viewBox={`0 0 ${SCHEMATIC_VIEW_W} ${layout.totalHeight}`}
+          role="img"
+          aria-label="Sơ đồ nối dây 2D có Breadboard và nhãn chân chi tiết IOT102"
+        >
+          <title>Sơ đồ nối dây 2D qua Breadboard và ghi rõ cổng linh kiện IOT102</title>
+          <defs>
+            <pattern id="pcb-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e7ece9" strokeWidth="0.8" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width={SCHEMATIC_VIEW_W} height={layout.totalHeight} fill="url(#pcb-grid)" rx="8" />
+
+          {/* Left & Right Breadboard Power Rail Strips */}
+          <BreadboardRailStrip side="left" bbTopY={layout.bbTopY} bbBottomY={layout.bbBottomY} hasExt5v={layout.hasExt5v} activePowerRole={activePowerRole} />
+          <BreadboardRailStrip side="right" bbTopY={layout.bbTopY} bbBottomY={layout.bbBottomY} hasExt5v={layout.hasExt5v} activePowerRole={activePowerRole} />
+
+          {/* Master Power Feeders (Top MCU -> Breadboards & Bottom External 5V -> Breadboards) */}
+          {layout.feederTrunks.map((trunk) => {
+            const isMatchingRail = Boolean(activePowerRole && activePowerRole === trunk.role);
+            return (
               <path
-                d={w.d}
-                className={`wire-path ${isLit ? "lit" : isDim ? "dim" : ""}`}
-                stroke={w.color_hex ?? "#0d6e6e"}
-                strokeWidth={isLit ? 4.5 : 2.3}
+                key={trunk.id}
+                d={trunk.d}
+                fill="none"
+                stroke={trunk.color}
+                strokeWidth={isMatchingRail ? 3.5 : 2.1}
+                strokeOpacity={activeWire && !isMatchingRail ? 0.35 : 0.92}
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <circle cx={w.sx} cy={w.sy} r="3" fill={w.color_hex ?? "#0d6e6e"} />
+            );
+          })}
+
+          {/* MCU Center Hub */}
+          <rect x={layout.mcuBox.x} y={layout.mcuBox.y} width={layout.mcuBox.w} height={layout.mcuBox.h} rx="10" fill="#0d6e6e" stroke="#084c4c" strokeWidth="2" />
+          <rect x={layout.mcuBox.x + layout.mcuBox.w / 2 - 22} y={layout.mcuBox.y - 4} width="44" height="9" rx="2" fill="#cbd5e1" stroke="#475569" strokeWidth="1" />
+          <text x={layout.mcuBox.x + layout.mcuBox.w / 2} y={layout.mcuBox.y + 24} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="700">
+            {wiring?.board_node?.title_vi ?? "Mạch vi điều khiển"}
+          </text>
+          <text x={layout.mcuBox.x + layout.mcuBox.w / 2} y={layout.mcuBox.y + 40} textAnchor="middle" fill="#ccfbf1" fontSize="9.5">
+            {layout.hasExt5v ? "USB chỉ nạp code & cấp 3V3/GND" : "Cấp nguồn qua Breadboard & chân GPIO"}
+          </text>
+          <line x1={layout.mcuBox.x + 12} y1={layout.mcuBox.y + 48} x2={layout.mcuBox.x + layout.mcuBox.w - 12} y2={layout.mcuBox.y + 48} stroke="#14b8a6" strokeOpacity="0.45" />
+
+          {/* Left MCU Pins */}
+          {layout.leftPins.map((pin) => {
+            const c = layout.mcuPinCoords.get(pin);
+            const isDisabled = layout.disabledPins.has(pin);
+            return (
+              <g key={`L-${pin}`}>
+                <circle cx={c.x} cy={c.y} r="4.2" fill={isDisabled ? "#94a3b8" : "#fbbf24"} stroke="#084c4c" strokeWidth="1.2" />
+                <text x={c.x + 10} y={c.y + 3.5} fill={isDisabled ? "#99f6e4" : "#ffffff"} fontSize="10.5" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+                  {pin}
+                  {isDisabled ? " (ngắt)" : ""}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Right MCU Pins */}
+          {layout.rightPins.map((pin) => {
+            const c = layout.mcuPinCoords.get(pin);
+            const isDisabled = layout.disabledPins.has(pin);
+            return (
+              <g key={`R-${pin}`}>
+                <circle cx={c.x} cy={c.y} r="4.2" fill={isDisabled ? "#94a3b8" : "#fbbf24"} stroke="#084c4c" strokeWidth="1.2" />
+                <text x={c.x - 10} y={c.y + 3.5} textAnchor="end" fill={isDisabled ? "#99f6e4" : "#ffffff"} fontSize="10.5" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+                  {isDisabled ? "(ngắt) " : ""}
+                  {pin}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* External 5V Supply Box if needed (BR-05) */}
+          {layout.hasExt5v && (
+            <g>
+              <rect x={layout.extBox.x} y={layout.extBox.y} width={layout.extBox.w} height={layout.extBox.h} rx="8" fill="#7c2d12" stroke="#c2410c" strokeWidth="1.6" />
+              <text x={layout.extBox.x + layout.extBox.w / 2} y={layout.extBox.y + 18} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700">
+                Nguồn phụ 5V ngoài (Adapter / Pin 5V-2A)
+              </text>
+              <text x={layout.extBox.x + 12} y={layout.extBox.y + 32} fill="#fecaca" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                +5V*
+              </text>
+              <text x={layout.extBox.x + layout.extBox.w / 2} y={layout.extBox.y + 32} textAnchor="middle" fill="#fed7aa" fontSize="9.5">
+                Cấp sang 2 thanh +5V* Breadboard
+              </text>
+              <text x={layout.extBox.x + layout.extBox.w - 12} y={layout.extBox.y + 32} textAnchor="end" fill="#fecaca" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                +5V*
+              </text>
+              <text x={layout.extBox.x + 12} y={layout.extBox.y + 56} fill="#e2e8f0" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                −GND
+              </text>
+              <text x={layout.extBox.x + layout.extBox.w / 2} y={layout.extBox.y + 56} textAnchor="middle" fill="#fed7aa" fontSize="9.5">
+                Nối chung GND với ESP/Arduino
+              </text>
+              <text x={layout.extBox.x + layout.extBox.w - 12} y={layout.extBox.y + 56} textAnchor="end" fill="#e2e8f0" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                −GND
+              </text>
             </g>
-          );
-        })}
-      </svg>
+          )}
+
+          {/* Peripheral Module Cards with Explicit Terminal Ports */}
+          {layout.modBoxes.map((m) => {
+            const isCardFocused = focusedModId === m.node_id;
+            return (
+              <g key={m.node_id}>
+                <rect
+                  x={m.x}
+                  y={m.y}
+                  width={m.w}
+                  height={m.h}
+                  rx="8"
+                  fill="#ffffff"
+                  stroke={isCardFocused ? "#0d6e6e" : "#94a3b8"}
+                  strokeWidth={isCardFocused ? 2.4 : 1.5}
+                />
+                <path
+                  d={`M ${m.x + 8} ${m.y} H ${m.x + m.w - 8} Q ${m.x + m.w} ${m.y} ${m.x + m.w} ${m.y + 8} V ${m.y + m.headerH} H ${m.x} V ${m.y + 8} Q ${m.x} ${m.y} ${m.x + 8} ${m.y} Z`}
+                  fill={isCardFocused ? "#f0fdfa" : "#f8fafc"}
+                />
+                <line x1={m.x} y1={m.y + m.headerH} x2={m.x + m.w} y2={m.y + m.headerH} stroke="#e2e8f0" strokeWidth="1" />
+                <text x={m.x + 11} y={m.y + 17} fill="#0f172a" fontSize="11" fontWeight="700">
+                  {m.titleLines[0]}
+                </text>
+                {m.titleLines[1] && (
+                  <text x={m.x + 11} y={m.y + 31} fill="#0f172a" fontSize="11" fontWeight="700">
+                    {m.titleLines[1]}
+                  </text>
+                )}
+                <text x={m.x + 11} y={m.y + m.headerH - 6} fill="#64748b" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                  {m.component_code}
+                </text>
+
+                {m.ports.map((p) => {
+                  const isLit = Boolean(p.wire && isWireHighlighted(p.wire));
+                  const isLeft = m.side === "left";
+                  const pinTextX = isLeft ? m.x + m.w - 11 : m.x + 11;
+                  const destTextX = isLeft ? m.x + 11 : m.x + m.w - 11;
+                  const rowY = p.y - m.rowH / 2;
+                  return (
+                    <g
+                      key={`${m.node_id}-${p.term}`}
+                      data-wire-id={p.wire ? p.wire.wire_id : undefined}
+                      className={p.wire ? "schematic-port-row interactive" : "schematic-port-row"}
+                    >
+                      {isLit && <rect x={m.x + 3} y={rowY + 1} width={m.w - 6} height={m.rowH - 2} rx="4" fill="#ccfbf1" />}
+                      <text
+                        x={pinTextX}
+                        y={p.y + 3.5}
+                        textAnchor={isLeft ? "end" : "start"}
+                        fill={p.wire ? "#0f172a" : "#94a3b8"}
+                        fontSize="10.5"
+                        fontWeight="700"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        {p.term}
+                      </text>
+                      <text x={destTextX} y={p.y + 3.5} textAnchor={isLeft ? "start" : "end"} fill={p.destColor ?? "#475569"} fontSize="9.5" fontWeight={p.wire ? "600" : "400"}>
+                        {p.destLabel}
+                      </text>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={p.wire ? 4.3 : 3.4}
+                        fill={p.colorHex ?? "#ffffff"}
+                        stroke={p.wire ? "#ffffff" : "#cbd5e1"}
+                        strokeWidth="1.4"
+                      />
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+
+          {/* Routed Color Wires (drawn after cards so solder halos & jumper bridges pop clearly) */}
+          {layout.routedWires.map((w) => {
+            const isLit = isWireHighlighted(w);
+            const isDim = hasFilter && !isLit;
+            const strokeColor = w.color_hex ?? "#0d6e6e";
+            return (
+              <g key={w.wire_id} data-wire-id={w.wire_id} className="schematic-wire-hit">
+                {w.bridgeSegment && !isDim && (
+                  <path d={w.bridgeSegment} fill="none" stroke="#fbf9f2" strokeWidth={isLit ? 7.5 : 5.5} strokeLinecap="round" />
+                )}
+                <path d={w.d} fill="none" stroke="transparent" strokeWidth="11" strokeLinecap="round" />
+                <path
+                  d={w.d}
+                  className={`wire-path ${isLit ? "lit" : isDim ? "dim" : ""}`}
+                  stroke={strokeColor}
+                  strokeWidth={isLit ? 4.2 : 2.2}
+                />
+                <circle cx={w.sx} cy={w.sy} r={isLit ? 4.5 : 3.2} fill={strokeColor} stroke="#ffffff" strokeWidth="1" />
+                <circle cx={w.tx} cy={w.ty} r={isLit ? 4.5 : 3.2} fill={strokeColor} stroke="#ffffff" strokeWidth="1" />
+              </g>
+            );
+          })}
+
+          {/* Crisp Breadboard Rail Socket Dots on top */}
+          {layout.bbSocketDots.map((dot) => {
+            const matchingWire = dot.wireId ? layout.routedWires.find((rw) => rw.wire_id === dot.wireId) : null;
+            const isHighlighted =
+              Boolean(matchingWire && isWireHighlighted(matchingWire)) ||
+              Boolean(!dot.wireId && activePowerRole && activePowerRole === dot.role);
+            return (
+              <circle
+                key={dot.id}
+                cx={dot.x}
+                cy={dot.y}
+                r={isHighlighted ? 5 : 3.6}
+                fill={dot.color}
+                stroke="#ffffff"
+                strokeWidth="1.2"
+                pointerEvents="none"
+              />
+            );
+          })}
+        </svg>
+      </div>
     </div>
   );
 }
@@ -597,12 +1468,14 @@ export default function Screen() {
               ))}
 
               <div className={`wiring-grid ${checklistOpen ? "with-checklist" : "schematic-wide"}`}>
-                <div className="panel" style={{ display: "grid", gap: "10px" }}>
+                <div className="panel" style={{ display: "grid", gap: "10px", minWidth: 0 }}>
                   <div className="fn-head">
                     <div>
-                      <h2>Sơ đồ nối dây 2D (Hub-and-Spoke)</h2>
+                      <h2>Sơ đồ nối dây 2D (Qua Breadboard & Ghi rõ cổng)</h2>
                       <small className="muted">
-                        {checklistOpen ? "Rê chuột hoặc bấm từng bước bên phải để làm sáng dây" : "Mở Checklist ở thanh bên phải để vừa tick bước vừa làm sáng dây"}
+                        {checklistOpen
+                          ? "Nguồn +5V/+3V3/−GND đi qua 2 thanh Breadboard; tín hiệu nhảy cầu sạch qua rãnh riêng"
+                          : "Mở Checklist ở thanh bên phải để vừa tick bước vừa làm sáng dây tương ứng"}
                       </small>
                     </div>
                     {!checklistOpen && (
@@ -616,13 +1489,18 @@ export default function Screen() {
                       </button>
                     )}
                   </div>
-                  <WiringSchematicSvg wiring={wiring} activeWireId={activeWireId} />
+                  <WiringSchematicSvg
+                    wiring={wiring}
+                    activeWireId={activeWireId}
+                    onSelectWire={(wireId) => setActiveWireId((cur) => (wireId ? (cur === wireId ? null : wireId) : null))}
+                  />
                   <section className="chip-row" aria-label="Quy ước màu dây">
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#DC2626" }} />Đỏ: VCC 5V</span>
+                    <span className="tag"><span className="wire-swatch" style={{ background: "#DC2626" }} />Đỏ: VCC 5V / Nguồn phụ (+5V*)</span>
                     <span className="tag"><span className="wire-swatch" style={{ background: "#EA580C" }} />Cam: 3.3V</span>
-                    <span className="tag"><span className="wire-swatch" style={{ background: "#171717" }} />Đen: GND</span>
+                    <span className="tag"><span className="wire-swatch" style={{ background: "#171717" }} />Đen: GND chung</span>
                     <span className="tag"><span className="wire-swatch" style={{ background: "#2563EB" }} />Xanh dương: SDA / Tín hiệu</span>
                     <span className="tag"><span className="wire-swatch" style={{ background: "#CA8A04" }} />Vàng: SCL / GPIO</span>
+                    <span className="tag status-info">Khay nguồn Breadboard: cắm ngang vào lỗ ●</span>
                   </section>
                 </div>
 

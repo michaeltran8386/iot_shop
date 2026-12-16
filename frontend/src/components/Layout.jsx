@@ -1,10 +1,15 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
 import { datetime, initials } from "../lib/format.js";
 import { swing } from "../lib/motion.js";
+import { useTheme } from "../lib/theme.jsx";
+import { HolidayEffects } from "./HolidayEffects.jsx";
+import { HolidayHeroBanner } from "./HolidayHeroBanner.jsx";
+import { HolidayEmblem, HolidayHat, HolidayHeaderTrim } from "./HolidayMotifs.jsx";
+import { HolidayThemeModal } from "./HolidayThemeModal.jsx";
 import { Modal } from "./Modal.jsx";
 import { Badge } from "./Motion.jsx";
 import { OnboardingTour, launchOnboardingTour } from "./OnboardingTour.jsx";
@@ -124,12 +129,20 @@ const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d
  */
 export function Layout({ nav, shell = "sidebar", count = undefined }) {
   const { user, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const { effective, isPreviewing } = useTheme();
   const [open, setOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [bannerState, setBannerState] = useState(/** @type {"auto" | "expanded" | "collapsed"} */ ("auto"));
   const isInlineTop = shell === "topnav";
   const bottom = !["sidebar", "topnav"].includes(shell) && nav.length <= 5;
   const short = ["rail", "inbox"].includes(shell) || bottom;
   const isStudent = user.role === "Sinh viên";
+  const isAdmin = user.role === "Quản trị viên";
+  const isWorkbench = pathname.startsWith("/chat-ai-spec-card");
+  const hasHolidayBanner = Boolean(effective?.banner_enabled && effective.id !== "default");
+  const showFullBanner = hasHolidayBanner && (bannerState === "expanded" || (bannerState === "auto" && !isWorkbench));
 
   const renderNav = (extraClass = "") => (
     <nav className={`side${extraClass ? ` ${extraClass}` : ""}${open ? " open" : ""}`} aria-label="Menu chính">
@@ -164,19 +177,23 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
 
   return (
     <div className="shell" data-shell={shell} data-bottom={bottom || undefined}>
+      <HolidayEffects kind={effective?.particle_kind} variant="workspace" />
       <a className="skip" href="#main">Tới nội dung chính</a>
       <header className={`top${isInlineTop ? " top-unified" : ""}`}>
         {/* Khu vực 1: Thương hiệu & nhận diện Studio */}
         <div className="top-zone-brand">
           <button type="button" className="icon menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>☰</button>
           <span className="top-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
-            </svg>
+            <HolidayEmblem kind={effective?.motif_kind} size={16} />
+            <HolidayHat kind={effective?.motif_kind} />
           </span>
           <strong className="brand">{document.title}</strong>
           <span className="top-brand-tag">FPT Lab</span>
+          {effective?.id && effective.id !== "default" && (
+            <span className="holiday-header-badge" title={effective.name_vi}>
+              {effective.badge_vi}
+            </span>
+          )}
         </div>
 
         {/* Khu vực 2: Thanh điều hướng chính đóng khung ở giữa */}
@@ -194,22 +211,75 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
         {/* Khu vực 3: Tiện ích hỗ trợ & cụm tài khoản tách biệt rõ ràng */}
         <div className="top-actions">
           <div className="top-utility-group">
-            <button type="button" className="btn quiet help-btn" data-tour="help-btn" onClick={() => setHelpOpen(true)}>? Hướng dẫn</button>
+            {isAdmin && (
+              <button
+                type="button"
+                className="holiday-admin-trigger"
+                title="Tùy chỉnh giao diện theo ngày lễ"
+                onClick={() => setThemeOpen(true)}
+              >
+                <HolidayEmblem kind={effective?.motif_kind} size={15} />
+                <span className="holiday-admin-label">
+                  {isPreviewing ? `Xem thử: ${effective?.short_vi}` : effective?.short_vi ?? "Giao diện"}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn quiet help-btn"
+              data-tour="help-btn"
+              aria-label="Hướng dẫn"
+              title="Hướng dẫn"
+              onClick={() => setHelpOpen(true)}
+            >
+              ?<span className="help-btn-label"> Hướng dẫn</span>
+            </button>
             <Bell />
           </div>
           <span className="top-sep" aria-hidden="true" />
           <div className="top-account-group">
-            <span className="top-avatar" aria-hidden="true">{initials(user.full_name)}</span>
+            <span className="top-avatar" aria-hidden="true">
+              {initials(user.full_name)}
+              <HolidayHat kind={effective?.motif_kind} />
+            </span>
             <span className="who"><b>{user.full_name}</b><small>{user.role}</small></span>
             {user.id && <button type="button" className="btn quiet danger-ghost sm" onClick={signOut}>Đăng xuất</button>}
           </div>
         </div>
+        <HolidayHeaderTrim kind={effective?.motif_kind} />
       </header>
       {!isInlineTop && renderNav()}
       <div className="content" id="main">
+        {hasHolidayBanner && showFullBanner && (
+          <div className="holiday-hero-wrap">
+            <HolidayHeroBanner effective={effective} onCollapse={() => setBannerState("collapsed")} />
+          </div>
+        )}
+        {hasHolidayBanner && !showFullBanner && (
+          <section className="holiday-ribbon" aria-label={`Chủ đề ${effective.name_vi}`}>
+            <div className="holiday-ribbon-main">
+              <span className="holiday-ribbon-icon" aria-hidden="true">
+                <HolidayEmblem kind={effective.motif_kind} size={17} />
+              </span>
+              <div className="holiday-ribbon-copy">
+                <strong>{effective.countdown_label || effective.greeting_title}</strong>
+                <span>{effective.badge_vi}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="holiday-ribbon-close"
+              onClick={() => setBannerState("expanded")}
+              aria-label="Mở banner lễ hội"
+            >
+              Mở banner
+            </button>
+          </section>
+        )}
         <Suspense fallback={<Loading />}><Outlet /></Suspense>
       </div>
       {helpOpen && <HelpDialog isStudent={isStudent} onClose={() => setHelpOpen(false)} />}
+      {themeOpen && isAdmin && <HolidayThemeModal onClose={() => setThemeOpen(false)} />}
       {isStudent && <OnboardingTour user={user} />}
       <Toasts />
     </div>

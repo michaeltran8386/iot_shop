@@ -8,6 +8,7 @@ import { HttpError, h } from "./errors.js";
 import { runHardwareRuleEngine } from "./hardware-engine.js";
 import { generateFirmwareWithOutputGate, runGuidedChatTurn } from "./iot-ai.js";
 import { MODEL } from "./model.gen.js";
+import { getSiteTheme, updateSiteTheme } from "./theme-service.js";
 
 export const routes = Router();
 routes.use("/ai", ai);
@@ -684,4 +685,13 @@ routes.patch("/v1/admin/unmet-requests/:id", requireRole("Quản trị viên"), 
   await update("unmet_component_requests", row.id, { resolution_status: nextStatus, updated_at: new Date().toISOString() });
   await audit(req.user, "xử lý nhu cầu ngoài kho", "unmet_component_requests", row.id, row, { resolution_status: nextStatus });
   res.json({ item: await get("SELECT * FROM unmet_component_requests WHERE id = ?", row.id) });
+}));
+
+// ---------------------------------------------------------------- Admin Seasonal / Holiday Theme Control
+routes.get("/v1/admin/theme", requireRole("Quản trị viên"), h(async (_req, res) => {
+  res.json(await getSiteTheme({ includePresets: true }));
+}));
+
+routes.put("/v1/admin/theme", requireRole("Quản trị viên"), h(async (req, res) => {
+  res.json(await updateSiteTheme(req.user, req.body));
 }));

@@ -1,6 +1,9 @@
 // S-09 Đăng ký — Sinh viên tự tạo tài khoản mới; máy chủ tự gán vai trò mặc định Sinh viên
 import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
+import { HolidayEffects } from "../components/HolidayEffects.jsx";
+import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
+import { useTheme } from "../lib/theme.jsx";
 
 const FIELDS = [
   { name: "full_name", label: "Họ tên" },
@@ -11,8 +14,10 @@ const FIELDS = [
 ];
 
 export default function Screen() {
+  const { effective } = useTheme();
   return (
     <main className="auth-page" data-screen="S-09">
+      <HolidayEffects kind={effective?.particle_kind} variant="portal" />
       <section className="auth-card">
         <h1 className="auth-title">Đăng ký</h1>
         <p className="muted">Tạo tài khoản Sinh viên IOT102 Studio (mặc định tối đa 5 đồ án hoạt động và 40 lượt chat AI/ngày).</p>
@@ -31,6 +36,17 @@ export default function Screen() {
           />
         </div>
         <div className="auth-aside-copy">
+          {effective?.banner_enabled && effective.id !== "default" && (
+            <div className="holiday-portal-banner" style={{ marginBottom: "12px" }}>
+              <span className="holiday-ribbon-icon" aria-hidden="true">
+                <HolidayEmblem kind={effective.motif_kind} size={17} />
+              </span>
+              <div className="holiday-portal-banner-copy">
+                <strong>{effective.greeting_title}</strong>
+                <small>{effective.badge_vi}</small>
+              </div>
+            </div>
+          )}
           <h2 className="auth-brand">{document.title}</h2>
           <p className="auth-aside-note">Bắt đầu từ chủ đề mẫu và danh sách linh kiện trường phát để nhận hồ sơ mạch hoàn chỉnh trong vài phút.</p>
         </div>

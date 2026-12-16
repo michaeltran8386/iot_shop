@@ -172,6 +172,16 @@ CREATE TABLE IF NOT EXISTS project_status_history (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Cấu hình giao diện theo mùa / ngày lễ (Quản trị viên tùy chọn)
+CREATE TABLE IF NOT EXISTS site_settings (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  setting_key TEXT NOT NULL UNIQUE,
+  value_json JSONB NOT NULL,
+  updated_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+
 CREATE INDEX IF NOT EXISTS ix_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS ix_audit_logs_user_id ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS ix_system_quotas_updated_by ON system_quotas(updated_by);

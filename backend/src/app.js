@@ -5,9 +5,10 @@ import express from "express";
 import { changesSince } from "./audit.js";
 import { auth, requireUser } from "./auth.js";
 import { crud } from "./crud.js";
-import { HttpError, errorHandler } from "./errors.js";
+import { HttpError, errorHandler, h } from "./errors.js";
 import { reports } from "./reports.js";
 import { routes } from "./routes.js";
+import { getSiteTheme } from "./theme-service.js";
 import { UPLOAD_DIR, uploads } from "./uploads.js";
 
 export const app = express();
@@ -17,6 +18,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.get("/api/theme", h(async (_req, res) => res.json(await getSiteTheme())));
 app.use("/uploads", express.static(UPLOAD_DIR, { index: false, maxAge: "1h" }));
 app.use("/api/uploads", requireUser, uploads);
 app.use(express.json({ limit: "200kb" }));

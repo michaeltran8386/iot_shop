@@ -11,3 +11,8 @@ __pycache__/
 *.db-*
 .cache/
 *.log
+
+# UI check pictures: made again by walk.mjs, not kept in git
+docs/ui-audit/*.jpg
+docs/ui-audit/*.png
+docs/ui-audit/index.html

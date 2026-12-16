@@ -6,69 +6,74 @@
    "role": "Sinh viên",
    "screen": "S-01",
    "shot": "docs/ui-audit/khach-S-01-1280.jpg",
-   "url": "http://127.0.0.1:52557/dang-nhap",
+   "url": "http://127.0.0.1:50066/dang-nhap",
    "width": 1280,
    "screens": [
     "S-01"
    ],
-   "title": "Đăng nhập",
+   "title": "Từ ý tưởng đến mạch chạy thật, chuẩn chân ngay lần đầu.",
    "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
    "serifDefault": false,
    "overflowX": false,
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 38,
-   "elements": 46,
+   "styledElements": 163,
+   "elements": 187,
    "nav": [],
    "junk": [],
-   "textLength": 686,
+   "textLength": 801,
    "spacingValues": [
+    1,
     2,
     3,
     4,
+    5,
+    6,
     8,
     12,
     16,
     20,
     24,
-    40,
-    45
+    51
    ],
    "typeScale": {
     "h1": 28,
-    "h2": 51.2,
-    "body": 16
+    "h2": 38,
+    "body": 15
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:21.188Z",
+   "at": "2026-12-16T16:22:58.970Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-01",
    "shot": "docs/ui-audit/khach-S-01-375.jpg",
-   "url": "http://127.0.0.1:52557/dang-nhap",
+   "url": "http://127.0.0.1:50066/dang-nhap",
    "width": 375,
    "screens": [
     "S-01"
    ],
-   "title": "Đăng nhập",
+   "title": "Từ ý tưởng đến mạch chạy thật, chuẩn chân ngay lần đầu.",
    "bodyFont": "\"Be Vietnam Pro\", system-ui, sans-serif",
    "serifDefault": false,
    "overflowX": false,
    "tables": [],
    "unlabeled": [],
-   "smallTargets": 2,
-   "styledElements": 38,
-   "elements": 46,
+   "smallTargets": 0,
+   "styledElements": 166,
+   "elements": 196,
    "nav": [],
    "junk": [],
-   "textLength": 686,
+   "textLength": 834,
    "spacingValues": [
+    1,
     2,
     3,
     4,
+    5,
+    6,
     8,
     12,
     16,
@@ -77,18 +82,18 @@
    ],
    "typeScale": {
     "h1": 28,
-    "h2": 28,
-    "body": 16
+    "h2": 26,
+    "body": 15
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:22.137Z",
+   "at": "2026-12-16T16:22:59.937Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-09",
    "shot": "docs/ui-audit/khach-S-09-1280.jpg",
-   "url": "http://127.0.0.1:52557/dang-ky",
+   "url": "http://127.0.0.1:50066/dang-ky",
    "width": 1280,
    "screens": [
     "S-09"
@@ -100,13 +105,15 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 34,
-   "elements": 35,
+   "styledElements": 38,
+   "elements": 48,
    "nav": [],
    "junk": [],
    "textLength": 351,
    "spacingValues": [
+    1,
     4,
+    6,
     8,
     12,
     16,
@@ -121,14 +128,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:23.399Z",
+   "at": "2026-12-16T16:23:00.762Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-09",
    "shot": "docs/ui-audit/khach-S-09-375.jpg",
-   "url": "http://127.0.0.1:52557/dang-ky",
+   "url": "http://127.0.0.1:50066/dang-ky",
    "width": 375,
    "screens": [
     "S-09"
@@ -140,13 +147,15 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 1,
-   "styledElements": 34,
-   "elements": 35,
+   "styledElements": 38,
+   "elements": 48,
    "nav": [],
    "junk": [],
    "textLength": 351,
    "spacingValues": [
+    1,
     4,
+    6,
     8,
     12,
     16,
@@ -159,14 +168,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:24.503Z",
+   "at": "2026-12-16T16:23:01.455Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-10",
    "shot": "docs/ui-audit/khach-S-10-1280.jpg",
-   "url": "http://127.0.0.1:52557/quen-mat-khau",
+   "url": "http://127.0.0.1:50066/quen-mat-khau",
    "width": 1280,
    "screens": [
     "S-10"
@@ -179,7 +188,7 @@
    "unlabeled": [],
    "smallTargets": 0,
    "styledElements": 18,
-   "elements": 19,
+   "elements": 20,
    "nav": [],
    "junk": [],
    "textLength": 243,
@@ -199,14 +208,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:25.845Z",
+   "at": "2026-12-16T16:23:02.164Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-10",
    "shot": "docs/ui-audit/khach-S-10-375.jpg",
-   "url": "http://127.0.0.1:52557/quen-mat-khau",
+   "url": "http://127.0.0.1:50066/quen-mat-khau",
    "width": 375,
    "screens": [
     "S-10"
@@ -219,7 +228,7 @@
    "unlabeled": [],
    "smallTargets": 1,
    "styledElements": 18,
-   "elements": 19,
+   "elements": 20,
    "nav": [],
    "junk": [],
    "textLength": 243,
@@ -237,14 +246,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:30.642Z",
+   "at": "2026-12-16T16:23:02.851Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-11",
    "shot": "docs/ui-audit/khach-S-11-1280.jpg",
-   "url": "http://127.0.0.1:52557/dat-lai-mat-khau?token=demo",
+   "url": "http://127.0.0.1:50066/dat-lai-mat-khau?token=demo",
    "width": 1280,
    "screens": [
     "S-11"
@@ -256,13 +265,15 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
+   "styledElements": 24,
+   "elements": 31,
    "nav": [],
    "junk": [],
    "textLength": 259,
    "spacingValues": [
+    1,
     4,
+    6,
     8,
     12,
     16,
@@ -277,14 +288,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:32.856Z",
+   "at": "2026-12-16T16:23:03.547Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-11",
    "shot": "docs/ui-audit/khach-S-11-375.jpg",
-   "url": "http://127.0.0.1:52557/dat-lai-mat-khau?token=demo",
+   "url": "http://127.0.0.1:50066/dat-lai-mat-khau?token=demo",
    "width": 375,
    "screens": [
     "S-11"
@@ -296,13 +307,15 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 20,
-   "elements": 21,
+   "styledElements": 24,
+   "elements": 31,
    "nav": [],
    "junk": [],
    "textLength": 259,
    "spacingValues": [
+    1,
     4,
+    6,
     8,
     12,
     16,
@@ -315,14 +328,14 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:34.096Z",
+   "at": "2026-12-16T16:23:04.256Z",
    "consoleErrors": []
   },
   {
    "role": "Sinh viên",
    "screen": "S-02",
    "shot": "docs/ui-audit/sinh-vien-S-02-1280.jpg",
-   "url": "http://127.0.0.1:52557/do-an-cua-toi",
+   "url": "http://127.0.0.1:50066/do-an-cua-toi",
    "width": 1280,
    "screens": [
     "S-02"
@@ -349,7 +362,7 @@
     "Tài khoản"
    ],
    "junk": [],
-   "textLength": 881,
+   "textLength": 896,
    "spacingValues": [
     1,
     2,
@@ -372,7 +385,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:38.725Z",
+   "at": "2026-12-16T16:23:08.176Z",
    "motion": {
     "wired": [
      "bell",
@@ -383,7 +396,7 @@
     "live": true,
     "shell": "topnav",
     "reduce": false,
-    "worstFrame": 19,
+    "worstFrame": 17,
     "movingAfterSort": 2,
     "movingNow": 0
    },
@@ -393,7 +406,7 @@
    "role": "Sinh viên",
    "screen": "S-02",
    "shot": "docs/ui-audit/sinh-vien-S-02-375.jpg",
-   "url": "http://127.0.0.1:52557/do-an-cua-toi",
+   "url": "http://127.0.0.1:50066/do-an-cua-toi",
    "width": 375,
    "screens": [
     "S-02"
@@ -429,7 +442,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:42.650Z",
+   "at": "2026-12-16T16:23:09.969Z",
    "motion": {
     "wired": [
      "bell",
@@ -450,7 +463,7 @@
    "role": "Sinh viên",
    "screen": "S-03",
    "shot": "docs/ui-audit/sinh-vien-S-03-1280.jpg",
-   "url": "http://127.0.0.1:52557/khai-bao-do-an",
+   "url": "http://127.0.0.1:50066/khai-bao-do-an",
    "width": 1280,
    "screens": [
     "S-03"
@@ -472,7 +485,7 @@
     "Tài khoản"
    ],
    "junk": [],
-   "textLength": 2273,
+   "textLength": 2385,
    "spacingValues": [
     1,
     2,
@@ -494,7 +507,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:44.300Z",
+   "at": "2026-12-16T16:23:11.063Z",
    "motion": {
     "wired": [
      "bell",
@@ -513,7 +526,7 @@
    "role": "Sinh viên",
    "screen": "S-03",
    "shot": "docs/ui-audit/sinh-vien-S-03-375.jpg",
-   "url": "http://127.0.0.1:52557/khai-bao-do-an",
+   "url": "http://127.0.0.1:50066/khai-bao-do-an",
    "width": 375,
    "screens": [
     "S-03"
@@ -529,7 +542,7 @@
    "elements": 268,
    "nav": [],
    "junk": [],
-   "textLength": 2186,
+   "textLength": 2298,
    "spacingValues": [
     1,
     2,
@@ -548,7 +561,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:46.248Z",
+   "at": "2026-12-16T16:23:12.196Z",
    "motion": {
     "wired": [
      "bell",
@@ -567,7 +580,7 @@
    "role": "Sinh viên",
    "screen": "S-04",
    "shot": "docs/ui-audit/sinh-vien-S-04-1280.jpg",
-   "url": "http://127.0.0.1:52557/chat-ai-spec-card",
+   "url": "http://127.0.0.1:50066/chat-ai-spec-card",
    "width": 1280,
    "screens": [
     "S-04"
@@ -579,8 +592,8 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 75,
-   "elements": 108,
+   "styledElements": 73,
+   "elements": 106,
    "nav": [
     "1. Đồ án",
     "2. Khai báo",
@@ -588,15 +601,13 @@
     "4. Hồ sơ",
     "Tài khoản",
     "⟨ Mở rộng",
-    "+ Báo cháy khói MQ-2 + còi buzzer",
-    "+ Có người PIR thì bật đèn LED",
-    "+ Đo nhiệt độ DHT11 > 32°C bật quạt",
-    "+ Quẹt thẻ RFID mở cửa servo SG90",
-    "+ Gắn camera AI nhận diện khuôn mặt",
+    "+ Trời mưa tự thu sào phơi bằng Servo",
+    "+ Trời nắng đủ sáng tự đẩy sào ra phơi",
+    "+ Báo còi và gửi thông báo Blynk khi mưa",
     "Gửi AI"
    ],
    "junk": [],
-   "textLength": 1023,
+   "textLength": 970,
    "spacingValues": [
     1,
     2,
@@ -619,7 +630,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:47.604Z",
+   "at": "2026-12-16T16:23:13.352Z",
    "motion": {
     "wired": [
      "bell",
@@ -640,7 +651,7 @@
    "role": "Sinh viên",
    "screen": "S-04",
    "shot": "docs/ui-audit/sinh-vien-S-04-375.jpg",
-   "url": "http://127.0.0.1:52557/chat-ai-spec-card",
+   "url": "http://127.0.0.1:50066/chat-ai-spec-card",
    "width": 375,
    "screens": [
     "S-04"
@@ -651,19 +662,17 @@
    "overflowX": false,
    "tables": [],
    "unlabeled": [],
-   "smallTargets": 6,
-   "styledElements": 61,
-   "elements": 75,
+   "smallTargets": 4,
+   "styledElements": 59,
+   "elements": 73,
    "nav": [
-    "+ Báo cháy khói MQ-2 + còi buzzer",
-    "+ Có người PIR thì bật đèn LED",
-    "+ Đo nhiệt độ DHT11 > 32°C bật quạt",
-    "+ Quẹt thẻ RFID mở cửa servo SG90",
-    "+ Gắn camera AI nhận diện khuôn mặt",
+    "+ Trời mưa tự thu sào phơi bằng Servo",
+    "+ Trời nắng đủ sáng tự đẩy sào ra phơi",
+    "+ Báo còi và gửi thông báo Blynk khi mưa",
     "Gửi AI"
    ],
    "junk": [],
-   "textLength": 926,
+   "textLength": 873,
    "spacingValues": [
     1,
     4,
@@ -683,7 +692,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:48.789Z",
+   "at": "2026-12-16T16:23:14.403Z",
    "motion": {
     "wired": [
      "bell",
@@ -704,7 +713,7 @@
    "role": "Sinh viên",
    "screen": "S-05",
    "shot": "docs/ui-audit/sinh-vien-S-05-1280.jpg",
-   "url": "http://127.0.0.1:52557/ho-so-mach-noi-day",
+   "url": "http://127.0.0.1:50066/ho-so-mach-noi-day",
    "width": 1280,
    "screens": [
     "S-05"
@@ -716,8 +725,8 @@
    "tables": [],
    "unlabeled": [],
    "smallTargets": 0,
-   "styledElements": 76,
-   "elements": 203,
+   "styledElements": 121,
+   "elements": 565,
    "nav": [
     "1. Đồ án",
     "2. Khai báo",
@@ -726,7 +735,7 @@
     "Tài khoản"
    ],
    "junk": [],
-   "textLength": 1171,
+   "textLength": 1940,
    "spacingValues": [
     1,
     2,
@@ -750,7 +759,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:49.980Z",
+   "at": "2026-12-16T16:23:15.469Z",
    "motion": {
     "wired": [
      "bell",
@@ -769,7 +778,7 @@
    "role": "Sinh viên",
    "screen": "S-05",
    "shot": "docs/ui-audit/sinh-vien-S-05-375.jpg",
-   "url": "http://127.0.0.1:52557/ho-so-mach-noi-day",
+   "url": "http://127.0.0.1:50066/ho-so-mach-noi-day",
    "width": 375,
    "screens": [
     "S-05"
@@ -780,14 +789,15 @@
    "overflowX": false,
    "tables": [],
    "unlabeled": [],
-   "smallTargets": 1,
-   "styledElements": 64,
-   "elements": 172,
+   "smallTargets": 9,
+   "styledElements": 109,
+   "elements": 534,
    "nav": [],
    "junk": [],
-   "textLength": 1084,
+   "textLength": 1853,
    "spacingValues": [
     1,
+    2,
     5,
     6,
     8,
@@ -805,7 +815,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:51.141Z",
+   "at": "2026-12-16T16:23:16.560Z",
    "motion": {
     "wired": [
      "bell",
@@ -824,7 +834,7 @@
    "role": "Sinh viên",
    "screen": "S-12",
    "shot": "docs/ui-audit/sinh-vien-S-12-1280.jpg",
-   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "url": "http://127.0.0.1:50066/tai-khoan-cua-toi",
    "width": 1280,
    "screens": [
     "S-12"
@@ -869,7 +879,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:52.401Z",
+   "at": "2026-12-16T16:23:17.651Z",
    "motion": {
     "wired": [
      "bell",
@@ -888,7 +898,7 @@
    "role": "Sinh viên",
    "screen": "S-12",
    "shot": "docs/ui-audit/sinh-vien-S-12-375.jpg",
-   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "url": "http://127.0.0.1:50066/tai-khoan-cua-toi",
    "width": 375,
    "screens": [
     "S-12"
@@ -926,7 +936,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:53.554Z",
+   "at": "2026-12-16T16:23:18.754Z",
    "motion": {
     "wired": [
      "bell",
@@ -945,7 +955,7 @@
    "role": "Quản trị viên",
    "screen": "S-06",
    "shot": "docs/ui-audit/quan-tri-vien-S-06-1280.jpg",
-   "url": "http://127.0.0.1:52557/kho-linh-kien",
+   "url": "http://127.0.0.1:50066/kho-linh-kien",
    "width": 1280,
    "screens": [
     "S-06"
@@ -992,7 +1002,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:57.611Z",
+   "at": "2026-12-16T16:23:23.017Z",
    "motion": {
     "wired": [
      "bell",
@@ -1002,7 +1012,7 @@
     "live": true,
     "shell": "sidebar",
     "reduce": false,
-    "worstFrame": 18,
+    "worstFrame": 17,
     "movingAfterSort": 7,
     "movingNow": 0
    },
@@ -1012,7 +1022,7 @@
    "role": "Quản trị viên",
    "screen": "S-06",
    "shot": "docs/ui-audit/quan-tri-vien-S-06-375.jpg",
-   "url": "http://127.0.0.1:52557/kho-linh-kien",
+   "url": "http://127.0.0.1:50066/kho-linh-kien",
    "width": 386,
    "screens": [
     "S-06"
@@ -1046,7 +1056,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:03:59.587Z",
+   "at": "2026-12-16T16:23:24.755Z",
    "motion": {
     "wired": [
      "bell",
@@ -1066,7 +1076,7 @@
    "role": "Quản trị viên",
    "screen": "S-07",
    "shot": "docs/ui-audit/quan-tri-vien-S-07-1280.jpg",
-   "url": "http://127.0.0.1:52557/chu-de-quota",
+   "url": "http://127.0.0.1:50066/chu-de-quota",
    "width": 1280,
    "screens": [
     "S-07"
@@ -1113,7 +1123,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:00.776Z",
+   "at": "2026-12-16T16:23:25.900Z",
    "motion": {
     "wired": [
      "bell",
@@ -1122,7 +1132,7 @@
     "live": true,
     "shell": "sidebar",
     "reduce": false,
-    "worstFrame": 23,
+    "worstFrame": 17,
     "movingAfterSort": 5,
     "movingNow": 0
    },
@@ -1132,7 +1142,7 @@
    "role": "Quản trị viên",
    "screen": "S-07",
    "shot": "docs/ui-audit/quan-tri-vien-S-07-375.jpg",
-   "url": "http://127.0.0.1:52557/chu-de-quota",
+   "url": "http://127.0.0.1:50066/chu-de-quota",
    "width": 386,
    "screens": [
     "S-07"
@@ -1166,7 +1176,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:04.208Z",
+   "at": "2026-12-16T16:23:27.649Z",
    "motion": {
     "wired": [
      "bell",
@@ -1185,7 +1195,7 @@
    "role": "Quản trị viên",
    "screen": "S-08",
    "shot": "docs/ui-audit/quan-tri-vien-S-08-1280.jpg",
-   "url": "http://127.0.0.1:52557/thong-ke-van-hanh",
+   "url": "http://127.0.0.1:50066/thong-ke-van-hanh",
    "width": 1280,
    "screens": [
     "S-08"
@@ -1233,7 +1243,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:09.757Z",
+   "at": "2026-12-16T16:23:28.833Z",
    "motion": {
     "wired": [
      "bell",
@@ -1256,7 +1266,7 @@
    "role": "Quản trị viên",
    "screen": "S-08",
    "shot": "docs/ui-audit/quan-tri-vien-S-08-375.jpg",
-   "url": "http://127.0.0.1:52557/thong-ke-van-hanh",
+   "url": "http://127.0.0.1:50066/thong-ke-van-hanh",
    "width": 386,
    "screens": [
     "S-08"
@@ -1292,7 +1302,7 @@
     "body": 16
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:15.133Z",
+   "at": "2026-12-16T16:23:30.571Z",
    "motion": {
     "wired": [
      "bell",
@@ -1315,7 +1325,7 @@
    "role": "Quản trị viên",
    "screen": "S-12",
    "shot": "docs/ui-audit/quan-tri-vien-S-12-1280.jpg",
-   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "url": "http://127.0.0.1:50066/tai-khoan-cua-toi",
    "width": 1280,
    "screens": [
     "S-12"
@@ -1359,7 +1369,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:18.218Z",
+   "at": "2026-12-16T16:23:31.780Z",
    "motion": {
     "wired": [
      "bell",
@@ -1378,7 +1388,7 @@
    "role": "Quản trị viên",
    "screen": "S-12",
    "shot": "docs/ui-audit/quan-tri-vien-S-12-375.jpg",
-   "url": "http://127.0.0.1:52557/tai-khoan-cua-toi",
+   "url": "http://127.0.0.1:50066/tai-khoan-cua-toi",
    "width": 386,
    "screens": [
     "S-12"
@@ -1416,7 +1426,7 @@
     "body": 13.5
    },
    "lowContrast": [],
-   "at": "2026-12-15T18:04:23.207Z",
+   "at": "2026-12-16T16:23:32.881Z",
    "motion": {
     "wired": [
      "bell",
