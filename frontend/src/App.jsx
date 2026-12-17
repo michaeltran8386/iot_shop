@@ -26,7 +26,8 @@ export default function App() {
   const mine = user ? access.roles[user.role] : null;
   // a new project needs a MSSV first (BR-17); old projects stay open
   const needsCode = Boolean(student && !student.student_code);
-  const open = Object.entries(access.screens).filter(([id]) => isPublic(id));
+  // guestOnly screens (the landing page at "/") are hidden once signed in, so "/" still sends a user to their home
+  const open = Object.entries(access.screens).filter(([id, s]) => isPublic(id) && !(user && "guestOnly" in s && s.guestOnly));
   return (
     <Routes>
       {open.map(([id, s]) => <Route key={id} path={s.path} element={<Suspense fallback={<Loading />}><Page id={id} /></Suspense>} />)}

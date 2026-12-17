@@ -252,12 +252,24 @@
       ],
       "pattern": "inbox",
       "public": false
+    },
+    "S-15": {
+      "name": "Giới thiệu",
+      "path": "/",
+      "roles": [
+        "Sinh viên",
+        "Quản trị viên"
+      ],
+      "pattern": "landing",
+      "public": true,
+      "guestOnly": true
     }
   },
   "public": [
     "S-01",
     "S-09",
     "S-10",
-    "S-11"
+    "S-11",
+    "S-15"
   ]
 }
