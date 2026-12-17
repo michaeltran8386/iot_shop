@@ -138,6 +138,12 @@ export const ROWS = {
     { full_name: "Trần Lan Anh", email: "sinhvien2@demo.local", phone: "0987654321", role: "Sinh viên", status: "Đang hoạt động" },
     { full_name: "Lê Hoàng Nam", email: "quan-tri-vien@demo.local", phone: "0909998887", role: "Quản trị viên", status: "Đang hoạt động" },
   ],
+  notifications: [],
+  // codes no real student has
+  student_identities: [
+    { user_id: 1, student_code: "SE000001", source: "Tự khai báo" },
+    { user_id: 2, student_code: "SE000002", source: "Tự khai báo" },
+  ],
   system_quotas: [
     {
       max_active_projects: 5,

@@ -104,3 +104,18 @@ Console errors: 0 (các lần tải trang mới ngày 2026-12-17; 2 lỗi `Refer
   - `npm run verify`: chạy lại sau sửa cuối, trả về exit `0` (lint `0` lỗi, typecheck `0` lỗi, `72/72` test backend pass, Vite build `dist/` thành công).
   - Bổ sung hậu xử lý `humanizeComponentCodesInText` cho ghi chú AI ở Tab 4 và hỗ trợ render đường kẻ ngang `---` trong `MarkdownText.jsx` ngay sau khi phát hiện chi tiết nhỏ khi test E2E.
   - Phạm vi MVP v1.0 vẫn chưa bao gồm trình mô phỏng thời gian thực (Tinkercad/Wokwi), mã nguồn web dashboard Supabase Mức 2, thanh toán trực tuyến và vai trò Giảng viên.
+
+### Gộp 27 module từ kho dữ liệu `kb` vào bản 17/12/2026
+
+- Module kho theo cùng quy tắc với linh kiện chuẩn: nguồn phụ 5V (`D-17`, kể cả module dùng mức logic 5V trên Uno), chân boot ESP8266, rơ-le qua `RELAY_MUC_BAT`. Module kho lệch mức tín hiệu bị từ chối (`ERR_LOGIC_VOLTAGE`); linh kiện chuẩn giữ cảnh báo chia áp.
+- Sửa trong Firmware Contract Gate: không đọc nhầm `DevKit V1` / `LoLin V3` thành Virtual Pin; nhận đúng `Wire.begin()`; nhiều module I2C dùng chung một cặp chân; module chưa có code mẫu được báo rõ trong hướng dẫn thay vì chặn sinh firmware.
+- Sửa chat dự phòng: "nhiệt độ độ ẩm" không còn bị hiểu thành "ô đỗ".
+- Kiểm tra 2026-12-17: `npm test` 95 pass, 0 fail (gồm 157 tổ hợp module × board × chế độ qua gate đầy đủ); lint 0 lỗi; typecheck và build đạt. Đã xem S-03 ở desktop, S-05 ở desktop và 375px với dữ liệu tạm.
+- Chưa làm: gọi LLM thật sau khi gộp, biên dịch bằng `arduino-cli`, thử trên mạch thật. 27 module vẫn ở trạng thái `needs_review`.
+
+### Đăng nhập Google, MSSV và báo cáo trùng (`FR-01`, `FR-21`, `FR-22`, `D-18`, `D-19`)
+
+- `POST /api/auth/google` kiểm tra chữ ký RS256 bằng khóa công khai của Google, `aud`, `iss`, hạn dùng và email đã xác minh; không thêm thư viện. Test dùng cặp khóa riêng và có các ca giả mạo (`alg: none`, HS256, sai khóa, sửa nội dung, sai ứng dụng).
+- Màn mới: `S-13` Khai báo MSSV, `S-14` Duyệt MSSV. Thêm bảng `notifications` vì chuông thông báo trước đây không có bảng để đọc.
+- Kiểm tra 2026-12-17: `npm test` 107 pass, 0 fail; lint 0 lỗi; typecheck và build đạt. Đã đi trọn luồng đăng ký trùng → gửi ảnh → admin chuyển MSSV trên trình duyệt ở desktop và 375px với dữ liệu tạm.
+- Chưa kiểm tra: đăng nhập bằng tài khoản Google thật (chưa có `GOOGLE_CLIENT_ID`), chính sách chặn ứng dụng ngoài của mail FPT, chạy trên PostgreSQL/Neon. Cần ít nhất một mail FPT thật để xác nhận mail có chứa MSSV (`D-19`).

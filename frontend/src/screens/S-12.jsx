@@ -12,6 +12,8 @@ import { changed, rise, shake } from "../lib/motion.js";
 const TABLE_LABELS = {
   users: "Tài khoản",
   sessions: "Phiên đăng nhập",
+  student_identities: "MSSV",
+  student_code_claims: "Báo cáo trùng MSSV",
   projects: "Đồ án",
   iot_components: "Kho linh kiện",
   topic_templates: "Chủ đề mẫu",
@@ -41,7 +43,7 @@ function MeterBar({ label, used, max, hint }) {
 }
 
 export default function Screen() {
-  const { user, setMe, signOut } = useAuth();
+  const { user, student, setMe, signOut } = useAuth();
   const go = useNavigate();
   const isStudent = user.role === "Sinh viên";
 
@@ -228,6 +230,18 @@ export default function Screen() {
             <dt>Số điện thoại</dt>
             <dd>{user.phone || "Chưa cập nhật"}</dd>
           </div>
+          {student && (
+            <div>
+              <dt>MSSV</dt>
+              <dd>
+                {student.student_code ?? (
+                  <button type="button" className="btn quiet sm" onClick={() => go("/khai-bao-mssv")}>
+                    {student.claim?.status === "Chờ duyệt" ? "Đang chờ duyệt" : "Khai báo MSSV"}
+                  </button>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
 
@@ -363,98 +377,105 @@ export default function Screen() {
 
         {/* CỘT PHẢI: BẢO MẬT ĐỔI MẬT KHẨU + PHIÊN ĐĂNG NHẬP & NHẬT KÝ */}
         <div className="account-col">
-          <section className="panel account-card">
-            <div className="fn-head">
-              <h2>Bảo mật &amp; Đổi mật khẩu</h2>
-              <button
-                type="button"
-                className="btn quiet sm"
-                onClick={() => setShowPw((v) => !v)}
-              >
-                {showPw ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              </button>
-            </div>
-            <form ref={pwFormRef} className="account-form" onSubmit={changePassword} noValidate>
-              <div className="field">
-                <label htmlFor={curPwId}>
-                  Mật khẩu hiện tại <b aria-hidden="true">*</b>
-                </label>
-                <input
-                  id={curPwId}
-                  type={showPw ? "text" : "password"}
-                  autoComplete="current-password"
-                  value={pw.current_password}
-                  aria-invalid={Boolean(pwErrors.current_password)}
-                  onChange={(e) => setPw({ ...pw, current_password: e.target.value })}
-                />
-                {pwErrors.current_password && <p className="error">{pwErrors.current_password}</p>}
-              </div>
-
-              <div className="account-pw-pair">
-                <div className="field">
-                  <label htmlFor={newPwId}>
-                    Mật khẩu mới <b aria-hidden="true">*</b>
-                  </label>
-                  <input
-                    id={newPwId}
-                    type={showPw ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={pw.password}
-                    aria-invalid={Boolean(pwErrors.password)}
-                    onChange={(e) => setPw({ ...pw, password: e.target.value })}
-                  />
-                  {pwErrors.password && <p className="error">{pwErrors.password}</p>}
-                </div>
-
-                <div className="field">
-                  <label htmlFor={confirmPwId}>
-                    Xác nhận mật khẩu mới <b aria-hidden="true">*</b>
-                  </label>
-                  <input
-                    id={confirmPwId}
-                    type={showPw ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={pw.confirm_password}
-                    aria-invalid={Boolean(pwErrors.confirm_password)}
-                    onChange={(e) => setPw({ ...pw, confirm_password: e.target.value })}
-                  />
-                  {pwErrors.confirm_password && <p className="error">{pwErrors.confirm_password}</p>}
-                </div>
-              </div>
-
-              <div className="pw-rules-row" aria-live="polite">
-                <span className={`tag ${hasLen ? "status-ok" : "status-muted"}`}>
-                  {hasLen ? "✓" : "•"} Ít nhất 8 ký tự
-                </span>
-                <span className={`tag ${hasLetterAndDigit ? "status-ok" : "status-muted"}`}>
-                  {hasLetterAndDigit ? "✓" : "•"} Gồm cả chữ và số
-                </span>
-                <span className={`tag ${matchesConfirm ? "status-ok" : "status-muted"}`}>
-                  {matchesConfirm ? "✓" : "•"} Xác nhận khớp
-                </span>
-              </div>
-
-              <label className="check account-check">
-                <input
-                  type="checkbox"
-                  checked={pw.revoke_other_sessions}
-                  onChange={(e) => setPw({ ...pw, revoke_other_sessions: e.target.checked })}
-                />
-                <span>Đăng xuất các thiết bị/tab khác sau khi đổi mật khẩu</span>
-              </label>
-
-              <div className="form-actions">
+          {user.has_password ? (
+            <section className="panel account-card">
+              <div className="fn-head">
+                <h2>Bảo mật &amp; Đổi mật khẩu</h2>
                 <button
-                  type="submit"
-                  data-motion="save"
-                  className={`btn primary sm${pwSaved ? " done" : ""}`}
-                  disabled={pwBusy}
+                  type="button"
+                  className="btn quiet sm"
+                  onClick={() => setShowPw((v) => !v)}
                 >
-                  {pwBusy ? "Đang cập nhật..." : pwSaved ? "✓ Đã đổi mật khẩu" : "Cập nhật mật khẩu"}
+                  {showPw ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 </button>
               </div>
-            </form>
-          </section>
+              <form ref={pwFormRef} className="account-form" onSubmit={changePassword} noValidate>
+                <div className="field">
+                  <label htmlFor={curPwId}>
+                    Mật khẩu hiện tại <b aria-hidden="true">*</b>
+                  </label>
+                  <input
+                    id={curPwId}
+                    type={showPw ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={pw.current_password}
+                    aria-invalid={Boolean(pwErrors.current_password)}
+                    onChange={(e) => setPw({ ...pw, current_password: e.target.value })}
+                  />
+                  {pwErrors.current_password && <p className="error">{pwErrors.current_password}</p>}
+                </div>
+
+                <div className="account-pw-pair">
+                  <div className="field">
+                    <label htmlFor={newPwId}>
+                      Mật khẩu mới <b aria-hidden="true">*</b>
+                    </label>
+                    <input
+                      id={newPwId}
+                      type={showPw ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={pw.password}
+                      aria-invalid={Boolean(pwErrors.password)}
+                      onChange={(e) => setPw({ ...pw, password: e.target.value })}
+                    />
+                    {pwErrors.password && <p className="error">{pwErrors.password}</p>}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor={confirmPwId}>
+                      Xác nhận mật khẩu mới <b aria-hidden="true">*</b>
+                    </label>
+                    <input
+                      id={confirmPwId}
+                      type={showPw ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={pw.confirm_password}
+                      aria-invalid={Boolean(pwErrors.confirm_password)}
+                      onChange={(e) => setPw({ ...pw, confirm_password: e.target.value })}
+                    />
+                    {pwErrors.confirm_password && <p className="error">{pwErrors.confirm_password}</p>}
+                  </div>
+                </div>
+
+                <div className="pw-rules-row" aria-live="polite">
+                  <span className={`tag ${hasLen ? "status-ok" : "status-muted"}`}>
+                    {hasLen ? "✓" : "•"} Ít nhất 8 ký tự
+                  </span>
+                  <span className={`tag ${hasLetterAndDigit ? "status-ok" : "status-muted"}`}>
+                    {hasLetterAndDigit ? "✓" : "•"} Gồm cả chữ và số
+                  </span>
+                  <span className={`tag ${matchesConfirm ? "status-ok" : "status-muted"}`}>
+                    {matchesConfirm ? "✓" : "•"} Xác nhận khớp
+                  </span>
+                </div>
+
+                <label className="check account-check">
+                  <input
+                    type="checkbox"
+                    checked={pw.revoke_other_sessions}
+                    onChange={(e) => setPw({ ...pw, revoke_other_sessions: e.target.checked })}
+                  />
+                  <span>Đăng xuất các thiết bị/tab khác sau khi đổi mật khẩu</span>
+                </label>
+
+                <div className="form-actions">
+                  <button
+                    type="submit"
+                    data-motion="save"
+                    className={`btn primary sm${pwSaved ? " done" : ""}`}
+                    disabled={pwBusy}
+                  >
+                    {pwBusy ? "Đang cập nhật..." : pwSaved ? "✓ Đã đổi mật khẩu" : "Cập nhật mật khẩu"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          ) : (
+            <section className="panel account-card">
+              <h2>Đăng nhập bằng Google</h2>
+              <p className="muted">Tài khoản này không dùng mật khẩu riêng. Bạn đăng nhập bằng tài khoản Google {user.email}.</p>
+            </section>
+          )}
 
           <section className="panel account-card">
             <div className="fn-head">

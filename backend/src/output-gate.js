@@ -138,7 +138,7 @@ export function extractCodeVirtualPins(inoCode) {
 
 /** Extracts Virtual Pin identifiers (V0, V1, ...) mentioned in a beginner guide Markdown document. */
 export function extractGuideVirtualPins(guideMd) {
-  const stripped = String(guideMd ?? "").replace(/https?:\/\/\S+/gi, "");
+  const stripped = String(guideMd ?? "").replace(/https?:\/\/\S+/gi, "").replace(/\b(?:DevKit|LoLin)\s+V\d+/gi, ""); // board names, not Virtual Pins
   const pins = new Set();
   for (const m of stripped.matchAll(/(?<![A-Za-z0-9_.])V(\d{1,2})\b(?!\.\d)/g)) {
     pins.add(`V${m[1]}`);
@@ -284,7 +284,7 @@ function checkNonBlockingAndRateLimit({ code, mode, fns, errors }) {
 
 /** Rule A1d: Relay active-level macro (RELAY_MUC_BAT), indirect writes, and safe OFF state in setup(). */
 function checkRelaySafety({ code, pinConstants, fns, errors }) {
-  const relayPins = pinConstants.filter((c) => c.component_code === "ACT_RELAY_1CH" || Boolean(c.drives_component_code));
+  const relayPins = pinConstants.filter((c) => c.component_code === "ACT_RELAY_1CH" || c.driver === "ACT_RELAY_1CH" || Boolean(c.drives_component_code));
   if (!relayPins.length) return;
   const macroRe = new RegExp(`^[ \\t]*#[ \\t]*define[ \\t]+${escapeRe(RELAY_ACTIVE_MACRO)}[ \\t]+(?:HIGH|LOW)\\b`, "m");
   if (!macroRe.test(code)) {
@@ -316,16 +316,19 @@ function checkRelaySafety({ code, pinConstants, fns, errors }) {
 }
 
 /** Rule A1e: Every locked pin constant must be referenced outside #define (hardware default SPI/I2C on Uno/ESP8266 exempted). */
-function checkPinUsage({ code, pinConstants, mcu, errors }) {
+function checkPinUsage({ code, pinConstants, mcu, unsupported = [], errors }) {
   const codeNoDefines = code.replace(/^[ \t]*#[ \t]*define\b[^\n]*$/gm, "");
   const hasDefaultSpi = /\bSPI\s*\.\s*begin\s*\(/.test(code);
   const hasDefaultWire =
-    /\b(?:Wire\s*\.\s*begin\s*\(\s*\)|LiquidCrystal_I2C)\b/.test(code) &&
+    /\bWire\s*\.\s*begin\s*\(\s*\)|\bLiquidCrystal_I2C\b/.test(code) &&
     mcu?.component_code !== "MCU_ESP32_DEVKIT_V1";
   for (const c of pinConstants) {
+    if (c.component_code && unsupported.includes(c.component_code)) continue; // the template says openly that this module has no sample code yet
     if (["SPI_MOSI", "SPI_MISO", "SPI_SCK"].includes(c.connects_to) && hasDefaultSpi) continue;
     if (["I2C_SDA", "I2C_SCL"].includes(c.connects_to) && hasDefaultWire) continue;
-    if (!new RegExp(`\\b${escapeRe(c.macro_name)}\\b`).test(codeNoDefines)) {
+    // several I2C modules share one bus: Wire.begin() with the constants of one of them is enough
+    const same = ["I2C_SDA", "I2C_SCL"].includes(c.connects_to) ? pinConstants.filter((x) => x.connects_to === c.connects_to && x.pin_id === c.pin_id) : [c];
+    if (!same.some((x) => new RegExp(`\\b${escapeRe(x.macro_name)}\\b`).test(codeNoDefines))) {
       errors.add(`Hằng chân ${c.macro_name} đã khóa nhưng chưa được dùng trong code xử lý`);
     }
   }
@@ -349,7 +352,7 @@ function checkRfidAllowlist({ code, pinConstants, spec, errors }) {
  * Validates pin locks unconditionally and runs the full Firmware Contract Gate (A1a-f) when contract metadata is provided.
  * @param {string} inoCode
  * @param {{macro_name: string, pin_number_in_code: string, component_code?: string, connects_to?: string, drives_component_code?: string}[]} pinConstants
- * @param {{spec?: any, mcu?: any, mode?: string, virtualPins?: any[], guideMd?: string} | null} [contract]
+ * @param {{spec?: any, mcu?: any, mode?: string, virtualPins?: any[], guideMd?: string, unsupported?: string[]} | null} [contract]
  * @returns {{ok: boolean, errors: string[]}}
  */
 export function validateFirmwareOutputGate(inoCode, pinConstants, contract = null) {
@@ -431,7 +434,7 @@ export function validateFirmwareOutputGate(inoCode, pinConstants, contract = nul
     if (mode === "BLYNK") checkVirtualPinContract({ code, inoCode, defs, virtualPins: contract.virtualPins, guideMd: contract.guideMd, errors });
     checkNonBlockingAndRateLimit({ code, mode, fns, errors });
     checkRelaySafety({ code, pinConstants, fns, errors });
-    checkPinUsage({ code, pinConstants, mcu: contract.mcu, errors });
+    checkPinUsage({ code, pinConstants, mcu: contract.mcu, unsupported: contract.unsupported, errors });
     checkRfidAllowlist({ code, pinConstants, spec: contract.spec, errors });
   }
   return { ok: errors.size === 0, errors: [...errors] };

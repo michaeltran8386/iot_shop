@@ -3,7 +3,7 @@ import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout.jsx";
 import { Loading } from "./components/States.jsx";
-import { useAuth } from "./lib/auth.jsx";
+import { STUDENT_CODE_PATH, useAuth } from "./lib/auth.jsx";
 import access from "./ux-access.json";
 
 const files = import.meta.glob("./screens/S-*.jsx");
@@ -21,9 +21,11 @@ function Page({ id }) {
 }
 
 export default function App() {
-  const { user, ready } = useAuth();
+  const { user, student, ready } = useAuth();
   if (!ready) return <Loading />;
   const mine = user ? access.roles[user.role] : null;
+  // a new project needs a MSSV first (BR-17); old projects stay open
+  const needsCode = Boolean(student && !student.student_code);
   const open = Object.entries(access.screens).filter(([id]) => isPublic(id));
   return (
     <Routes>
@@ -31,12 +33,12 @@ export default function App() {
       {mine && (
         <Route element={<Layout nav={mine.nav} shell={mine.shell} />}>
           {mine.screens.filter((id) => !isPublic(id)).flatMap((id) => [
-            <Route key={id} path={access.screens[id].path} element={<Page id={id} />} />,
+            <Route key={id} path={access.screens[id].path} element={needsCode && id === "S-03" ? <Navigate to={STUDENT_CODE_PATH} replace /> : <Page id={id} />} />,
             <Route key={`${id}:one`} path={`${access.screens[id].path}/:id`} element={<Page id={id} />} />,
           ])}
         </Route>
       )}
-      <Route path="*" element={<Navigate to={mine ? mine.home : (open[0]?.[1].path ?? "/")} replace />} />
+      <Route path="*" element={<Navigate to={mine ? (needsCode ? STUDENT_CODE_PATH : mine.home) : (open[0]?.[1].path ?? "/")} replace />} />
     </Routes>
   );
 }

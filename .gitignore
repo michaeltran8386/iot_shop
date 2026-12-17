@@ -12,6 +12,9 @@ __pycache__/
 .cache/
 *.log
 
+# local database, uploads and private evidence pictures: never in git
+backend/data/
+
 # UI check pictures: made again by walk.mjs, not kept in git
 docs/ui-audit/*.jpg
 docs/ui-audit/*.png

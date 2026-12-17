@@ -37,6 +37,9 @@ export async function call(method, url, body, token) {
   const r = await fetch(base + url, { method, headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body && JSON.stringify(body) });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
+let codes = 0;
+/** a student code nobody has used in this test run (BR-17) */
+export const mssv = () => `SE9${String(++codes).padStart(5, "0")}`;
 const tokens = {};
 /** token of the demo account of a role (or of an email) */
 export async function as(role) {

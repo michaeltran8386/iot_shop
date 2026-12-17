@@ -94,6 +94,8 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 | **BR-14** | Fact | `F-06`, `F-07`, `F-08` | **Ghi vết nhật ký bất biến (Audit & AI Trace):** Mọi thay đổi dữ liệu quản trị (Kho linh kiện, Chủ đề mẫu, Cấu hình Quota) và mọi lệnh gọi LLM đều là sự kiện bắt buộc lưu vết (`append-only`) với thông tin người thực hiện, thời gian UTC, định danh đối tượng, tên model, lượng token tiêu thụ và mã kết quả. |
 | **BR-15** | Constraint | `F-02` | **Bắt buộc chọn 1 Vi điều khiển trung tâm khi khởi tạo/khai báo:** Mỗi Project tại mọi thời điểm chỉ gắn với đúng `1` mã linh kiện thuộc nhóm `MCU` đang `ACTIVE` (`Arduino Uno R3`, `ESP8266 NodeMCU`, hoặc `ESP32 DevKit`); thiếu MCU hoặc chọn `>= 2` MCU chính trong cùng một Project bị từ chối (`HTTP 400`). |
 | **BR-16** | Constraint | `F-07` | **Biên an toàn cho cấu hình Quota toàn hệ thống:** Quản trị viên chỉ được phép đặt tham số Quota trong khoảng an toàn: `1 <= max_active_projects <= 50`, `1 <= max_generations_per_project <= 20`, `5 <= max_daily_chat_messages <= 500`; cấu hình nằm ngoài biên bị từ chối với mã `HTTP 400`. |
+| **BR-17** | Constraint | `F-01`, `F-02` | **Mỗi MSSV thuộc một tài khoản:** MSSV gồm `2` chữ cái và `6` chữ số, là duy nhất toàn hệ thống; tài khoản `STUDENT` khai báo MSSV `1` lần và phải có MSSV mới được tạo Project mới (`HTTP 403` nếu chưa có). Tài khoản đăng nhập Google bằng mail FPT có chứa MSSV chỉ được khai đúng MSSV đó (`HTTP 400`). |
+| **BR-18** | Action Enabler | `F-01` | **Xử lý MSSV trùng bằng minh chứng:** MSSV đã có tài khoản dùng thì bị từ chối (`HTTP 409`) và Sinh viên được gửi báo cáo kèm ít nhất `1` ảnh thẻ sinh viên (không bắt buộc khi mail FPT đã khớp MSSV), tối đa `4` ảnh và `3` báo cáo trong `30` ngày. Chỉ `ADMIN` quyết định; tài khoản đang giữ MSSV vẫn dùng bình thường trong lúc chờ. Ảnh chỉ người gửi và `ADMIN` xem được, bị xóa ngay khi báo cáo được xử lý hoặc hủy, bản nháp bị xóa sau `7` ngày. |
 
 ---
 
@@ -112,6 +114,8 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 - **Alternate / Exception Flows:**
   - *AF-01 (Khôi phục mật khẩu):* Sinh viên dùng tài khoản Email bấm *Quên mật khẩu* → nhận liên kết đặt lại mật khẩu có hiệu lực `15 phút`.
   - *EX-01 (Sai thông tin xác thực):* Tại Bước 2, mật khẩu sai hoặc mã OAuth lỗi → trả `HTTP 401`, hiển thị thông báo yêu cầu kiểm tra lại thông tin.
+  - *AF-02 (Khai báo MSSV — `BR-17`):* Sau Bước 2, tài khoản chưa có MSSV được đưa tới màn *Khai báo MSSV* trước khi tạo Project.
+  - *EX-03 (MSSV trùng — `BR-18`):* MSSV đã có tài khoản dùng → trả `HTTP 409`, Sinh viên nhập lại hoặc gửi báo cáo kèm ảnh thẻ sinh viên để `ADMIN` quyết định.
   - *EX-02 (Tài khoản bị khóa — `BR-13`):* Tại Bước 2, tài khoản có `status = SUSPENDED` → trả `HTTP 403` kèm lý do khóa.
 
 ### UC-02: Khởi tạo Project, Chọn Chủ đề & Khai báo Linh kiện Sẵn có / Đồ trường phát (Luồng `F-02`)
@@ -233,10 +237,10 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 
 ---
 
-## 5. Danh mục Yêu cầu Chức năng (`FR-01` → `FR-20`)
+## 5. Danh mục Yêu cầu Chức năng (`FR-01` → `FR-22`)
 
 ### 5.1 Phân hệ Tài khoản & Không gian Project của Sinh viên
-- **FR-01** (`REQ-01`, *Must*, Origin: `F-01`, `BR-01`, `BR-12`): Hệ thống **phải** cho phép Sinh viên đăng ký và đăng nhập qua Google OAuth 2.0 hoặc Email + mật khẩu (mật khẩu lưu bằng `BCrypt` cost `>= 10`), đảm bảo `email` là duy nhất (`HTTP 409` nếu trùng) và chặn tài khoản có trạng thái `SUSPENDED` với mã `HTTP 403`.
+- **FR-01** (`REQ-01`, *Must*, Origin: `F-01`, `BR-01`, `BR-12`): Hệ thống **phải** cho phép Sinh viên đăng ký và đăng nhập qua Google OAuth 2.0 (mail `@fpt.edu.vn` hoặc `@gmail.com`, mail khác trả `HTTP 403`) hoặc Email + mật khẩu (mật khẩu lưu bằng `BCrypt` cost `>= 10`), đảm bảo `email` là duy nhất (`HTTP 409` nếu trùng) và chặn tài khoản có trạng thái `SUSPENDED` với mã `HTTP 403`.
 - **FR-02** (`REQ-02`, *Must*, Origin: `F-01`, `BR-01`, `BR-09`): Khi Sinh viên truy cập trang quản lý cá nhân, hệ thống **phải** chỉ trả về các Project do chính tài khoản đó sở hữu kèm trạng thái hiện tại, số phiên bản Snapshot đã sinh (`x/5`) và bộ đếm Quota còn lại; mọi yêu cầu truy xuất Project của người khác **phải** bị từ chối với mã `HTTP 403`.
 - **FR-03** (`REQ-03`, *Must*, Origin: `F-02`, `BR-09`, `BR-15`): Khi khởi tạo Project mới, hệ thống **phải** kiểm tra tài khoản có ít hơn `5` Project đang hoạt động (`HTTP 429` nếu chạm trần), yêu cầu Sinh viên chọn Chủ đề đề tài và chọn đúng `1` mạch Vi điều khiển chính đang `ACTIVE` (`Arduino Uno R3`, `ESP8266 NodeMCU`, hoặc `ESP32 DevKit`).
 - **FR-04** (`REQ-04`, *Must*, Origin: `F-02`, `BR-09`, `BR-15`): Ngay sau khi Sinh viên chọn Chủ đề, hệ thống **phải** hiển thị danh sách gợi ý các linh kiện trường thường phát theo Chủ đề đó và cho phép Sinh viên chọn/cập nhật số lượng linh kiện nhóm đang có sẵn trong đoạn số nguyên `[0, 20]` (`HTTP 400` nếu ngoài đoạn).
@@ -262,6 +266,8 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 - **FR-18** (`REQ-18`, *Must*, Origin: `F-07`, `BR-02`, `BR-13`, `BR-16`): Hệ thống **phải** cho phép `ADMIN` quản lý Danh mục Chủ đề mẫu IOT102 (chỉ gắn với linh kiện `ACTIVE`) và cập nhật các tham số Quota toàn hệ thống nằm trong biên an toàn (`1..50` Project, `1..20` lần sinh/Project, `5..500` lượt chat/ngày; trả `HTTP 400` nếu ngoài biên).
 - **FR-19** (`REQ-19`, *Must*, Origin: `F-08`, `BR-02`): Hệ thống **phải** cung cấp Dashboard thống kê cho `ADMIN` lọc theo khoảng thời gian hợp lệ (`HTTP 400` nếu ngày bắt đầu lớn hơn ngày kết thúc) hiển thị đủ 4 nhóm chỉ số: (1) Tổng số Project & tỷ lệ chuyển đổi sang `GENERATED`, (2) Top Chủ đề IOT102, (3) Top Linh kiện thuộc diện "Cần mua thêm" nhiều nhất kèm tổng giá trị ước tính VND, và (4) Danh sách yêu cầu linh kiện ngoài kho kèm chức năng cập nhật trạng thái xử lý.
 - **FR-20** (`REQ-20`, *Must*, Origin: `F-06`, `F-07`, `F-08`, `BR-14`): Hệ thống **phải** tự động ghi nhật ký bất biến (`append-only`) vào `audit_logs` cho mọi thao tác thay đổi dữ liệu quản trị của `ADMIN` và ghi nhật ký truy vết LLM (`model`, `prompt_tokens`, `completion_tokens`, `latency_ms`, `status`) cho mọi lượt gọi AI.
+- **FR-21** (`REQ-21`, *Must*, Origin: `F-01`, `BR-17`): Hệ thống **phải** yêu cầu Sinh viên khai báo MSSV khi đăng ký (hoặc ngay sau lần đăng nhập Google đầu tiên), gợi ý sẵn MSSV lấy từ mail FPT đã được Google xác minh, từ chối MSSV sai định dạng (`HTTP 400`) hoặc đã có người dùng (`HTTP 409`), và chặn tạo Project khi chưa có MSSV (`HTTP 403`).
+- **FR-22** (`REQ-22`, *Must*, Origin: `F-01`, `BR-02`, `BR-14`, `BR-18`): Hệ thống **phải** cho phép Sinh viên gửi báo cáo trùng MSSV kèm ảnh minh chứng, và cho phép `ADMIN` xem minh chứng, chuyển MSSV cho người báo cáo hoặc từ chối kèm lý do; mọi lượt xem và quyết định được ghi `audit_logs`, các bên liên quan nhận thông báo trong ứng dụng.
 
 ---
 
@@ -278,7 +284,7 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 
 ---
 
-## 7. Ma trận Truy vết Yêu cầu (`RTM`) & Kịch bản Kiểm thử (`TC-01` → `TC-16`)
+## 7. Ma trận Truy vết Yêu cầu (`RTM`) & Kịch bản Kiểm thử (`TC-01` → `TC-18`)
 
 ### 7.1 Ma trận Truy vết Hai chiều (Requirements Traceability Matrix)
 
@@ -304,6 +310,8 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 | BO-01, BO-04 | UC-07 | US-013 | FR-18 | BR-02, BR-13, BR-16 | TC-15 |
 | BO-04 | UC-08 | US-014 | FR-19 | BR-02 | TC-16 |
 | BO-02, BO-04 | UC-06, UC-08 | US-012, US-014 | FR-20 | BR-14 | TC-16 |
+| BO-01 | UC-01 | US-015 | FR-21 | BR-17 | TC-17 |
+| BO-01 | UC-01 | US-015 | FR-22 | BR-02, BR-14, BR-18 | TC-18 |
 | BO-01 | UC-04 | US-007 | NFR-01 | BR-04 | TC-09 |
 | BO-01 | UC-03 | US-005 | NFR-02 | BR-09 | TC-06 |
 | BO-01 | UC-04 | US-009 | NFR-03 | BR-06 | TC-13 |
@@ -313,7 +321,7 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 | BO-02 | UC-05, UC-06 | US-011, US-012 | NFR-07 | BR-11 | TC-14, TC-15 |
 | BO-02 | UC-04 | US-009 | NFR-08 | BR-06 | TC-13 |
 
-### 7.2 Đặc tả Kịch bản Kiểm thử Chức năng & Biên (`TC-01` → `TC-16`)
+### 7.2 Đặc tả Kịch bản Kiểm thử Chức năng & Biên (`TC-01` → `TC-18`)
 
 #### TC-01: Đăng nhập Sinh viên và Chặn Tài khoản Bị khóa (`FR-01`, `NFR-05`)
 - **Mục tiêu:** Xác minh đăng nhập hợp lệ tạo phiên `HttpOnly` thành công và tài khoản `SUSPENDED` bị từ chối truy cập.
@@ -442,6 +450,24 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
   2. `ADMIN` gọi lại với khoảng `30 ngày gần nhất` và kiểm tra bảng `audit_logs`.
 - **Kết quả mong đợi:** Bước 1 trả `HTTP 400`; Bước 2 trả `HTTP 200` hiển thị chính xác 4 khối số liệu (Phễu Project, Top Chủ đề, Top Linh kiện mua thêm tính đúng VND, Nhu cầu ngoài kho) và `audit_logs` lưu đầy đủ vết thao tác quản trị cũng như token gọi LLM.
 
+#### TC-17: Khai báo MSSV Duy nhất và Chặn Tạo Project khi Chưa có MSSV (`FR-21`)
+- **Mục tiêu:** Xác minh mỗi MSSV chỉ thuộc `1` tài khoản và Project chỉ tạo được khi đã có MSSV.
+- **Điều kiện tiên quyết:** Sinh viên A đã khai MSSV `SE000001`; Sinh viên B vừa đăng nhập Google lần đầu.
+- **Các bước:**
+  1. Sinh viên B gửi yêu cầu tạo Project khi chưa khai MSSV.
+  2. Sinh viên B khai `SE17` rồi khai `SE000001`.
+  3. Sinh viên B khai một MSSV chưa ai dùng và tạo Project.
+- **Kết quả mong đợi:** Bước 1 trả `HTTP 403`; Bước 2 trả lần lượt `HTTP 400` và `HTTP 409`, không tiết lộ ai đang giữ MSSV; Bước 3 trả `HTTP 201` cho cả hai yêu cầu.
+
+#### TC-18: Báo cáo Trùng MSSV Kèm Minh chứng và Quyết định của Admin (`FR-22`)
+- **Mục tiêu:** Xác minh báo cáo cần ảnh thẻ, ảnh không bị lộ và chỉ `ADMIN` quyết định được.
+- **Điều kiện tiên quyết:** Sinh viên A đang giữ MSSV `SE000001`; Sinh viên B báo cáo trùng MSSV này.
+- **Các bước:**
+  1. Sinh viên B gửi báo cáo khi chưa có ảnh thẻ, sau đó thêm ảnh thẻ và gửi lại.
+  2. Sinh viên A mở đường dẫn ảnh minh chứng của Sinh viên B.
+  3. `ADMIN` chấp nhận báo cáo bằng `2` yêu cầu gửi cùng lúc.
+- **Kết quả mong đợi:** Bước 1 trả `HTTP 400` rồi `HTTP 200`; Bước 2 trả `HTTP 404`; Bước 3 chỉ `1` yêu cầu trả `HTTP 200`, yêu cầu còn lại trả `HTTP 409`, MSSV chuyển sang Sinh viên B, Sinh viên A giữ nguyên Project cũ, ảnh bị xóa và `audit_logs` có bản ghi.
+
 <!-- data-dictionary: generated by data-model.mjs build -->
 ## 7. Từ điển dữ liệu
 
@@ -450,6 +476,7 @@ Nền tảng này giải quyết trọn vẹn bài toán trên thông qua quy tr
 | users | Tài khoản | Họ tên (*), Email (*), Số điện thoại, Vai trò (*), Trạng thái (*), Lý do khóa tài khoản, Ảnh đại diện, Đăng nhập gần nhất |
 | sessions | Phiên đăng nhập | Tài khoản (*), Loại mã (*), Hết hạn (*), Đã dùng lúc |
 | audit_logs | Nhật ký hệ thống | Người thao tác, Hành động (*), Đối tượng (*), Mã bản ghi, Trước, Sau, Kết quả (*) |
+| notifications | Thông báo | Người nhận (*), Tiêu đề (*), Nội dung, Đường dẫn, Đã đọc lúc |
 | system_quotas | Cấu hình hạn mức Quota | Số Project tối đa mỗi tài khoản (*), Số lần sinh tối đa mỗi Project (*), Số lượt chat AI mỗi ngày (*), Ghi chú điều chỉnh, Người cập nhật |
 | iot_components | Kho linh kiện chuẩn IOT102 | Mã linh kiện (*), Tên linh kiện (*), Nhóm linh kiện (*), Ảnh minh họa, Điện áp hoạt động (*), Điện áp logic (V) (*), Dòng tiêu thụ đỉnh (mA) (*), Cần nguồn phụ ngoài (*), Có WiFi tích hợp (*), Đồ trường thường phát (*), Giá tham khảo (VND) (*), Link mua tham khảo, Thư viện Arduino IDE (*), Sơ đồ chân pin (JSON) (*), Trạng thái (*) |
 | topic_templates | Chủ đề đồ án mẫu IOT102 | Mã chủ đề (*), Tên chủ đề (*), Mô tả đề tài (*), Linh kiện trường thường phát (*), Chức năng gợi ý mẫu (*), Trạng thái (*) |

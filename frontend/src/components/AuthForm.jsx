@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api.js";
-import { useAuth } from "../lib/auth.jsx";
+import { STUDENT_CODE_PATH, useAuth } from "../lib/auth.jsx";
 import { changed, shake } from "../lib/motion.js";
 import { markPendingOnboardingTour } from "./OnboardingTour.jsx";
 
@@ -67,6 +67,7 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
       if (!raw) {
         if (f.name === "password") errs[f.name] = "Vui lòng nhập mật khẩu.";
         else if (f.name === "password2") errs[f.name] = "Vui lòng nhập lại mật khẩu.";
+        else if (f.name === "student_code") errs[f.name] = "Vui lòng nhập MSSV.";
         else errs[f.name] = `Vui lòng nhập ${f.label.toLowerCase()}.`;
         continue;
       }
@@ -74,6 +75,8 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
         errs[f.name] = "Họ tên cần có ít nhất 2 ký tự.";
       } else if (f.name === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw)) {
         errs[f.name] = "Email chưa đúng định dạng (ví dụ: ban@fpt.edu.vn).";
+      } else if (f.name === "student_code" && !/^[A-Za-z]{2}\d{6}$/.test(raw.replace(/\s+/g, ""))) {
+        errs[f.name] = "MSSV gồm 2 chữ cái và 6 chữ số, ví dụ SE170001.";
       } else if (f.name === "phone") {
         const compact = raw.replace(/[\s.-]/g, "");
         if (!/^0\d{9}$/.test(compact)) {
@@ -122,7 +125,7 @@ export function AuthForm({ kind, fields, submit, loginPath = "/", preset = null,
       if (r.token) {
         if (kind === "register") markPendingOnboardingTour(r.user?.id);
         signIn(r, remember ? !!v.remember : true);
-        go("/");
+        go(r.student && !r.student.student_code ? STUDENT_CODE_PATH : "/", r.taken_student_code ? { state: { taken: r.taken_student_code } } : undefined);
       } else setMsg({ text: r.message ?? "Đã đặt mật khẩu. Bạn có thể đăng nhập ngay.", login: kind !== "forgot" });
     } catch (err) {
       shake(formRef.current);

@@ -32,7 +32,8 @@ const isDisplay = (code) => code.startsWith("DSP_");
  * cond(text, showOnly): the C++ condition, or null when the module only supplies numbers to show.
  */
 function inputModule(inst, board) {
-  const { code, pins, id } = inst;
+  const { pins, id } = inst;
+  const code = inst.driver; // a module from the knowledge base names the driver it behaves like
   const any = Object.values(pins)[0];
   const digital = (pin, level, note) => ({
     globals: [`bool kich_${id} = false; // ${note}`],
@@ -55,26 +56,72 @@ function inputModule(inst, board) {
     },
   });
 
+  /** condition on a temperature and, when the sensor has it, a humidity value */
+  const climate = (temp, humid) => (text, showOnly) => {
+    // "đất < 40%" in the same sentence belongs to the soil sensor, not to the air humidity
+    const parts = thresholds(text).filter((t) => !(t.unit === "%" && (!humid || (t.before.lastIndexOf("dat") > t.before.lastIndexOf("khong khi") && /\bdat\b/.test(t.before))))).map((t) => {
+      const v = humid && (t.unit === "%" || (t.unit === "" && t.before.lastIndexOf("do am") > t.before.lastIndexOf("nhiet"))) ? humid : temp;
+      return `(!isnan(${v}) && ${v} ${t.op} ${float(t.value)})`;
+    });
+    if (parts.length) return parts.length > 1 ? `(${parts.join(/\bhoac\b/.test(fold(text)) ? " || " : " && ")})` : parts[0];
+    return showOnly ? null : `(!isnan(${temp}) && ${temp} > 30.0)`;
+  };
+  const tempMetric = { var: `nhietDo_${id}`, label: "Nhiệt độ", unit: "C", type: "Double", float: true };
+  const humidMetric = { var: `doAm_${id}`, label: "Độ ẩm không khí", unit: "%", type: "Double", float: true };
+
+  if (code === "BME280" || code === "SHT31") {
+    const cls = code === "BME280" ? "Adafruit_BME280" : "Adafruit_SHT31";
+    const pressure = code === "BME280";
+    return {
+      include: [`${cls}.h`],
+      globals: [`${cls} camBien_${id};`, `bool sanSang_${id} = false;`, `float nhietDo_${id} = NAN;`, `float doAm_${id} = NAN;`, ...(pressure ? [`float apSuat_${id} = NAN;`] : []), `unsigned long moc_${id} = 0;`],
+      setup: [`  sanSang_${id} = camBien_${id}.begin(${inst.address});`, `  if (!sanSang_${id}) Serial.println("Khong thay ${code} tren I2C, kiem tra day SDA/SCL");`],
+      read: [`  if (sanSang_${id} && millis() - moc_${id} >= 1000) {`, `    moc_${id} = millis();`, `    nhietDo_${id} = camBien_${id}.readTemperature();`, `    doAm_${id} = camBien_${id}.readHumidity();`, ...(pressure ? [`    apSuat_${id} = camBien_${id}.readPressure() / 100.0;`] : []), "  }"],
+      metrics: [tempMetric, humidMetric, ...(pressure ? [{ var: `apSuat_${id}`, label: "Áp suất", unit: "hPa", type: "Double", float: true }] : [])],
+      cond: climate(`nhietDo_${id}`, `doAm_${id}`),
+    };
+  }
+  if (code === "VEML7700") {
+    return {
+      include: ["Adafruit_VEML7700.h"],
+      globals: [`Adafruit_VEML7700 camBien_${id};`, `bool sanSang_${id} = false;`, `float anhSang_${id} = NAN;`, `unsigned long moc_${id} = 0;`],
+      setup: [`  sanSang_${id} = camBien_${id}.begin();`, `  if (!sanSang_${id}) Serial.println("Khong thay VEML7700 tren I2C, kiem tra day SDA/SCL");`],
+      read: [`  if (sanSang_${id} && millis() - moc_${id} >= 1000) {`, `    moc_${id} = millis();`, `    anhSang_${id} = camBien_${id}.readLux();`, "  }"],
+      metrics: [{ var: `anhSang_${id}`, label: "Ánh sáng", unit: "lux", type: "Double", float: true }],
+      cond: (text, showOnly) => {
+        const t = thresholds(text).find((x) => x.unit === "");
+        if (!t && showOnly) return null;
+        return `(!isnan(anhSang_${id}) && anhSang_${id} ${t?.op ?? "<"} ${float(t?.value ?? 50)})`;
+      },
+    };
+  }
+  if (code === "DS18B20") {
+    return {
+      include: ["OneWire.h", "DallasTemperature.h"],
+      globals: [`OneWire day_${id}(${any.macro_name});`, `DallasTemperature camBien_${id}(&day_${id});`, `float nhietDo_${id} = NAN;`, `unsigned long moc_${id} = 0;`],
+      setup: [`  camBien_${id}.begin();`, `  camBien_${id}.setWaitForConversion(false);`, `  camBien_${id}.requestTemperatures();`],
+      read: [`  if (millis() - moc_${id} >= 1000) { // DS18B20 cần 750 ms cho mỗi lần đo`, `    moc_${id} = millis();`, `    nhietDo_${id} = camBien_${id}.getTempCByIndex(0);`, `    if (nhietDo_${id} == DEVICE_DISCONNECTED_C) nhietDo_${id} = NAN;`, `    camBien_${id}.requestTemperatures();`, "  }"],
+      metrics: [tempMetric],
+      cond: climate(`nhietDo_${id}`, null),
+    };
+  }
+  if (code === "LM35") {
+    return {
+      globals: [`float nhietDo_${id} = NAN; // LM35: 10 mV cho mỗi độ C`],
+      setup: [],
+      read: [`  nhietDo_${id} = analogRead(${any.macro_name}) * ${board.uno ? "500.0" : "330.0"} / ADC_MAX;`],
+      metrics: [tempMetric],
+      cond: climate(`nhietDo_${id}`, null),
+    };
+  }
   if (code === "SEN_DHT11" || code === "SEN_DHT22") {
     return {
       include: ["DHT.h"],
       globals: [`DHT dht_${id}(${any.macro_name}, ${code === "SEN_DHT22" ? "DHT22" : "DHT11"});`, `float nhietDo_${id} = NAN;`, `float doAm_${id} = NAN;`, `unsigned long mocDht_${id} = 0;`],
       setup: [`  dht_${id}.begin();`],
       read: [`  if (millis() - mocDht_${id} >= 2000) { // DHT chỉ cho đọc mỗi 2 giây`, `    mocDht_${id} = millis();`, `    nhietDo_${id} = dht_${id}.readTemperature();`, `    doAm_${id} = dht_${id}.readHumidity();`, "  }"],
-      metrics: [
-        { var: `nhietDo_${id}`, label: "Nhiệt độ", unit: "C", type: "Double", float: true },
-        { var: `doAm_${id}`, label: "Độ ẩm không khí", unit: "%", type: "Double", float: true },
-      ],
-      cond: (text, showOnly) => {
-        // "đất < 40%" in the same sentence belongs to the soil sensor, not to the air humidity
-        const parts = thresholds(text).filter((t) => !(t.unit === "%" && t.before.lastIndexOf("dat") > t.before.lastIndexOf("khong khi") && /\bdat\b/.test(t.before))).map((t) => {
-          const humid = t.unit === "%" || (t.unit === "" && t.before.lastIndexOf("do am") > t.before.lastIndexOf("nhiet"));
-          const v = `${humid ? "doAm" : "nhietDo"}_${id}`;
-          return `(!isnan(${v}) && ${v} ${t.op} ${float(t.value)})`;
-        });
-        if (parts.length) return parts.length > 1 ? `(${parts.join(/\bhoac\b/.test(fold(text)) ? " || " : " && ")})` : parts[0];
-        return showOnly ? null : `(!isnan(nhietDo_${id}) && nhietDo_${id} > 30.0)`;
-      },
+      metrics: [tempMetric, humidMetric],
+      cond: climate(`nhietDo_${id}`, `doAm_${id}`),
     };
   }
   if (code === "SEN_MQ2" && any.digital_fallback) {
@@ -204,13 +251,14 @@ function inputModule(inst, board) {
   if (Object.keys(pins).length === 1 && (any.connects_to === "DIGITAL_IN" || any.connects_to === "DIGITAL_IN_PULLUP" || any.digital_fallback)) {
     return digital(any.macro_name, "HIGH", any.digital_fallback ? "dùng chân DO đọc ngưỡng biến trở trên module" : "module mới trong Kho: kiểm tra lại mức tín hiệu khi kích");
   }
-  if (Object.keys(pins).length === 1 && any.connects_to === "ADC") return analog(any.macro_name, { name: "giaTri", label: "Giá trị analog", inverted: false, op: ">", limit: 50 });
+  if (Object.keys(pins).length === 1 && any.connects_to === "ADC") return analog(any.macro_name, { name: "giaTri", label: any.signal_label_vi ?? "Giá trị analog", inverted: false, op: ">", limit: 50 });
   return null;
 }
 
 /** setup and loop text of one output module; on = C++ condition */
 function outputModule(inst) {
-  const { code, pins, id } = inst;
+  const { pins, id } = inst;
+  const code = inst.driver;
   const any = Object.values(pins)[0];
   if (code === "ACT_SERVO_SG90") {
     return {
@@ -248,7 +296,7 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
   // modules on the board, in the order of the locked table
   const instances = new Map();
   for (const c of pinConstants) {
-    const inst = instances.get(c.instance_key) ?? { key: c.instance_key, code: c.component_code, id: ident(c.instance_key), pins: {} };
+    const inst = instances.get(c.instance_key) ?? { key: c.instance_key, code: c.component_code, driver: c.driver ?? c.component_code, address: c.i2c_address, id: ident(c.instance_key), pins: {} };
     inst.pins[c.terminal] = c;
     instances.set(c.instance_key, inst);
   }
@@ -314,7 +362,8 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
   for (const inst of instances.values()) if (/^ACT_/.test(inst.code)) part(inst, outputModule);
 
   const lcds = byCode.get("DSP_LCD_1602_I2C") ?? [];
-  for (const inst of instances.values()) if (isDisplay(inst.code) && inst.code !== "DSP_LCD_1602_I2C") unsupported.add(inst.code);
+  const oleds = [...instances.values()].filter((i) => i.driver === "SSD1306");
+  for (const inst of instances.values()) if (isDisplay(inst.code) && !lcds.includes(inst) && !oleds.includes(inst)) unsupported.add(inst.code);
   const used = [...modules.values()].filter((m) => !m.missing);
   const inputs = used.filter((m) => m.read);
   const outputs = used.filter((m) => m.write);
@@ -338,7 +387,11 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
     L.push(...(esp32 ? ["#include <WiFi.h>", "#include <HTTPClient.h>"] : ["#include <ESP8266WiFi.h>", "#include <ESP8266HTTPClient.h>"]), "#include <WiFiClientSecure.h>");
   }
   const includes = new Set(used.flatMap((m) => m.include ?? []).map((x) => (x === "SERVO" ? (esp32 ? "ESP32Servo.h" : "Servo.h") : x)));
-  if (lcds.length) for (const x of ["Wire.h", "LiquidCrystal_I2C.h"]) includes.add(x);
+  const sda = pinConstants.find((c) => c.connects_to === "I2C_SDA");
+  const scl = pinConstants.find((c) => c.connects_to === "I2C_SCL");
+  if (sda && scl) includes.add("Wire.h");
+  if (lcds.length) includes.add("LiquidCrystal_I2C.h");
+  if (oleds.length) for (const x of ["Adafruit_GFX.h", "Adafruit_SSD1306.h"]) includes.add(x);
   L.push(...[...includes].map((x) => `#include <${x}>`));
 
   L.push("", "// ===== Bảng chân khóa cứng từ Hardware Rule Engine (khớp sơ đồ 2D, không sửa số chân) =====");
@@ -363,6 +416,7 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
   for (const m of used) L.push(...m.globals);
   for (const l of lcds) L.push(`LiquidCrystal_I2C lcd_${l.id}(0x27, 16, 2); // Nếu màn hình không hiện chữ, thử địa chỉ 0x3F`);
   if (lcds.length) L.push("int trangLcd = 0;");
+  for (const o of oleds) L.push(`Adafruit_SSD1306 oled_${o.id}(128, 64, &Wire, -1);`, `bool coOled_${o.id} = false;`);
   for (const f of plan) {
     L.push(`bool chucNang_${f.n} = false; // ${comment(f.title_vi)}`);
     if (f.acts.length) L.push(`bool batTay_${f.n} = false;`);
@@ -422,6 +476,19 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
     L.push("  trangLcd++;", "}");
   }
 
+  if (oleds.length) {
+    L.push("", "void hienThiOled() {");
+    for (const o of oleds) {
+      const oled = `oled_${o.id}`;
+      L.push(`  if (coOled_${o.id}) {`, `    ${oled}.clearDisplay();`, `    ${oled}.setCursor(0, 0);`);
+      if (!metrics.length) L.push(`    ${oled}.println("IOT102 dang chay");`);
+      for (const m of metrics.slice(0, 4)) L.push(`    ${oled}.print("${ascii(labels.get(m.var)).slice(0, 13)}: ");`, m.float ? `    ${oled}.println(${m.var}, 1);` : `    ${oled}.println(${m.var});`);
+      for (const f of plan.slice(0, 4)) L.push(`    ${oled}.println(chucNang_${f.n} ? "CN${f.n}: BAT" : "CN${f.n}: TAT");`);
+      L.push(`    ${oled}.display();`, "  }");
+    }
+    L.push("}");
+  }
+
   if (mode === "SUPABASE_WEB") {
     L.push(
       "", "void themSoLieu(String &json, const char* ten, float giaTri) {", "  if (isnan(giaTri)) return;", '  if (json.length() > 1) json += ",";', '  json += "{\\"metric_name\\":\\"";', "  json += ten;", '  json += "\\",\\"metric_value\\":";', "  json += String(giaTri, 2);", '  json += "}";', "}",
@@ -440,14 +507,13 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
     if (mode === "BLYNK") L.push(v.float ? `  if (!isnan(${v.value})) Blynk.virtualWrite(${v.macro}, ${v.value});` : `  Blynk.virtualWrite(${v.macro}, ${v.value});`);
   }
   if (lcds.length) L.push("  hienThiLcd();");
+  if (oleds.length) L.push("  hienThiOled();");
   L.push("}");
 
   L.push("", "void setup() {", "  Serial.begin(115200);");
-  if (lcds.length) {
-    const p = lcds[0].pins;
-    L.push(!uno && p.SDA && p.SCL ? `  Wire.begin(${p.SDA.macro_name}, ${p.SCL.macro_name});` : "  Wire.begin();");
-    for (const l of lcds) L.push(`  lcd_${l.id}.init();`, `  lcd_${l.id}.backlight();`);
-  }
+  if (sda && scl) L.push(uno ? "  Wire.begin();" : `  Wire.begin(${sda.macro_name}, ${scl.macro_name});`);
+  for (const l of lcds) L.push(`  lcd_${l.id}.init();`, `  lcd_${l.id}.backlight();`);
+  for (const o of oleds) L.push(`  coOled_${o.id} = oled_${o.id}.begin(SSD1306_SWITCHCAPVCC, ${o.address});`, `  if (coOled_${o.id}) {`, `    oled_${o.id}.setTextSize(1);`, `    oled_${o.id}.setTextColor(SSD1306_WHITE);`, "  }");
   for (const m of used) L.push(...m.setup);
   if (mode !== "OFFLINE") L.push("  WiFi.mode(WIFI_STA);", "  WiFi.begin(WIFI_SSID, WIFI_PASS); // Không chờ mạng: mạch vẫn tự chạy tại chỗ khi mất WiFi");
   if (mode === "BLYNK") L.push("  Blynk.config(BLYNK_AUTH_TOKEN);");
@@ -469,6 +535,7 @@ export function buildFirmware({ mcu, spec, pinConstants }) {
 
 const LIBRARY = {
   "DHT.h": "DHT sensor library (Adafruit)", "MFRC522.h": "MFRC522", "LiquidCrystal_I2C.h": "LiquidCrystal I2C", "ESP32Servo.h": "ESP32Servo", "Servo.h": "Servo", "Keypad.h": "Keypad", "Adafruit_Fingerprint.h": "Adafruit Fingerprint Sensor Library",
+  "Adafruit_BME280.h": "Adafruit BME280 Library", "Adafruit_SHT31.h": "Adafruit SHT31 Library", "Adafruit_VEML7700.h": "Adafruit VEML7700 Library", "Adafruit_GFX.h": "Adafruit GFX Library", "Adafruit_SSD1306.h": "Adafruit SSD1306", "OneWire.h": "OneWire", "DallasTemperature.h": "DallasTemperature",
 };
 
 function guide({ mode, board, plan, virtualPins, includes, manual, relay, events, unsupported }) {

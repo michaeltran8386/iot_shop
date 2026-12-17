@@ -1451,7 +1451,7 @@ export default function Screen() {
                 Tiết kiệm: <strong>{Number(bom.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
               </span>
               <span className="tag status-warn">
-                Mua thêm: <strong>{Number(bom.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+                Mua thêm: <strong>{Number(bom.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ{bom.unpriced_items_count > 0 ? ` + ${bom.unpriced_items_count} món chưa có giá` : ""}</strong>
               </span>
               <span className="tag status-info">
                 Cắm dây: <strong>{completedCount}/{checklist.length} bước</strong>
@@ -1543,10 +1543,10 @@ export default function Screen() {
                         <strong>{it.name_vi}</strong>
                         <div className="bom-card-meta">
                           <span>SL mua: <b>{it.qty}</b></span>
-                          <span>Đơn giá: {Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+                          <span>Đơn giá: {it.price_unknown ? "Chưa có giá" : `${Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ`}</span>
                         </div>
                         <div className="bom-card-meta">
-                          <span>Thành tiền: <strong>{Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong></span>
+                          <span>Thành tiền: <strong>{it.price_unknown ? "—" : `${Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ`}</strong></span>
                           {it.purchase_url && (
                             <a className="btn quiet sm" href={it.purchase_url} target="_blank" rel="noreferrer">
                               Xem shop
@@ -1576,9 +1576,9 @@ export default function Screen() {
                           <tr key={it.component_code}>
                             <td>{it.name_vi}</td>
                             <td className="nowrap">{it.qty}</td>
-                            <td className="nowrap">{Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ</td>
+                            <td className="nowrap">{it.price_unknown ? "Chưa có giá" : `${Number(it.unit_price_vnd ?? 0).toLocaleString("vi-VN")} đ`}</td>
                             <td className="nowrap">
-                              <strong>{Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
+                              <strong>{it.price_unknown ? "—" : `${Number(it.cost_vnd ?? 0).toLocaleString("vi-VN")} đ`}</strong>
                             </td>
                             <td className="nowrap">
                               {it.purchase_url ? (
@@ -1600,6 +1600,7 @@ export default function Screen() {
                     </table>
                   </div>
                 )}
+                {bom.unpriced_items_count > 0 && <small className="muted">Tổng cộng chưa gồm {bom.unpriced_items_count} linh kiện chưa có giá tham khảo.</small>}
               </div>
 
               {((bom.unused_owned_items?.length ?? 0) > 0 || (bom.extra_owned_items?.length ?? 0) > 0) && (

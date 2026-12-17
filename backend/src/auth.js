@@ -3,9 +3,11 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { Router } from "express";
 import { audit } from "./audit.js";
 import { ACCOUNTS_MODE, DEFAULT_ROLE, MANAGER_ROLES, ROLES, SCREEN_PATHS } from "./config.js";
-import { all, get, insert, run, update } from "./db.js";
+import { all, get, insert, run, tx, update } from "./db.js";
 import { HttpError, h } from "./errors.js";
+import { googleClientId, verifyGoogleToken } from "./google.js";
 import { RESOURCES } from "./rules.js";
+import { cleanCode, declareCode, studentInfo } from "./student-identity.js";
 import { clean } from "./validate.js";
 
 const ACTIVE = "Đang hoạt động";
@@ -37,12 +39,13 @@ export const publicUser = (u) => ({
   role: u.role,
   status: u.status ?? ACTIVE,
   avatar_url: u.avatar_url ?? null,
+  has_password: Boolean(u.password_hash),
   last_login_at: u.last_login_at ?? null,
   created_at: u.created_at ?? null,
 });
 /** what the screens may offer this role; the server still checks every request */
 const rights = (role) => Object.fromEntries(Object.entries(RESOURCES).map(([t, c]) => [t, ["create", "update", "archive"].filter((a) => c[a]?.some((r) => r === "*" || r === role))]));
-const session = (u) => ({ user: u, can: rights(u.role) });
+const session = async (u) => ({ user: u, can: rights(u.role), student: await studentInfo(u) });
 
 /** sets req.user = { id, role, … } or answers 401 */
 export const requireUser = h(async (req, _res, next) => {
@@ -90,9 +93,11 @@ auth.post("/login", h(async (req, res) => {
   if (u.status !== ACTIVE) throw new HttpError(403, "Tài khoản chưa kích hoạt hoặc đã bị khóa");
   tries.delete(email);
   if ("last_login_at" in u) await update("users", u.id, { last_login_at: new Date().toISOString() });
-  res.json({ token: await issue(u.id, "login"), ...session(publicUser(u)) });
+  res.json({ token: await issue(u.id, "login"), ...(await session(publicUser(u))) });
 }));
-auth.get("/me", requireUser, (req, res) => res.json(session(req.user)));
+auth.get("/me", requireUser, h(async (req, res) => {
+  res.json(await session(req.user));
+}));
 /** my own name, phone, picture, password — never my role */
 auth.patch("/me", requireUser, h(async (req, res) => {
   const u = await get("SELECT * FROM users WHERE id = ?", req.user.id);
@@ -125,7 +130,7 @@ auth.patch("/me", requireUser, h(async (req, res) => {
   }
   const now = await get("SELECT * FROM users WHERE id = ?", u.id);
   await audit(req.user, changingPassword ? "đổi mật khẩu" : "sửa hồ sơ cá nhân", "users", u.id, u, now);
-  res.json(session(publicUser(now)));
+  res.json(await session(publicUser(now)));
 }));
 auth.get("/sessions", requireUser, h(async (req, res) => {
   if (!req.user?.id) return res.json({ items: [] });
@@ -184,13 +189,51 @@ auth.get("/invite-info", h(async (req, res) => {
 if (ACCOUNTS_MODE === "self-signup")
   auth.post("/register", h(async (req, res) => {
     const password_hash = strong(req.body?.password);
+    const student_code = cleanCode(req.body?.student_code);
     // the server decides the role: whatever the browser sends is ignored
     const id = await insert("users", await clean("users", req.body, { fixed: { role: DEFAULT_ROLE, status: ACTIVE, password_hash } }));
     await update("users", id, { last_login_at: new Date().toISOString() });
     const u = await get("SELECT * FROM users WHERE id = ?", id);
     await audit(publicUser(u), "đăng ký", "users", id, null, u);
-    res.status(201).json({ token: await issue(id, "login"), ...session(publicUser(u)) });
+    // a code that is taken does not stop the sign-up: the student needs the account to send the duplicate report
+    const taken = await declareCode(publicUser(u), student_code).then(() => null, (e) => {
+      if (e.code === "STUDENT_CODE_TAKEN") return student_code;
+      throw e;
+    });
+    res.status(201).json({ token: await issue(id, "login"), ...(await session(publicUser(u))), ...(taken ? { taken_student_code: taken } : {}) });
   }));
+/** public settings of the sign-in page; the client id is not a secret */
+auth.get("/config", (_req, res) => res.json({ google_client_id: googleClientId() || null }));
+auth.post("/google", h(async (req, res) => {
+  const g = await verifyGoogleToken(req.body?.credential);
+  const at = new Date().toISOString();
+  const { user, isNew, linked } = await tx(async () => {
+    const known = await get("SELECT * FROM google_accounts WHERE google_sub = ?", g.sub);
+    if (known) {
+      await update("google_accounts", known.id, { email: g.email, is_fpt: g.isFpt ? 1 : 0, updated_at: at });
+      return { user: await get("SELECT * FROM users WHERE id = ?", known.user_id), isNew: false, linked: false };
+    }
+    const same = await get("SELECT * FROM users WHERE email = ?", g.email);
+    if (same && same.role !== DEFAULT_ROLE) throw new HttpError(403, "Tài khoản quản trị đăng nhập bằng email và mật khẩu");
+    if (same && same.status !== ACTIVE) throw new HttpError(403, "Tài khoản chưa kích hoạt hoặc đã bị khóa");
+    let id = same?.id;
+    if (same) {
+      if (await get("SELECT id FROM google_accounts WHERE user_id = ?", id)) throw new HttpError(409, "Tài khoản này đã liên kết với một tài khoản Google khác");
+      // sign-up by password never proved who owns the mail, so whoever typed it first loses that password and its sessions
+      await update("users", id, { password_hash: null, updated_at: at });
+      await run("UPDATE sessions SET used_at = ? WHERE user_id = ? AND used_at IS NULL", at, id);
+    } else {
+      const full_name = g.name.length > 1 ? g.name : g.email.split("@")[0].slice(0, 80);
+      id = await insert("users", await clean("users", { full_name, email: g.email }, { fixed: { role: DEFAULT_ROLE, status: ACTIVE, password_hash: null } }));
+    }
+    await insert("google_accounts", { user_id: id, google_sub: g.sub, email: g.email, is_fpt: g.isFpt ? 1 : 0 });
+    return { user: await get("SELECT * FROM users WHERE id = ?", id), isNew: !same, linked: Boolean(same) };
+  });
+  if (user.status !== ACTIVE) throw new HttpError(403, "Tài khoản chưa kích hoạt hoặc đã bị khóa");
+  await update("users", user.id, { last_login_at: at });
+  if (isNew || linked) await audit(publicUser(user), isNew ? "đăng ký bằng Google" : "liên kết Google", "users", user.id);
+  res.status(isNew ? 201 : 200).json({ token: await issue(user.id, "login"), ...(await session(publicUser({ ...user, last_login_at: at }))), is_new: isNew, linked });
+}));
 auth.post("/invite", requireUser, requireRole(...MANAGER_ROLES), h(async (req, res) => {
   const id = await insert("users", await clean("users", req.body, { fixed: { status: "Chờ kích hoạt", password_hash: null } }));
   const u = await get("SELECT * FROM users WHERE id = ?", id);

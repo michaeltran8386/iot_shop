@@ -543,7 +543,7 @@ export default function Screen() {
               <div className="fn-head">
                 <span>
                   {hwResult.ok
-                    ? `✓ Phần cứng đạt chuẩn · Dự toán mua thêm: ${Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ`
+                    ? `✓ Phần cứng đạt chuẩn · Dự toán mua thêm: ${Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ${hwResult.bom?.unpriced_items_count > 0 ? ` + ${hwResult.bom.unpriced_items_count} món chưa có giá` : ""}`
                     : `⚠ ${hwResult.message}`}
                 </span>
                 <button type="button" className="btn quiet sm" onClick={() => setHwModalOpen(true)}>
@@ -904,7 +904,7 @@ export default function Screen() {
                 </p>
                 <div className="chip-row">
                   <span className="tag status-ok">Tiết kiệm: {Number(hwResult.bom?.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
-                  <span className="tag status-warn">Dự toán mua thêm: {Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+                  <span className="tag status-warn">Dự toán mua thêm: {Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ{hwResult.bom?.unpriced_items_count > 0 ? ` + ${hwResult.bom.unpriced_items_count} món chưa có giá` : ""}</span>
                 </div>
                 {hwResult.wiring?.power_warnings?.length > 0 && (
                   <div className="alert-banner warn">

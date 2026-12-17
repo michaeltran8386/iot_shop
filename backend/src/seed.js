@@ -96,6 +96,7 @@ export async function seedIfEmpty() {
     const users = !MODEL.users ? [] : [...ROLES.filter((r) => !own.some((u) => u.role === r)).map((role) => ({ full_name: `Tài khoản ${role}`, email: demoEmail(role), role })), ...own];
     const active = MODEL.users?.fields.find((f) => f.name === "status")?.enum?.[0]; // only when the model has a status
     for (const u of users) await insert("users", { ...(active ? { status: active } : {}), password_hash, ...u });
+    for (const s of ROWS.student_identities ?? []) await insert("student_identities", s);
     const skip = new Set(["users", "sessions", "audit_logs", "ai_traces"]);
     const left = Object.keys(MODEL).filter((t) => !skip.has(t));
     const done = new Set(["users"]);

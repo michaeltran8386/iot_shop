@@ -13,7 +13,7 @@ const COLUMNS = [
   { name: "name_vi", label: "Tên linh kiện" },
   { name: "category", label: "Nhóm linh kiện", render: (r) => <span className="tag">{r.category}</span> },
   { name: "operating_voltage", label: "Điện áp hoạt động", render: (r) => String(r.operating_voltage ?? "").replace(/_/g, "/") },
-  { name: "reference_price_vnd", label: "Giá tham khảo", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{Number(r.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ</span> },
+  { name: "reference_price_vnd", label: "Giá tham khảo", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{Number(r.reference_price_vnd) > 0 ? `${Number(r.reference_price_vnd).toLocaleString("vi-VN")} đ` : "Chưa có giá"}</span> },
   {
     name: "status",
     label: "Trạng thái",

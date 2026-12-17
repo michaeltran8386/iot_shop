@@ -2,10 +2,12 @@ import { createContext, useContext, useEffect, useState } from "react";
 import access from "../ux-access.json";
 import { api, token } from "./api.js";
 
+/** where a student without a MSSV is sent (BR-17) */
+export const STUDENT_CODE_PATH = access.screens["S-13"].path;
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
 export function AuthProvider({ children }) {
-  const [me, setMe] = useState({ user: null, can: {} });
+  const [me, setMe] = useState(/** @type {{user: any, can: any, student?: any}} */ ({ user: null, can: {} }));
   const known = !!token.get() || access.accounts?.mode === "none";
   const [ready, setReady] = useState(!known);
   useEffect(() => {
@@ -25,5 +27,7 @@ export function AuthProvider({ children }) {
   };
   /** can("create", "horses"): show a button only to those who may use it */
   const can = (action, table) => !!me.can[table]?.includes(action);
-  return <Ctx.Provider value={{ user: me.user, ready, can, setMe, signIn, signOut }}>{children}</Ctx.Provider>;
+  /** MSSV and duplicate report of the student: { student_code, source, suggested_code, claim } */
+  const setStudent = (student) => setMe((o) => ({ ...o, student }));
+  return <Ctx.Provider value={{ user: me.user, student: me.student ?? null, setStudent, ready, can, setMe, signIn, signOut }}>{children}</Ctx.Provider>;
 }

@@ -2,6 +2,7 @@
 import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
 import { AuthPortalBg, BrandLogoMark } from "../components/AuthPortalChrome.jsx";
+import { GoogleButton } from "../components/GoogleButton.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
 import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
 import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
@@ -9,6 +10,7 @@ import { useTheme } from "../lib/theme.jsx";
 
 const FIELDS = [
   { name: "full_name", label: "Họ tên", placeholder: "Nguyễn Văn A" },
+  { name: "student_code", label: "MSSV", placeholder: "SE170001" },
   { name: "email", label: "Email", placeholder: "ban@fpt.edu.vn" },
   { name: "phone", label: "Số điện thoại", type: "tel", placeholder: "0901234567" },
   { name: "password", label: "Mật khẩu", placeholder: "Ít nhất 8 ký tự, gồm cả chữ và số" },
@@ -75,6 +77,7 @@ export default function Screen() {
             <p className="muted">Tạo tài khoản Sinh viên mới để lưu đồ án và nhận hướng dẫn nối dây chi tiết.</p>
           </div>
 
+          <GoogleButton text="signup_with" divider="hoặc đăng ký bằng email" />
           <AuthForm kind="register" fields={FIELDS} submit="Tạo tài khoản" loginPath="/dang-nhap" />
 
           <div className="auth-divider" aria-hidden="true">

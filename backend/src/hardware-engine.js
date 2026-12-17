@@ -1,7 +1,7 @@
 // T0 Deterministic Hardware Rule Engine + BOM Calculator + Output Gate (BR-03, BR-04, BR-05, BR-06, BR-07).
 // LLM NEVER assigns GPIO pins or computes BOM prices — this module owns 100% of electronic correctness.
 
-import { applyComponentOverride } from "./component-overrides.js";
+import { COMPONENT_OVERRIDES, applyComponentOverride } from "./component-overrides.js";
 
 export const BOARD_RAIL_SAFE_MA = 300;
 export const RELAY_ACTIVE_MACRO = "RELAY_MUC_BAT";
@@ -42,6 +42,9 @@ const parseJson = (v, fallback = {}) => {
 const RELAY_CODE = "ACT_RELAY_1CH";
 /** Pump / DC fan: switched by a relay contact, never connected straight to the supply */
 const isRelayLoad = (schema) => schema.interface_type === "RELAY_LOAD" || Boolean(schema.requires_relay_channel);
+
+/** what firmware-template.js must know about a module beyond its pins */
+const driverInfo = (s) => ({ ...(s.firmware_as ? { driver: s.firmware_as } : {}), ...(s.i2c_address ? { i2c_address: s.i2c_address } : {}), ...(s.signal_label_vi ? { signal_label_vi: s.signal_label_vi } : {}) });
 
 /** @param {string} code */
 const macroBase = (code) => code.replace(/[^A-Z0-9]+/gi, "_").toUpperCase();
@@ -231,6 +234,9 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
   let totalBoardRailMa = 0;
   let hasExternalPowerComponent = false;
   let hasAny5VModule = false;
+  // POWER_LOGIC = the rail equal to the logic level of the chosen board, so on Uno it is a 5V module like any other
+  const logicV = Number(mcu.logic_voltage_v ?? 3.3);
+  const logicRail = logicV > 4 ? "POWER_5V" : "POWER_3V3";
   const servoCount = tally.get("ACT_SERVO_SG90") ?? 0;
   for (const [code, qty] of tally.entries()) {
     if (code === mcu.component_code || code === "PWR_EXT_5V_2A") continue;
@@ -239,7 +245,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
     if (Number(comp.requires_external_power)) hasExternalPowerComponent = true;
     else totalBoardRailMa += Number(comp.peak_current_ma ?? 0) * qty;
     const sch = parseJson(comp.pin_schema_json, {});
-    if ((sch.module_terminals ?? []).some((t) => t.connects_to === "POWER_5V" || t.connects_to === "EXT_5V")) {
+    if ((sch.module_terminals ?? []).some((t) => ["POWER_5V", "EXT_5V"].includes(t.connects_to === "POWER_LOGIC" ? logicRail : t.connects_to))) {
       hasAny5VModule = true;
     }
   }
@@ -247,6 +253,26 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
   const needsExternal5V = hasAny5VModule || hasExternalPowerComponent || servoCount >= 1 || totalBoardRailMa > boardMaxMa;
   if (needsExternal5V && !tally.has("PWR_EXT_5V_2A") && componentsMap.get("PWR_EXT_5V_2A")?.status === "ACTIVE") {
     tally.set("PWR_EXT_5V_2A", 1);
+  }
+
+  // BR-04: a signal must suit both ends, otherwise the board or the module can be damaged
+  for (const code of tally.keys()) {
+    const comp = componentsMap.get(code);
+    const s = parseJson(comp?.pin_schema_json, {});
+    const tooHighForModule = s.signal_in_max_v && logicV > Number(s.signal_in_max_v);
+    const tooHighForBoard = s.signal_out_v && Number(s.signal_out_v) > logicV + 0.3;
+    if (!tooHighForModule && !tooHighForBoard) continue;
+    return {
+      ok: false,
+      httpStatus: 422,
+      code: "ERR_LOGIC_VOLTAGE",
+      message_vi: tooHighForBoard
+        ? `${comp.name_vi} xuất tín hiệu ${s.signal_out_v}V, có thể làm hỏng chân ${logicV}V của ${mcu.name_vi}. Hãy chọn linh kiện tương đương loại 3.3V hoặc dùng mạch 5V.`
+        : `${comp.name_vi} chỉ chịu tín hiệu tới ${s.signal_in_max_v}V, không nối thẳng được vào chân ${logicV}V của ${mcu.name_vi}. Hãy dùng mạch 3.3V.`,
+      resolution_options: tooHighForBoard
+        ? mode === "OFFLINE" ? [{ action: "SWITCH_MCU", target_mcu: "MCU_ARDUINO_UNO_R3", label_vi: "Đổi sang mạch Arduino Uno R3 (tín hiệu 5V)" }] : []
+        : [{ action: "SWITCH_MCU", target_mcu: "MCU_ESP32_DEVKIT_V1", label_vi: "Đổi sang mạch ESP32 DevKit V1 (tín hiệu 3.3V)" }],
+    };
   }
 
   // Build deterministic pin allocation (BR-04)
@@ -355,6 +381,14 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
       usedPins.add(match.pin_id);
       return match;
     }
+    if (cap === "ONEWIRE") {
+      // a one-wire line works on any free two-way pin that does not decide how the board boots (D6, D7 on ESP8266; D0 has no pull-up and is too limited)
+      const two = ordered.find((p) => !p.boot_sensitive && !p.input_only && !p.no_pullup && isOk(p, "DIGITAL_IN") && isOk(p, "DIGITAL_OUT"));
+      if (two) {
+        usedPins.add(two.pin_id);
+        return two;
+      }
+    }
     if (allowDigitalFallback && isInputCap) {
       const fb = orderFor("DIGITAL_IN").find((p) => isOk(p, "DIGITAL_IN"));
       if (fb) {
@@ -365,7 +399,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
     return null;
   };
 
-  /** @type {{macro_name: string, pin_number_in_code: string, pin_id: string, board_label: string, component_code: string, instance_key: string, terminal: string, connects_to: string, digital_fallback?: boolean, drives_component_code?: string, drives_instance_key?: string}[]} */
+  /** @type {{macro_name: string, pin_number_in_code: string, pin_id: string, board_label: string, component_code: string, instance_key: string, terminal: string, connects_to: string, digital_fallback?: boolean, driver?: string, i2c_address?: string, signal_label_vi?: string, drives_component_code?: string, drives_instance_key?: string}[]} */
   const pinConstants = [];
   /** @type {any[]} */
   const wires = [];
@@ -392,6 +426,16 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
       title_vi: "Thử Rơ-le trước khi nối Bơm/Quạt",
       message_vi: `Dương nguồn phụ 5V vào chân COM, chân NO của Rơ-le ra cực dương Bơm/Quạt. Nạp code và kiểm tra Rơ-le nhả khi chưa kích rồi mới nối tải; nếu Rơ-le đóng ngay lúc nghỉ thì module kích mức THẤP, hãy đổi ${RELAY_ACTIVE_MACRO} trong code thành LOW.`,
     });
+  }
+
+  for (const code of tally.keys()) {
+    const comp = componentsMap.get(code);
+    const note = parseJson(comp?.pin_schema_json, {}).usage_note_vi;
+    if (note) powerWarnings.push({ severity: "INFO", title_vi: `Lưu ý khi dùng ${comp.name_vi}`, message_vi: `${comp.name_vi}: ${note}` });
+  }
+  const noCurrent = [...tally.keys()].map((c) => componentsMap.get(c)).filter((c) => parseJson(c?.pin_schema_json, {}).current_unknown);
+  if (noCurrent.length) {
+    powerWarnings.push({ severity: "INFO", title_vi: "Chưa đủ số liệu dòng điện", message_vi: `Kho chưa có dòng tiêu thụ của ${noCurrent.map((c) => c.name_vi).join(", ")}, nên tổng dòng thực tế có thể cao hơn ${totalBoardRailMa} mA. Nếu mạch tự khởi động lại, hãy dùng nguồn phụ 5V.` });
   }
 
   for (const inst of instances) {
@@ -460,7 +504,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
     }
 
     for (const term of terminals) {
-      const cto = term.connects_to;
+      const cto = term.connects_to === "POWER_LOGIC" ? logicRail : term.connects_to;
       if (cto === "RELAY_COM" || cto === "RELAY_NO") continue;
       if (cto === "GND") {
         wires.push({ wire_id: `W-${String(wireIdx++).padStart(2, "0")}`, from_node: inst.node_id, from_terminal: term.terminal, to_node: "NODE_MCU", to_terminal: "GND", wire_role: "GND", color_hex: WIRE_COLORS.GND.hex, color_name_vi: WIRE_COLORS.GND.name });
@@ -513,6 +557,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
           instance_key: inst.instance_key,
           terminal: term.terminal,
           connects_to: cto,
+          ...driverInfo(inst.schema),
         });
         continue;
       }
@@ -531,6 +576,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
           instance_key: inst.instance_key,
           terminal: term.terminal,
           connects_to: cto,
+          ...driverInfo(inst.schema),
         });
         continue;
       }
@@ -559,6 +605,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
           instance_key: inst.instance_key,
           terminal: term.terminal,
           connects_to: cto,
+          ...driverInfo(inst.schema),
         });
         continue;
       }
@@ -569,7 +616,8 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
         active_level: term.active_level ?? inst.schema.active_level,
         idle_level: term.idle_level ?? inst.schema.idle_level,
         idle_output_level: term.idle_output_level ?? inst.schema.idle_output_level,
-        output_safe_for_low_boot: inst.schema.output_safe_for_low_boot,
+        // a knowledge-base module (e.g. another servo) follows the boot rule of the driver it behaves like
+        output_safe_for_low_boot: inst.schema.output_safe_for_low_boot ?? COMPONENT_OVERRIDES[inst.schema.firmware_as]?.schema_extra?.output_safe_for_low_boot,
       };
       const allocated = allocatePin(cto, preferred, Boolean(inst.schema.supports_digital_fallback), termMeta);
       if (!allocated) {
@@ -624,6 +672,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
         instance_key: inst.instance_key,
         terminal: terminalName,
         connects_to: cto,
+        ...driverInfo(inst.schema),
         ...(allocated.used_fallback_digital ? { digital_fallback: true } : {}),
         ...(drivenLoad ? { drives_component_code: drivenLoad.component_code, drives_instance_key: drivenLoad.instance_key } : {}),
       });
@@ -753,7 +802,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
     if (qtyToBuy > 0) {
       const lineCost = qtyToBuy * unitPrice;
       totalAdditionalCostVnd += lineCost;
-      toBuyItems.push({ component_code: code, name_vi: comp.name_vi, qty: qtyToBuy, unit_price_vnd: unitPrice, cost_vnd: lineCost, purchase_url: comp.purchase_url ?? "" });
+      toBuyItems.push({ component_code: code, name_vi: comp.name_vi, qty: qtyToBuy, unit_price_vnd: unitPrice, cost_vnd: lineCost, purchase_url: comp.purchase_url ?? "", ...(unitPrice > 0 ? {} : { price_unknown: true }) });
     }
   }
 
@@ -816,6 +865,7 @@ export function runHardwareRuleEngine({ mcu: rawMcu, componentsMap: rawComponent
       unused_owned_items: unusedOwnedItems,
       extra_owned_items: extraOwnedItems,
       total_additional_cost_vnd: totalAdditionalCostVnd,
+      unpriced_items_count: toBuyItems.filter((x) => x.price_unknown).length,
       total_saved_vnd: totalSavedVnd,
       external_5v_required: needsExternal5V,
       external_5v_owned: (ownedMap.get("PWR_EXT_5V_2A") ?? 0) > 0,

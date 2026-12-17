@@ -9,7 +9,8 @@ import { HttpError, h } from "./errors.js";
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const at = (b, i, s) => b.subarray(i, i + s.length).toString("latin1") === s;
-function kind(b) {
+/** what a file really is, from its first bytes */
+export function kind(b) {
   if (at(b, 0, "\x89PNG")) return "png";
   if (b[0] === 0xff && b[1] === 0xd8) return "jpg";
   if (at(b, 0, "RIFF") && at(b, 8, "WEBP")) return "webp";

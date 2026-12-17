@@ -14,7 +14,7 @@ const { REPORTS = {} } = fs.existsSync(GEN) ? await import(GEN.href) : {};
 const has = (t, c) => MODEL[t]?.fields.some((f) => f.name === c);
 const showOf = (t) => ["full_name", "name", "title", "code"].find((c) => has(t, c)) ?? "id";
 const safe = (t, c) => {
-  if (!has(t, c)) throw new HttpError(500, `reports.gen.js: ${t}.${c} is not in the data model — run kit.mjs reports again`);
+  if (!has(t, c)) throw new Error(`reports.gen.js: ${t}.${c} is not in the data model — run kit.mjs reports again`);
   return c;
 };
 const GRAIN = { day: ["%Y-%m-%d", "-30 days"], week: ["%Y-W%W", "-84 days"], month: ["%Y-%m", "-12 months"], quarter: ["%Y-%m", "-24 months"], year: ["%Y", "-5 years"] };

@@ -22,13 +22,32 @@ Mở http://localhost:5173. Khi chưa đặt `DATABASE_URL`, backend tự chạy
    npm --prefix backend run seed:init
    # hoặc `npm run seed` nếu muốn reset sạch các bảng Web
    ```
-3. Đồng bộ linh kiện từ schema `kb` trên Neon (hoặc `iot-knowledge-base/normalized/*.jsonl`) vào kho Web:
+3. Đưa linh kiện từ kho `kb` vào web (chạy được cả khi dùng SQLite, lúc đó dữ liệu lấy từ `iot-knowledge-base/normalized/*.jsonl`):
    ```bash
-   npm --prefix backend run sync:kb
-   # hoặc thêm -- --include-needs-review nếu muốn nhập cả linh kiện chưa duyệt
+   npm --prefix backend run sync:kb -- --include-needs-review
    ```
+   Toàn bộ dữ liệu `kb` hiện ở trạng thái `needs_review`; bỏ `--include-needs-review` thì chỉ nhận linh kiện đã `verified`.
+
+Trong 64 linh kiện của kho, 27 module cắm dây được đưa vào web. 37 món còn lại (board ngoài phạm vi, IC và linh kiện rời, động cơ cần mạch lái, thiết bị 12V...) được lệnh trên liệt kê kèm lý do. Cách nối từng chân nằm ở `backend/src/kb-modules.js`; điện áp, dòng và địa chỉ I2C luôn đọc từ kho. Giá của các món này chưa có, Quản trị viên nhập ở màn Kho linh kiện.
 
 AI: điền `AI_API_KEY`, `AI_MODEL` và đặt `LLM_PROVIDER=live` trong `backend/.env`. Không có khóa thì phần AI chạy bằng bộ luật & template xác định (offline), mọi luồng nghiệp vụ vẫn hoạt động đầy đủ.
+
+## Đăng nhập Google
+
+1. Mở [Google Cloud Console](https://console.cloud.google.com/apis/credentials), tạo project, cấu hình **OAuth consent screen** (loại *External*, chỉ cần `openid`, `email`, `profile`).
+2. Tạo **OAuth client ID** loại *Web application*. Ở **Authorized JavaScript origins** thêm `http://localhost`, `http://localhost:5173` và tên miền thật khi đưa lên mạng. Không cần redirect URI, không cần client secret.
+3. Đặt `GOOGLE_CLIENT_ID=...` trong `backend/.env` rồi khởi động lại backend. Bỏ trống thì trang đăng nhập chỉ có email + mật khẩu.
+
+Chỉ nhận mail `@fpt.edu.vn` và `@gmail.com`. Sinh viên khai MSSV khi đăng ký; MSSV trùng thì gửi báo cáo kèm ảnh thẻ sinh viên, Quản trị viên xử lý ở màn **Duyệt MSSV**. Ảnh minh chứng nằm ở `backend/data/private/` (không có trong git, không mở được qua `/uploads`) và bị xóa khi xử lý xong.
+
+### Việc còn lại của phần này
+
+- [ ] Tạo OAuth Client ID theo 3 bước trên. Khi ứng dụng còn ở chế độ *Testing*, thêm email người thử vào **Audience → Test users**; cho sinh viên dùng thật thì bấm **Publish app**.
+- [ ] Đăng nhập thử bằng một Gmail và một mail `@fpt.edu.vn` thật: trường có chặn ứng dụng ngoài không, phần trước `@` có chứa MSSV không (đang dùng để điền sẵn MSSV).
+- [ ] Chạy thử với Neon (`DATABASE_URL`): mới kiểm tra trên SQLite. Backend tự tạo 5 bảng mới, không sửa bảng cũ.
+- [ ] Chốt quyết định D-19 trong `docs/decisions.md` (đang là ASSUMED): định dạng MSSV, tối đa 4 ảnh mỗi báo cáo, 3 báo cáo trong 30 ngày.
+
+Tài khoản sinh viên có từ trước phải khai MSSV ở lần đăng nhập tới mới tạo được đồ án mới.
 
 ## Kiểm tra
 
@@ -56,7 +75,7 @@ Web chưa có máy chủ gửi email: khi bấm "Quên mật khẩu", liên kế
 | Đường dẫn | Nội dung |
 |---|---|
 | `backend/` | Express API, Dual-mode DB (`db.js` SQLite/Neon PG), Rule Engine (`hardware-engine.js`), Guided AI (`iot-ai.js`), KB Sync (`sync-kb.js`) |
-| `frontend/` | 12 màn hình React khớp `docs/ux-blueprint.json` |
+| `frontend/` | 14 màn hình React khớp `docs/ux-blueprint.json` |
 | `docs/` | Tài liệu phân tích, SRS, User Stories, Architecture, Decisions, UX Blueprint |
 | [doc/bao-cao-tinh-trang-data.md](doc/bao-cao-tinh-trang-data.md) | Báo cáo đầy đủ về tình trạng data |
 | [iot-knowledge-base](iot-knowledge-base) | Data gốc (64 linh kiện, 482 chân, 45 rules), SQL tạo bảng `kb`, script kiểm tra và firmware mẫu |

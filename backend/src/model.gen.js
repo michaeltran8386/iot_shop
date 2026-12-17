@@ -45,6 +45,19 @@ export const MODEL = {
       {"name":"updated_at","label":"Cập nhật lúc","type":"datetime","server":true},
     ],
   },
+  notifications: {
+    label: "Thông báo",
+    fields: [
+      {"name":"id","label":"Mã số","type":"id","server":true},
+      {"name":"user_id","label":"Người nhận","type":"int","required":true,"ref":"users"},
+      {"name":"title","label":"Tiêu đề","type":"text","required":true,"maxLength":160},
+      {"name":"body","label":"Nội dung","type":"longtext"},
+      {"name":"link","label":"Đường dẫn","type":"text"},
+      {"name":"read_at","label":"Đã đọc lúc","type":"datetime"},
+      {"name":"created_at","label":"Ngày tạo","type":"datetime","required":true,"server":true},
+      {"name":"updated_at","label":"Cập nhật lúc","type":"datetime","server":true},
+    ],
+  },
   system_quotas: {
     label: "Cấu hình hạn mức Quota",
     fields: [

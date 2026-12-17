@@ -30,12 +30,13 @@ Nguyên tắc sống còn của hệ thống là **không bao giờ để LLM t�
 | `id` | `UUID` | Có | `PRIMARY KEY`, mặc định `gen_random_uuid()` |
 | `email` | `VARCHAR(255)` | Có | `UNIQUE` (lưu chữ thường `LOWER(email)`), Index tìm kiếm đăng nhập |
 | `password_hash` | `VARCHAR(255)` | Không | Lưu chuỗi băm `BCrypt (cost >= 10)`; `NULL` nếu chỉ dùng Google OAuth |
-| `google_sub` | `VARCHAR(128)` | Không | `UNIQUE`, định danh tài khoản Google OAuth 2.0 |
 | `full_name` | `VARCHAR(120)` | Có | Tên hiển thị của người dùng |
 | `role` | `VARCHAR(20)` | Có | `CHECK (role IN ('STUDENT', 'ADMIN'))`, mặc định `'STUDENT'` |
 | `status` | `VARCHAR(20)` | Có | `CHECK (status IN ('ACTIVE', 'SUSPENDED'))`, mặc định `'ACTIVE'` |
 | `suspended_reason` | `TEXT` | Không | Lý do khóa tài khoản (hiển thị khi trả `HTTP 403`) |
 | `created_at` | `TIMESTAMPTZ` | Có | Mặc định `NOW()` (lưu UTC) |
+
+Các bảng đi kèm (xem `backend/src/schema.sql`): `google_accounts` (`google_sub` `UNIQUE` gắn với `1` tài khoản), `student_identities` (MSSV `UNIQUE`, `BR-17`), `student_code_claims` và `student_claim_files` (báo cáo trùng và ảnh minh chứng, `BR-18`), `notifications` (thông báo trong ứng dụng). Tách bảng riêng để không phải sửa bảng `users` đang có dữ liệu.
 
 #### Bảng 2: `system_quotas` (Cấu hình Hạn mức Miễn phí Toàn hệ thống — Singleton Row `id = 1`)
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Mặc định / Ý nghĩa |

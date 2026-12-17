@@ -1,7 +1,7 @@
 // Regression tests for the gaps found when the running web was compared with docs/SRS.md on 2026-12-16.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { as, call, server } from "./helper.js";
+import { as, call, mssv, server } from "./helper.js";
 import { cppLint, simulate } from "./sketch-sim.js";
 import { buildFirmware, thresholds } from "../src/firmware-template.js";
 import { runHardwareRuleEngine } from "../src/hardware-engine.js";
@@ -21,7 +21,7 @@ function build(functions, { mcu = "MCU_ESP32_DEVKIT_V1", mode = "OFFLINE", qty =
 }
 let n = 0;
 async function student() {
-  const r = await call("POST", "/auth/register", { full_name: "SV Kiểm Thử", email: `severe-${Date.now()}-${++n}@fpt.edu.vn`, password: "Password123" });
+  const r = await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV Kiểm Thử", email: `severe-${Date.now()}-${++n}@fpt.edu.vn`, password: "Password123" });
   assert.equal(r.status, 201);
   return r.body.token;
 }
@@ -323,7 +323,7 @@ test("REQ-01: the reset link never comes back to whoever typed the email, but th
   const printed = [];
   t.mock.method(console, "log", (x) => printed.push(String(x)));
   const email = `reset-${Date.now()}@fpt.edu.vn`;
-  await call("POST", "/auth/register", { full_name: "SV Quên Mật Khẩu", email, password: "Password123" });
+  await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV Quên Mật Khẩu", email, password: "Password123" });
   const known = await call("POST", "/auth/forgot-password", { email });
   const unknown = await call("POST", "/auth/forgot-password", { email: "khong-co@fpt.edu.vn" });
   assert.deepEqual(known.body, unknown.body, "the answer does not say whether the email exists");

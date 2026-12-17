@@ -91,6 +91,22 @@ const foldVi = (s) =>
     .replace(/Đ/g, "D")
     .toLowerCase();
 
+const modelKey = (s) => foldVi(s).replace(/[^a-z0-9]/g, "");
+/** modules the student calls by their model name: "BME280", "DHT11", "DS18B20", "SEN0193", "OLED" */
+export function namedComponents(message, activeComponents, ownedCodes = []) {
+  const text = foldVi(message).replace(/(?<=[a-z])-(?=\d)/g, "");
+  const said = new Set(text.split(/[^a-z0-9]+/).filter(Boolean));
+  const found = new Map(); // model → the modules that carry it
+  for (const c of activeComponents) {
+    if (c.category === "MCU") continue;
+    const models = [...String(c.name_vi).matchAll(/\b[A-Za-z]{2,}-?\d[A-Za-z0-9]*\b|\bOLED\b/g)].map((m) => modelKey(m[0])).filter((m) => m.length >= 3);
+    for (const m of models) if (said.has(m)) found.set(m, [...(found.get(m) ?? []), c]);
+  }
+  // one model, several products: what the student owns, then the school's standard part, then the first one
+  const pick = (list) => list.find((c) => ownedCodes.includes(c.component_code)) ?? list.find((c) => !c.component_code.includes("_KB_")) ?? list[0];
+  return [...new Map([...found.values()].map(pick).map((c) => [c.component_code, c])).values()];
+}
+
 function deterministicChat({ project, mcu, message, activeComponents, ownedCodes, currentSpec }) {
   const spec = cloneSpec(currentSpec);
   spec.mcu_component_code = project.mcu_component_code;
@@ -106,6 +122,9 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
   const text = foldVi(rawText);
   const addedNotes = [];
   const unmet = [];
+  const named = namedComponents(rawText, activeComponents, ownedCodes);
+  const namedClimate = named.find((c) => /DHT|BME|SHT|DS18|TMP117|LM35|SCD4/i.test(`${c.component_code} ${c.name_vi}`))?.component_code;
+  const display = named.find((c) => c.category === "DISPLAY")?.component_code ?? "DSP_LCD_1602_I2C";
 
   for (const u of UNMET_PATTERNS) {
     if (u.re.test(text)) {
@@ -139,8 +158,13 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
     addedNotes.push("chuyển về chế độ **Offline tự động tại chỗ**");
   }
 
-  const nextId = () => `FN-${String(spec.functions.length + 1).padStart(2, "0")}`;
-  const isParkingCtx = /(bai do|o do|barie|barrier|do xe|\bxe\b)/i.test(text);
+  // a number that is free, so a new function never replaces one that is already agreed
+  const nextId = () => {
+    let i = spec.functions.length + 1;
+    while (spec.functions.some((f) => f.func_id === `FN-${String(i).padStart(2, "0")}`)) i++;
+    return `FN-${String(i).padStart(2, "0")}`;
+  };
+  const isParkingCtx = /(bai do|\bo do\b|barie|barrier|do xe|\bxe\b)/i.test(text);
   const isTrashCtx = /(thung rac|mo nap|rac)/i.test(text);
   const isDryingCtx = /(sao phoi|phoi do|keo sao|thu sao)/i.test(text);
 
@@ -168,7 +192,8 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
     });
     addedNotes.push("Phát hiện lửa (Flame)");
   }
-  if (/(co nguoi|chuyen dong|pir|\bden\b|troi toi|anh sang|\bldr\b)/i.test(text) && !isDryingCtx && (activeSet.has("SEN_PIR_HCSR501") || activeSet.has("SEN_LDR_LIGHT"))) {
+  const namedSensor = named.some((c) => c.category === "SENSOR");
+  if ((/(co nguoi|chuyen dong|pir|\bden\b|troi toi|\bldr\b)/i.test(text) || (/anh sang/i.test(text) && !namedSensor)) && !isDryingCtx && (activeSet.has("SEN_PIR_HCSR501") || activeSet.has("SEN_LDR_LIGHT"))) {
     const inputs = [];
     if (/nguoi|chuyen dong|pir/i.test(text) && activeSet.has("SEN_PIR_HCSR501")) inputs.push("SEN_PIR_HCSR501");
     if (/toi|anh sang|ldr/i.test(text) && activeSet.has("SEN_LDR_LIGHT")) inputs.push("SEN_LDR_LIGHT");
@@ -184,9 +209,9 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
     });
     addedNotes.push("Bật đèn thông minh theo PIR/LDR");
   }
-  if (/(nhiet do|do am|quat|dht)/i.test(text) && (activeSet.has("SEN_DHT11") || activeSet.has("SEN_DHT22"))) {
-    const sen = ownedSet.has("SEN_DHT11") || !activeSet.has("SEN_DHT22") ? "SEN_DHT11" : "SEN_DHT22";
-    const outs = /quat|fan|mat/i.test(text) && activeSet.has("ACT_FAN_DC_5V") ? ["ACT_FAN_DC_5V"] : activeSet.has("DSP_LCD_1602_I2C") ? ["DSP_LCD_1602_I2C"] : ["ACT_LED_MODULE"];
+  if ((namedClimate || /(nhiet do|do am(?! dat)|quat|dht)/i.test(text)) && (namedClimate || activeSet.has("SEN_DHT11") || activeSet.has("SEN_DHT22"))) {
+    const sen = namedClimate ?? (ownedSet.has("SEN_DHT11") || !activeSet.has("SEN_DHT22") ? "SEN_DHT11" : "SEN_DHT22");
+    const outs = /quat|fan|mat/i.test(text) && activeSet.has("ACT_FAN_DC_5V") ? ["ACT_FAN_DC_5V"] : activeSet.has(display) ? [display] : ["ACT_LED_MODULE"];
     addOrReplaceFunc(spec, {
       func_id: nextId(),
       title_vi: /quat/i.test(text) ? "Đo nhiệt độ tự động bật quạt" : "Giám sát nhiệt độ & độ ẩm",
@@ -241,14 +266,14 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
     });
     addedNotes.push("Đo độ ẩm đất kích máy bơm mini qua Rơ-le (hệ thống sẽ tự thêm nguồn phụ 5V nếu cần khi chốt)");
   }
-  if ((isParkingCtx || /hong ngoai|cho trong/i.test(text)) && /(hong ngoai|cho trong|\bir\b|o do|bai do)/i.test(text) && activeSet.has("SEN_IR_OBSTACLE")) {
+  if ((isParkingCtx || /hong ngoai|cho trong/i.test(text)) && /(hong ngoai|cho trong|\bir\b|\bo do\b|bai do)/i.test(text) && activeSet.has("SEN_IR_OBSTACLE")) {
     addOrReplaceFunc(spec, {
       func_id: nextId(),
       title_vi: "Phát hiện xe & đếm chỗ trống bãi đỗ",
       enabled: true,
       input_component_codes: ["SEN_IR_OBSTACLE"],
       condition_vi: "Cảm biến hồng ngoại phát hiện xe vào ô đỗ (OUT = LOW)",
-      output_component_codes: ["DSP_LCD_1602_I2C"].filter((c) => activeSet.has(c)),
+      output_component_codes: [display].filter((c) => activeSet.has(c)),
       remote_sync: "Cập nhật số ô trống lên LCD & Blynk/Web",
       qty_hint: { SEN_IR_OBSTACLE: /3/.test(text) ? 3 : 2 },
     });
@@ -267,17 +292,32 @@ function deterministicChat({ project, mcu, message, activeComponents, ownedCodes
     });
     addedNotes.push(parkingBarrier ? "Mở barie bãi đỗ xe bằng cảm biến siêu âm HC-SR04 + Servo" : "Mở nắp thùng rác Servo bằng cảm biến siêu âm HC-SR04");
   }
-  if (/lcd|man hinh/i.test(text) && activeSet.has("DSP_LCD_1602_I2C") && !spec.functions.some((f) => (f.output_component_codes ?? []).includes("DSP_LCD_1602_I2C"))) {
+  if (/lcd|man hinh|oled/i.test(text) && activeSet.has(display) && !spec.functions.some((f) => (f.output_component_codes ?? []).includes(display))) {
     addOrReplaceFunc(spec, {
       func_id: nextId(),
       title_vi: "Hiển thị trạng thái hệ thống lên màn hình LCD",
       enabled: true,
       input_component_codes: [],
       condition_vi: "Cập nhật mỗi 2 giây theo trạng thái cảm biến",
-      output_component_codes: ["DSP_LCD_1602_I2C"],
+      output_component_codes: [display],
       remote_sync: "Đồng bộ nội dung màn hình tại chỗ",
     });
-    addedNotes.push("Thêm màn hình LCD 1602 I2C");
+    addedNotes.push(display === "DSP_LCD_1602_I2C" ? "Thêm màn hình LCD 1602 I2C" : `Thêm màn hình ${named.find((c) => c.component_code === display)?.name_vi}`);
+  }
+  // a module that was named but fits none of the rules above still gets its own card
+  for (const c of named) {
+    if (spec.functions.some((f) => [...(f.input_component_codes ?? []), ...(f.output_component_codes ?? [])].includes(c.component_code))) continue;
+    const output = ["ACTUATOR", "DISPLAY", "POWER_ACCESSORY"].includes(c.category);
+    addOrReplaceFunc(spec, {
+      func_id: nextId(),
+      title_vi: `${output ? "Điều khiển" : "Đọc dữ liệu"} ${c.name_vi}`.slice(0, 120),
+      enabled: true,
+      input_component_codes: output ? [] : [c.component_code],
+      condition_vi: output ? "Bật/tắt bằng tay" : "Cập nhật số liệu mỗi 2 giây",
+      output_component_codes: output ? [c.component_code] : [],
+      remote_sync: spec.connectivity_mode === "OFFLINE" ? "Xử lý tại chỗ" : `Đồng bộ ${spec.connectivity_mode}`,
+    });
+    addedNotes.push(`Thêm ${c.name_vi}`);
   }
 
   recomputeTally(spec);
@@ -490,7 +530,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
   const logicSummary = Object.entries(SENSOR_DIGITAL_LOGIC)
     .map(([k, v]) => `${k} (${v.terminal}): ${v.active_meaning_vi}; ${v.inactive_meaning_vi}`)
     .join(" | ");
-  const hasRelay = pinConstants.some((c) => c.component_code === "ACT_RELAY_1CH" || Boolean(c.drives_component_code));
+  const hasRelay = pinConstants.some((c) => c.component_code === "ACT_RELAY_1CH" || c.driver === "ACT_RELAY_1CH" || Boolean(c.drives_component_code));
   const hasRfid = pinConstants.some((c) => c.component_code === "COM_RFID_RC522");
 
   const skeletonSnippet = [
@@ -602,6 +642,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
       mode,
       virtualPins: deterministic.virtual_pins,
       guideMd: deterministic.remote_setup_guide_md,
+      unsupported: deterministic.unsupported,
     });
     if (fallbackGate.ok) {
       await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
@@ -643,6 +684,7 @@ export async function generateFirmwareWithOutputGate({ user, project, mcu, spec,
     mode,
     virtualPins: fallback.virtual_pins,
     guideMd: fallback.remote_setup_guide_md,
+    unsupported: fallback.unsupported,
   });
   await audit(user, "LLM_GENERATE_CALL", "project_version_snapshots", project.id, null, {
     run_id: runId,

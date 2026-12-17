@@ -8,13 +8,15 @@ import { crud } from "./crud.js";
 import { HttpError, errorHandler, h } from "./errors.js";
 import { reports } from "./reports.js";
 import { routes } from "./routes.js";
+import { student } from "./student-routes.js";
 import { getSiteTheme } from "./theme-service.js";
 import { UPLOAD_DIR, uploads } from "./uploads.js";
 
 export const app = express();
 app.disable("x-powered-by");
+// Referrer-Policy: the Google sign-in button needs our origin (never the path, which may hold a reset token)
 app.use((_req, res, next) => {
-  res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "SAMEORIGIN" });
+  res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "SAMEORIGIN" });
   next();
 });
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
@@ -26,6 +28,7 @@ app.use("/api/auth", auth);
 app.use("/api", requireUser);
 // open screens ask every few seconds which tables changed, then reload only those
 app.get("/api/changes", (req, res) => res.json({ now: Date.now(), tables: changesSince(Number(req.query.since) || Date.now()) }));
+app.use("/api/v1", student);
 app.use("/api", routes); // your own routes win over the generic ones
 app.use("/api", reports); // dashboards: reports.gen.js (kit.mjs reports)
 app.use("/api", crud);

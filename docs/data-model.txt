@@ -27,6 +27,13 @@ before_json: json — Trước
 after_json: json — Sau
 result: text! {Thành công|Bị từ chối} — Kết quả
 
+# notifications — Thông báo
+user_id -> users! — Người nhận
+title: text! 1..160 — Tiêu đề
+body: longtext — Nội dung
+link: text — Đường dẫn
+read_at: datetime — Đã đọc lúc
+
 # system_quotas — Cấu hình hạn mức Quota
 max_active_projects: int! 1..50 = 5 — Số Project tối đa mỗi tài khoản
 max_generations_per_project: int! 1..20 = 5 — Số lần sinh tối đa mỗi Project

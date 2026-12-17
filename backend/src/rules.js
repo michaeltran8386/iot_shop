@@ -1,6 +1,7 @@
 // Business rules enforced at the data/CRUD boundary (BR-01 .. BR-16).
 // Multi-table hardware generation, guided chat, and analytics live in routes.js using tx(), requireRole(), audit().
 import { HttpError } from "./errors.js";
+import { assertStudentCode } from "./student-identity.js";
 
 /** used by hooks: refuse(409, "Vì sao", "column") */
 export const refuse = (status, message, column) => {
@@ -24,6 +25,8 @@ export const refuse = (status, message, column) => {
 // BR-14: Audit log bất biến ghi mọi thao tác quản trị & lượt gọi LLM.
 // BR-15: Mỗi Project bắt buộc chọn 1 MCU chuẩn ACTIVE (routes.js /projects/init).
 // BR-16: Biên an toàn cho cấu hình Quota toàn hệ thống (1..50 Project, 1..20 lần sinh, 5..500 lượt chat).
+// BR-17: Mỗi MSSV chỉ thuộc 1 tài khoản; Sinh viên phải có MSSV mới tạo được đồ án (student-identity.js).
+// BR-18: MSSV trùng do Quản trị viên quyết định theo minh chứng; ảnh minh chứng không công khai và bị xóa ngay khi xử lý xong.
 
 export const RESOURCES = {
   // BR-02, BR-16: Cấu hình hạn mức Quota
@@ -110,6 +113,7 @@ export const RESOURCES = {
     },
     async before({ action, row, before, user, get }) {
       if (action === "create") {
+        await assertStudentCode(user);
         const mcu = await get("SELECT id FROM iot_components WHERE component_code = ? AND category = 'MCU' AND status = 'ACTIVE'", row.mcu_component_code);
         if (!mcu) refuse(400, "Mỗi đồ án phải chọn đúng 1 mạch Vi điều khiển đang ACTIVE (BR-15)", "mcu_component_code");
         // a new project starts empty whatever the browser sends (BR-09, BR-10)

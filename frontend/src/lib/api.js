@@ -49,6 +49,30 @@ export function query(o) {
   return q ? `?${q}` : "";
 }
 export const upload = (file) => send("/uploads", { method: "POST", headers: { "content-type": file.type || "application/octet-stream", ...auth() }, body: file });
+/** sends one picture to an address of its own (private evidence does not go through /uploads) */
+export const uploadTo = (path, blob) => send(path, { method: "POST", headers: { "content-type": blob.type || "application/octet-stream", ...auth() }, body: blob });
+/** a private file → an address that lives only in this tab; call URL.revokeObjectURL when done */
+export async function blobUrl(path) {
+  const r = await fetch(`/api${path}`, { headers: auth() });
+  if (!r.ok) throw new ApiError(r.status, await r.json().catch(() => null));
+  return URL.createObjectURL(await r.blob());
+}
+/** phone photo → at most 2000 px JPEG: faster to send, and the place where it was taken is not sent along */
+export async function shrinkPicture(file, max = 2000) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    throw new Error("Không đọc được ảnh này. Hãy chọn ảnh PNG, JPG hoặc WebP.");
+  }
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  const out = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+  if (!out) throw new Error("Không xử lý được ảnh này, hãy thử ảnh khác.");
+  return /** @type {Blob} */ (out);
+}
 export async function download(path, name) {
   const r = await fetch(`/api${path}`, { headers: auth() });
   if (!r.ok) throw new ApiError(r.status, await r.json().catch(() => null));

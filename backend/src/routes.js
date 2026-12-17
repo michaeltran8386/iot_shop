@@ -9,6 +9,7 @@ import { HttpError, h } from "./errors.js";
 import { runHardwareRuleEngine } from "./hardware-engine.js";
 import { generateFirmwareWithOutputGate, runGuidedChatTurn } from "./iot-ai.js";
 import { MODEL } from "./model.gen.js";
+import { assertStudentCode } from "./student-identity.js";
 import { getSiteTheme, updateSiteTheme } from "./theme-service.js";
 
 export const routes = Router();
@@ -145,6 +146,7 @@ routes.get("/v1/catalog/topics", h(async (_req, res) => {
 // ---------------------------------------------------------------- Initialize Project + Owned Inventory (F-02, BR-09, BR-15)
 routes.post("/v1/projects/init", requireRole("Sinh viên", "Quản trị viên"), h(async (req, res) => {
   const body = req.body ?? {};
+  await assertStudentCode(req.user);
   const quota = await getQuota();
   const activeCount = (await get("SELECT COUNT(*) AS n FROM projects WHERE owner_user_id = ? AND status != 'ARCHIVED'", req.user.id))?.n ?? 0;
   if (activeCount >= quota.max_active_projects) {

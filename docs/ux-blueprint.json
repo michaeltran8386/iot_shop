@@ -376,18 +376,58 @@
       },
       "mobile": "stack",
       "nav": true
+    },
+    {
+      "id": "S-13",
+      "name": "Khai báo MSSV",
+      "roles": ["Sinh viên"],
+      "pattern": "form",
+      "purpose": "Gắn MSSV với tài khoản; MSSV đã có người dùng thì gửi báo cáo trùng kèm ảnh thẻ sinh viên",
+      "stories": ["US-015"],
+      "primary_action": { "label": "Lưu MSSV", "to": "S-02" },
+      "content": {
+        "fields": [
+          "MSSV – 2 chữ cái và 6 chữ số (văn bản, bắt buộc)",
+          "Ảnh thẻ sinh viên (ảnh, bắt buộc khi báo cáo trùng và không có mail FPT khớp)",
+          "Ảnh lịch học hoặc minh chứng khác (ảnh, tùy chọn)",
+          "Ghi chú cho Quản trị viên (văn bản, tùy chọn)"
+        ]
+      },
+      "states": {
+        "validation": "MSSV gồm 2 chữ cái và 6 chữ số, ví dụ SE170001.",
+        "error": "Không gửi được báo cáo — vui lòng thử lại.",
+        "success": "Đã lưu MSSV."
+      },
+      "mobile": "stack",
+      "nav": false
+    },
+    {
+      "id": "S-14",
+      "name": "Duyệt MSSV",
+      "roles": ["Quản trị viên"],
+      "pattern": "inbox",
+      "purpose": "Đối chiếu minh chứng và quyết định MSSV trùng thuộc về tài khoản nào",
+      "stories": ["US-015"],
+      "primary_action": { "label": "Chuyển MSSV cho người báo cáo", "to": null },
+      "states": {
+        "empty": "Không có báo cáo trùng MSSV nào đang chờ.",
+        "validation": "Cần ghi lý do từ chối.",
+        "error": "Không tải được danh sách báo cáo."
+      },
+      "mobile": "stack",
+      "nav": true
     }
   ],
   "nav": {
     "Sinh viên": ["S-02", "S-03", "S-04", "S-05", "S-12"],
-    "Quản trị viên": ["S-08", "S-06", "S-07", "S-12"]
+    "Quản trị viên": ["S-08", "S-06", "S-07", "S-14", "S-12"]
   },
   "flows": [
     {
       "id": "F-01",
       "name": "Đăng nhập & Quản lý đồ án IOT102",
       "role": "Sinh viên",
-      "screens": ["S-01", "S-02", "S-12"]
+      "screens": ["S-01", "S-13", "S-02", "S-12"]
     },
     {
       "id": "F-02",

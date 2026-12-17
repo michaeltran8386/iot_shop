@@ -39,6 +39,14 @@
 
 ---
 
+### US-015: Khai báo MSSV & Báo cáo MSSV Trùng
+- **Liên kết Spec:** `REQ-21`, `REQ-22` (`FR-21`, `FR-22`), `UC-01`, `BR-17`, `BR-18` · **Ưu tiên:** Must · **Ước lượng:** 5 SP
+- **Câu chuyện:** **Là một** Sinh viên học môn IOT102, **tôi muốn** gắn MSSV với tài khoản của mình và lấy lại MSSV khi người khác đã khai trước, **để** đồ án của nhóm luôn gắn đúng người.
+- **Tiêu chí nghiệm thu (Acceptance Criteria):**
+  - **AC-1 (Khai báo MSSV):** **Cho rằng** tôi vừa đăng ký hoặc đăng nhập Google lần đầu, **Khi** tôi nhập một MSSV đúng định dạng và chưa ai dùng, **Thì** hệ thống trả `HTTP 201`, gắn MSSV với tài khoản và cho phép tạo Project.
+  - **AC-2 (MSSV trùng):** **Cho rằng** MSSV của tôi đã có tài khoản khác dùng (`HTTP 409`), **Khi** tôi gửi báo cáo kèm ít nhất `1` ảnh thẻ sinh viên và `ADMIN` chấp nhận, **Thì** MSSV chuyển sang tài khoản của tôi, ảnh bị xóa và cả hai bên nhận thông báo.
+  - **AC-3 (Từ chối & Quyền riêng tư):** **Cho rằng** báo cáo chưa đủ căn cứ, **Khi** `ADMIN` từ chối kèm lý do, **Thì** người đang giữ MSSV không bị ảnh hưởng, tôi thấy lý do và gửi lại được; người khác mở ảnh của tôi bị chặn với mã `HTTP 404`.
+
 ## Epic 2: Tư vấn Chatbot AI Có Khung Dẫn dắt & Bảng Phương án Chốt (Spec Card)
 
 ### US-005: Trò chuyện Dẫn dắt với Chatbot AI Tận dụng Linh kiện Sẵn có

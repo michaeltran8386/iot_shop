@@ -2268,6 +2268,147 @@ code, pre, .mono {
   animation: modal-pop var(--motion-base) var(--motion-ease) backwards;
 }
 
+.tag.status-danger {
+  color: var(--color-danger);
+  border-color: currentColor;
+  background: transparent;
+}
+
+/* ---- Google sign-in, student code (S-13) and its review (S-14) ---- */
+.google-signin {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.google-signin-btn {
+  min-height: 44px;
+  display: grid;
+  justify-items: center;
+  color-scheme: light; /* otherwise the browser paints a white box behind Google's frame in dark mode */
+}
+
+.student-code-panel {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+.student-code-panel p,
+.claim-detail p,
+.claim-decide p {
+  margin: 0;
+}
+
+.student-code-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.student-code-done strong {
+  font-size: var(--text-4);
+}
+
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-2);
+}
+
+.evidence {
+  margin: 0;
+  display: grid;
+  gap: var(--space-0);
+}
+
+.evidence figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-0);
+  font-size: var(--text-1);
+}
+
+.evidence-open {
+  width: 100%;
+  height: 140px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  cursor: zoom-in;
+}
+
+.evidence-open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.evidence-full {
+  display: block;
+  max-width: 100%;
+  max-height: 76dvh;
+  margin: var(--space-2) auto 0;
+}
+
+.evidence-pick {
+  position: relative;
+}
+
+.evidence-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.evidence-input:focus-visible + .btn {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.evidence-input:disabled + .btn {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.claim-detail,
+.claim-decide {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.claim-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.claim-person {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.claim-person h3 {
+  margin: 0;
+  font-size: var(--text-2);
+}
+
+.claim-person .facts {
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}
+
 /* ---- Redesigned X / Instagram / Facebook Style Auth Portal (S-01 & AuthForm) ---- */
 .auth-input-wrap {
   position: relative;

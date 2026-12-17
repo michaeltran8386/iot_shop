@@ -9,7 +9,7 @@ import pg from "pg";
 import { HttpError } from "./errors.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(HERE, "..", "data"));
+export const DATA_DIR = path.resolve(process.env.DATA_DIR?.trim() || path.join(HERE, "..", "data"));
 const DATABASE_URL = process.env.DATABASE_URL?.trim() || "";
 export const isPostgres = Boolean(DATABASE_URL);
 
@@ -34,7 +34,7 @@ let sqliteTxQueue = Promise.resolve();
 
 function openSqlite() {
   if (sqliteDb) return sqliteDb;
-  const file = process.env.SQLITE_PATH ?? path.join(DATA_DIR, "app.db");
+  const file = process.env.SQLITE_PATH?.trim() || path.join(DATA_DIR, "app.db");
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   sqliteDb = new DatabaseSync(file);
   sqliteDb.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");

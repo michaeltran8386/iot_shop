@@ -1,7 +1,7 @@
 // Comprehensive integration + unit tests covering REQ-01 .. REQ-20 and BR-01 .. BR-16.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { as, call, server } from "./helper.js";
+import { as, call, mssv, server } from "./helper.js";
 import { validateFirmwareOutputGate } from "../src/hardware-engine.js";
 
 await server();
@@ -9,11 +9,11 @@ await server();
 test("REQ-01: student self-signup, duplicate email 409, and server-enforced default role", async () => {
   // @spec REQ-01
   const email = `sv-${Date.now()}@fpt.edu.vn`;
-  const r1 = await call("POST", "/auth/register", { full_name: "Phạm Tuấn Anh", email, password: "Password123", role: "Quản trị viên" });
+  const r1 = await call("POST", "/auth/register", { student_code: mssv(), full_name: "Phạm Tuấn Anh", email, password: "Password123", role: "Quản trị viên" });
   assert.equal(r1.status, 201);
   assert.equal(r1.body.user.role, "Sinh viên", "Server must ignore client-supplied role");
 
-  const r2 = await call("POST", "/auth/register", { full_name: "Trùng Email", email, password: "Password123" });
+  const r2 = await call("POST", "/auth/register", { student_code: mssv(), full_name: "Trùng Email", email, password: "Password123" });
   assert.equal(r2.status, 409);
 });
 
@@ -252,7 +252,7 @@ test("REQ-17, REQ-18, REQ-19, REQ-20: Admin catalog soft-archive, Quota validati
 test("REQ-07, REQ-14, REQ-16: AI chat draft changes zero snapshots or status until human explicitly approves and generates", async () => {
   // @spec REQ-07, REQ-14, REQ-16
   const email = `hitl-${Date.now()}@fpt.edu.vn`;
-  const reg = await call("POST", "/auth/register", { full_name: "SV HITL", email, password: "Demo@2026" });
+  const reg = await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV HITL", email, password: "Demo@2026" });
   assert.equal(reg.status, 201);
   const tok = await as(email);
   const init = await call(
@@ -291,7 +291,7 @@ test("REQ-07, REQ-14, REQ-16: AI chat draft changes zero snapshots or status unt
 test("REQ-14, REQ-16: state resilience — duplicate generate when GENERATED returns 409 and preserves immutable snapshots", async () => {
   // @spec REQ-14, REQ-16
   const email = `resil-${Date.now()}@fpt.edu.vn`;
-  const reg = await call("POST", "/auth/register", { full_name: "SV Resilience", email, password: "Demo@2026" });
+  const reg = await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV Resilience", email, password: "Demo@2026" });
   assert.equal(reg.status, 201);
   const tok = await as(email);
 
@@ -338,7 +338,7 @@ test("REQ-14, REQ-16: state resilience — duplicate generate when GENERATED ret
 test("REQ-04 & REQ-12: extra out-of-catalog owned items and surplus standard items are preserved and shown in BOM", async () => {
   // @spec REQ-04, REQ-12
   const email = `extra-${Date.now()}@fpt.edu.vn`;
-  const reg = await call("POST", "/auth/register", { full_name: "SV Đồ Dư", email, password: "Password123" });
+  const reg = await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV Đồ Dư", email, password: "Password123" });
   assert.equal(reg.status, 201);
   const tok = reg.body.token;
 
@@ -379,7 +379,7 @@ test("REQ-04 & REQ-12: extra out-of-catalog owned items and surplus standard ite
 test("REQ-01: account profile update, password confirmation, session revocation, and overview activity", async () => {
   // @spec REQ-01, BR-01
   const email = `acct-${Date.now()}@fpt.edu.vn`;
-  const reg = await call("POST", "/auth/register", { full_name: "SV Tài Khoản", email, password: "Password123" });
+  const reg = await call("POST", "/auth/register", { student_code: mssv(), full_name: "SV Tài Khoản", email, password: "Password123" });
   assert.equal(reg.status, 201);
   const tok1 = reg.body.token;
 

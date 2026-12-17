@@ -459,7 +459,7 @@ export default function Screen() {
                       <strong>{c.name_vi}</strong>
                     </div>
                     <small className="muted kit-row-meta">
-                      <span>{formatVoltage(c.operating_voltage)} · ~{Number(c.reference_price_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
+                      <span>{formatVoltage(c.operating_voltage)} · {Number(c.reference_price_vnd) > 0 ? `~${Number(c.reference_price_vnd).toLocaleString("vi-VN")} đ` : "chưa có giá"}</span>
                       {isSuggested && <span className="tag status-info kit-suggest-badge">Gợi ý</span>}
                     </small>
                   </div>

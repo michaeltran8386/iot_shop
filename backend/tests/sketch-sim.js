@@ -1,7 +1,7 @@
 // Runs a generated .ino inside Node against fake pins and fake libraries, so tests can ask "is the pump on now?".
 // It understands only the plain C++ that firmware-template.js writes. It is NOT a compiler: a real Arduino build is still needed.
 const TYPES = "(?:unsigned long|const long|const int|const char\\*|const unsigned long|long|int|bool|float|byte|char|String|unsigned)";
-const CLASSES = ["DHT", "MFRC522", "Servo", "LiquidCrystal_I2C", "SoftwareSerial", "HardwareSerial", "Adafruit_Fingerprint", "Keypad"];
+const CLASSES = ["DHT", "MFRC522", "Servo", "LiquidCrystal_I2C", "SoftwareSerial", "HardwareSerial", "Adafruit_Fingerprint", "Keypad", "Adafruit_BME280", "Adafruit_SHT31", "Adafruit_VEML7700", "OneWire", "DallasTemperature", "Adafruit_SSD1306"];
 
 function toJs(code) {
   const strings = [];
@@ -33,7 +33,7 @@ function toJs(code) {
 /** @param {string} code a sketch in OFFLINE or BLYNK mode */
 export function simulate(code) {
   const { js, pins } = toJs(code);
-  const world = { now: 0, inputs: {}, outputs: {}, modes: {}, dht: { t: 25, h: 60 }, cm: -1, card: null, finger: false, keys: [], serialIn: [], wifi: true, servo: {}, lcd: [], virtual: {}, log: [] };
+  const world = { now: 0, inputs: {}, outputs: {}, modes: {}, dht: { t: 25, h: 60 }, cm: -1, lux: 100, i2c: true, oled: [], card: null, finger: false, keys: [], serialIn: [], wifi: true, servo: {}, lcd: [], virtual: {}, log: [] };
   const api = {
     blynk: {},
     DHT: class { begin() {} readTemperature() { return world.dht.t; } readHumidity() { return world.dht.h; } },
@@ -52,8 +52,16 @@ export function simulate(code) {
     Adafruit_Fingerprint: class { begin() {} getImage() { return world.finger ? 0 : 2; } image2Tz() { return 0; } fingerSearch() { return 0; } },
     Keypad: class { getKey() { return world.keys.shift() ?? 0; } },
   };
+  const climate = class { begin(address) { world.i2cAddress = address; return world.i2c; } readTemperature() { return world.dht.t; } readHumidity() { return world.dht.h; } readPressure() { return 101325; } };
+  Object.assign(api, {
+    Adafruit_BME280: climate, Adafruit_SHT31: climate,
+    Adafruit_VEML7700: class { begin() { return world.i2c; } readLux() { return world.lux; } },
+    OneWire: class {},
+    DallasTemperature: class { begin() {} setWaitForConversion() {} requestTemperatures() {} getTempCByIndex() { return world.dht.t; } },
+    Adafruit_SSD1306: class { begin(_, address) { world.oledAddress = address; return true; } setTextSize() {} setTextColor() {} setCursor() {} display() {} clearDisplay() { world.oled = []; } print(v) { world.oled.push(String(v)); } println(v) { world.oled.push(String(v)); } },
+  });
   const env = {
-    api, HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", HEX: 16, DHT11: 11, DHT22: 22, WIFI_STA: 1, WL_CONNECTED: 3, SERIAL_8N1: 0, FINGERPRINT_OK: 0, NAN: Number.NaN,
+    api, HIGH: 1, LOW: 0, INPUT: "INPUT", OUTPUT: "OUTPUT", HEX: 16, DHT11: 11, DHT22: 22, WIFI_STA: 1, WL_CONNECTED: 3, SERIAL_8N1: 0, FINGERPRINT_OK: 0, DEVICE_DISCONNECTED_C: -127, SSD1306_SWITCHCAPVCC: 2, SSD1306_WHITE: 1, NAN: Number.NaN,
     isnan: Number.isNaN, millis: () => world.now, delay: (ms) => { world.now += ms; }, delayMicroseconds: () => {},
     pinMode: (p, m) => { world.modes[p] = m; },
     digitalWrite: (p, v) => { world.outputs[p] = v; },

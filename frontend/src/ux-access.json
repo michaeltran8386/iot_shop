@@ -61,7 +61,8 @@
         "S-09",
         "S-10",
         "S-11",
-        "S-12"
+        "S-12",
+        "S-13"
       ]
     },
     "Quản trị viên": {
@@ -90,6 +91,13 @@
           "icon": "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"
         },
         {
+          "id": "S-14",
+          "name": "Duyệt MSSV",
+          "path": "/duyet-mssv",
+          "short": "MSSV",
+          "icon": "M4 5h16v14H4zM8 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM13 10h4M13 14h4"
+        },
+        {
           "id": "S-12",
           "name": "Tài khoản của tôi",
           "path": "/tai-khoan-cua-toi",
@@ -104,7 +112,8 @@
         "S-08",
         "S-10",
         "S-11",
-        "S-12"
+        "S-12",
+        "S-14"
       ]
     }
   },
@@ -224,6 +233,24 @@
       ],
       "pattern": "form",
       "auth": "profile",
+      "public": false
+    },
+    "S-13": {
+      "name": "Khai báo MSSV",
+      "path": "/khai-bao-mssv",
+      "roles": [
+        "Sinh viên"
+      ],
+      "pattern": "form",
+      "public": false
+    },
+    "S-14": {
+      "name": "Duyệt MSSV",
+      "path": "/duyet-mssv",
+      "roles": [
+        "Quản trị viên"
+      ],
+      "pattern": "inbox",
       "public": false
     }
   },

@@ -2,7 +2,7 @@
 // Regression tests for student-flow UX/UI fixes (checklist vs breadboard, beginner guides, AI Vietnamese names, registration last_login_at & VN timezone).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { call, server } from "./helper.js";
+import { call, mssv, server } from "./helper.js";
 import { classifyPowerTarget, runHardwareRuleEngine } from "../src/hardware-engine.js";
 import { buildFirmware } from "../src/firmware-template.js";
 import { humanizeComponentCodesInText, runGuidedChatTurn } from "../src/iot-ai.js";
@@ -126,6 +126,7 @@ test("REQ-01, REQ-16: self-signup records initial last_login_at and formats date
   // @spec REQ-01, REQ-16
   const email = `signup-vn-${Date.now()}@demo.local`;
   const reg = await call("POST", "/auth/register", {
+    student_code: mssv(),
     full_name: "SV Đăng Ký Mới",
     email,
     phone: "0901234567",

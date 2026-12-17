@@ -54,7 +54,7 @@ function Bell() {
   );
 }
 
-function HelpDialog({ isStudent, onClose }) {
+function HelpDialog({ isStudent, canTour, onClose }) {
   return (
     <Modal title="Hướng dẫn sử dụng IOT102 Studio" onClose={onClose} wide>
       <div className="help-modal-body">
@@ -97,13 +97,17 @@ function HelpDialog({ isStudent, onClose }) {
               <p>Cập nhật chủ đề mẫu IOT102 và điều chỉnh giới hạn số đồ án hoạt động, lượt chat AI/ngày và số lần tái sinh cho toàn hệ thống.</p>
             </li>
             <li>
+              <strong>Duyệt MSSV (S-14)</strong>
+              <p>Khi hai tài khoản cùng khai một MSSV, đối chiếu ảnh thẻ sinh viên rồi chuyển MSSV hoặc từ chối kèm lý do.</p>
+            </li>
+            <li>
               <strong>Thống kê vận hành (S-08)</strong>
               <p>Theo dõi top linh kiện sinh viên phải mua thêm và các yêu cầu linh kiện ngoài kho để mở rộng danh mục.</p>
             </li>
           </ul>
         )}
         <div className="row-actions" style={{ justifyContent: "flex-end" }}>
-          {isStudent && (
+          {canTour && (
             <button
               type="button"
               className="btn quiet"
@@ -142,7 +146,7 @@ function readBannerPref() {
 }
 
 export function Layout({ nav, shell = "sidebar", count = undefined }) {
-  const { user, signOut } = useAuth();
+  const { user, student, signOut } = useAuth();
   const { effective, isPreviewing } = useTheme();
   const isMobile = useNarrow(767);
   const [open, setOpen] = useState(false);
@@ -306,9 +310,9 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
         )}
         <Suspense fallback={<Loading />}><Outlet /></Suspense>
       </div>
-      {helpOpen && <HelpDialog isStudent={isStudent} onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <HelpDialog isStudent={isStudent} canTour={Boolean(student?.student_code)} onClose={() => setHelpOpen(false)} />}
       {themeOpen && isAdmin && <HolidayThemeModal onClose={() => setThemeOpen(false)} />}
-      {isStudent && <OnboardingTour user={user} />}
+      {student?.student_code && <OnboardingTour user={user} />}
       <Toasts />
     </div>
   );

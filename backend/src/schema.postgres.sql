@@ -182,6 +182,69 @@ CREATE TABLE IF NOT EXISTS site_settings (
   updated_at TIMESTAMPTZ
 );
 
+-- Thông báo trong ứng dụng (chuông ở thanh trên)
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT,
+  link TEXT,
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_notifications_user_id ON notifications(user_id);
+
+-- Đăng nhập Google: tài khoản Google nào thuộc tài khoản nào
+CREATE TABLE IF NOT EXISTS google_accounts (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  google_sub TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL,
+  is_fpt INTEGER NOT NULL DEFAULT 0 CHECK (is_fpt IN (0, 1)),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+
+-- MSSV: mỗi mã chỉ thuộc một tài khoản (BR-17)
+CREATE TABLE IF NOT EXISTS student_identities (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  student_code TEXT NOT NULL UNIQUE,
+  source TEXT NOT NULL CHECK (source IN ('Tự khai báo', 'Mail FPT', 'Quản trị viên duyệt')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+
+-- Báo cáo trùng MSSV (BR-18)
+CREATE TABLE IF NOT EXISTS student_code_claims (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  student_code TEXT NOT NULL,
+  reason TEXT,
+  status TEXT NOT NULL DEFAULT 'Nháp' CHECK (status IN ('Nháp', 'Chờ duyệt', 'Chấp nhận', 'Từ chối', 'Đã hủy')),
+  decision_note TEXT,
+  previous_holder_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  decided_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  submitted_at TIMESTAMPTZ,
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+
+-- Ảnh minh chứng: chỉ chủ báo cáo và Quản trị viên mở được, xóa khi xử lý xong
+CREATE TABLE IF NOT EXISTS student_claim_files (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  claim_id BIGINT NOT NULL REFERENCES student_code_claims(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('card', 'schedule', 'other')),
+  file_name TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_student_code_claims_open ON student_code_claims(user_id) WHERE status IN ('Nháp', 'Chờ duyệt');
+CREATE INDEX IF NOT EXISTS ix_student_code_claims_status ON student_code_claims(status);
+CREATE INDEX IF NOT EXISTS ix_student_claim_files_claim_id ON student_claim_files(claim_id);
+
 CREATE INDEX IF NOT EXISTS ix_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS ix_audit_logs_user_id ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS ix_system_quotas_updated_by ON system_quotas(updated_by);

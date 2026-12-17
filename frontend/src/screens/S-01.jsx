@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
 import { AuthPortalBg, BrandLogoMark } from "../components/AuthPortalChrome.jsx";
+import { GoogleButton } from "../components/GoogleButton.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
 import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
 import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
@@ -241,6 +242,7 @@ export default function Screen() {
             <p className="muted">Vào không gian đồ án IOT102 của nhóm bạn.</p>
           </div>
 
+          <GoogleButton />
           <AuthForm
             kind="login"
             fields={FIELDS}
