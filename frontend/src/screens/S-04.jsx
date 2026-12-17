@@ -664,22 +664,18 @@ export default function Screen() {
             {messages.map((m) => (
               <article
                 key={m.id}
-                className="chat-bubble"
-                style={{
-                  background: m.sender_role === "USER" ? "color-mix(in srgb, var(--color-primary) 9%, var(--color-surface))" : "var(--color-canvas)",
-                  borderLeft: m.sender_role === "ASSISTANT" ? "3px solid var(--color-primary)" : undefined,
-                }}
+                className={`chat-bubble ${m.sender_role === "USER" ? "from-user" : "from-ai"}`}
               >
                 <div className="fn-head">
-                  <strong>{m.sender_role === "USER" ? "Bạn" : "AI IOT102"}</strong>
+                  <strong className="chat-sender">{m.sender_role === "USER" ? "Bạn" : "AI IOT102"}</strong>
                 </div>
                 <MarkdownText content={m.content} />
               </article>
             ))}
             {chatBusy && (
-              <article className="chat-bubble chat-typing" aria-live="polite" style={{ background: "var(--color-canvas)", borderLeft: "3px solid var(--color-primary)" }}>
+              <article className="chat-bubble from-ai chat-typing" aria-live="polite">
                 <div className="fn-head">
-                  <strong>AI IOT102</strong>
+                  <strong className="chat-sender">AI IOT102</strong>
                 </div>
                 <p className="typing-line">
                   <span>AI đang trả lời…</span>

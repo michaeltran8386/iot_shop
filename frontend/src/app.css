@@ -3405,3 +3405,115 @@ code, pre, .mono {
     opacity: 0.4;
   }
 }
+
+/* ---- Phân tầng nội dung (2026-12-18): giá, điện áp, tiêu đề mục, bong bóng chat ---- */
+.setup-section > .fn-head > strong,
+.setup-section > .fn-head > div > strong,
+.setup-section > .list-toolbar > div > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-heading, var(--color-ink));
+}
+
+.setup-section > .fn-head > strong::before,
+.setup-section > .fn-head > div > strong::before,
+.setup-section > .list-toolbar > div > strong::before,
+.wb-pane-head h2::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.wb-pane-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-heading, var(--color-ink));
+}
+
+.compact-form .field > span:first-child {
+  font-weight: 600;
+  color: var(--color-heading, var(--color-ink));
+}
+
+.kit-volt {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.kit-price {
+  font-weight: 600;
+  color: var(--color-price, color-mix(in srgb, var(--color-accent) 85%, var(--color-ink)));
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-price.none {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--color-ink-muted);
+}
+
+.kit-row.owned .kit-row-title strong,
+.mcu-card.owned > .fn-head > strong {
+  color: var(--color-primary);
+}
+
+/* tiêu đề câu hỏi nguồn 5V nổi bật; dòng giải thích vẫn giữ màu .muted */
+.ext5v-question-copy {
+  color: var(--color-highlight, var(--color-ink));
+}
+
+.chat-bubble {
+  line-height: 1.6;
+}
+
+.chat-sender {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chat-bubble.from-user {
+  margin-left: 10%;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+}
+
+.chat-bubble.from-user .chat-sender {
+  color: var(--color-ink-muted);
+}
+
+.chat-bubble.from-ai {
+  margin-right: 4%;
+  background: var(--color-raised, var(--color-canvas));
+  border-left: 3px solid var(--color-primary);
+}
+
+.chat-bubble.from-ai .chat-sender {
+  color: var(--color-primary);
+}
+
+.chat-bubble.from-ai .md-doc strong {
+  color: var(--color-highlight, var(--color-primary));
+}
+
+.spec-tile-title {
+  color: var(--color-heading, var(--color-ink));
+}
+
+.spec-tile-summary > span[aria-hidden="true"] {
+  color: var(--color-primary);
+  font-weight: 700;
+}

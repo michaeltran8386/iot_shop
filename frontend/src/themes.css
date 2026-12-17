@@ -1423,3 +1423,50 @@
     transition: none;
   }
 }
+
+/* ---------------- Dark: phân tầng nền/thẻ, chữ phụ sáng hơn, điểm nhấn vàng (2026-12-18) ---------------- */
+:root[data-theme="dark"] {
+  --color-heading: #ffffff;
+  --color-price: #fcd34d;
+  --color-highlight: #fde68a;
+  --color-raised: color-mix(in srgb, #ffffff 5%, var(--color-surface));
+}
+
+:root[data-theme="dark"][data-holiday="christmas"] {
+  /* Nền trung tính hơn để không bị "một màu xanh"; xanh lá chỉ dùng cho điểm nhấn */
+  --color-canvas: #0b0f0d;
+  --color-surface: #141a17;
+  --color-border: #2c3b34;
+  --color-ink: #eef3f0;
+  --color-ink-muted: #b2c0b9;
+  --holiday-tile-hover: #1a2420;
+  --holiday-tile-selected: #1c2e25;
+}
+
+:root[data-theme="dark"] .kit-row,
+:root[data-theme="dark"] .kit-card,
+:root[data-theme="dark"] .spec-tile {
+  background: var(--color-raised);
+}
+
+:root[data-theme="dark"] .kit-row.owned,
+:root[data-theme="dark"] .kit-card.owned {
+  background: color-mix(in srgb, var(--color-primary) 11%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+:root[data-theme="dark"] .ext5v-question-box {
+  border-color: color-mix(in srgb, var(--color-price) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-price) 7%, var(--color-surface));
+}
+
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] small.muted {
+  color: var(--color-ink-muted);
+}
+
+:root[data-theme="dark"] .spec-tile:hover,
+:root[data-theme="dark"] .mcu-card:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
