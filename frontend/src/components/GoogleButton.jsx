@@ -73,7 +73,7 @@ export function GoogleButton({ text = "signin_with", divider = "hoặc dùng ema
       <div ref={box} className="google-signin-btn" aria-busy={busy} />
       <small className="muted">Dùng mail FPT (@fpt.edu.vn) hoặc Gmail cá nhân.</small>
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="auth-divider" aria-hidden="true"><span>{divider}</span></div>
+      {divider && <div className="auth-divider" aria-hidden="true"><span>{divider}</span></div>}
     </div>
   );
 }

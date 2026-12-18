@@ -242,7 +242,6 @@ export default function Screen() {
             <p className="muted">Vào không gian đồ án IOT102 của nhóm bạn.</p>
           </div>
 
-          <GoogleButton />
           <AuthForm
             kind="login"
             fields={FIELDS}
@@ -259,6 +258,8 @@ export default function Screen() {
           <div className="auth-divider" aria-hidden="true">
             <span>hoặc</span>
           </div>
+
+          <GoogleButton divider="" />
 
           <Link className="btn auth-register-cta" to="/dang-ky">
             Tạo tài khoản Sinh viên mới
