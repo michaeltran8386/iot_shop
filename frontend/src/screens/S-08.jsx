@@ -1,5 +1,6 @@
 // S-08 Thống kê vận hành — Theo dõi tỷ lệ sinh viên chốt giải pháp, Top chủ đề hot, Top linh kiện cần mua thêm và xử lý danh sách nhu cầu ngoài kho (US-014)
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Chart, Kpis } from "../components/Charts.jsx";
 import { DataTable } from "../components/DataTable.jsx";
 import { Failed, Loading } from "../components/States.jsx";
@@ -28,6 +29,7 @@ const UNMET_COLUMNS = [
 ];
 
 export default function Screen() {
+  const go = useNavigate();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [appliedRange, setAppliedRange] = useState({ from: "", to: "" });
@@ -39,18 +41,18 @@ export default function Screen() {
       ? `/v1/admin/analytics/overview?from_date=${encodeURIComponent(appliedRange.from)}&to_date=${encodeURIComponent(appliedRange.to)}`
       : "/v1/admin/analytics/overview";
 
-  const { data, error, loading, reload } = useGet(
-    "/reports/S-08",
-    ["projects", "project_version_snapshots", "unmet_component_requests", "iot_components", "chat_messages"],
-  );
+  const { data, error, loading, reload } = useGet("/reports/S-08", [
+    "projects",
+    "project_version_snapshots",
+    "unmet_component_requests",
+    "iot_components",
+    "chat_messages",
+  ]);
   const {
     data: overview,
     error: ovError,
     reload: reloadOverview,
-  } = useGet(
-    overviewQuery,
-    ["projects", "project_version_snapshots", "unmet_component_requests"],
-  );
+  } = useGet(overviewQuery, ["projects", "project_version_snapshots", "unmet_component_requests"]);
 
   const applyDateFilter = (e) => {
     e.preventDefault();
@@ -116,7 +118,11 @@ export default function Screen() {
         </form>
       </header>
 
-      {filterErr && <p className="error" role="alert">{filterErr}</p>}
+      {filterErr && (
+        <p className="error" role="alert">
+          {filterErr}
+        </p>
+      )}
       {(error || ovError) && !data && (
         <Failed error={error || ovError} retry={reload}>
           Khoảng ngày lọc không hợp lệ (ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc) hoặc lỗi tải dữ liệu.
@@ -143,7 +149,8 @@ export default function Screen() {
             <div>
               <h2>Top linh kiện sinh viên cần mua thêm</h2>
               <small className="muted">
-                Tỷ lệ chốt giải pháp: <strong>{overview.funnel?.conversion_rate_pct ?? 0}%</strong> ({overview.funnel?.generated_projects ?? 0}/{overview.funnel?.total_projects ?? 0} đồ án)
+                Tỷ lệ chốt giải pháp: <strong>{overview.funnel?.conversion_rate_pct ?? 0}%</strong> (
+                {overview.funnel?.generated_projects ?? 0}/{overview.funnel?.total_projects ?? 0} đồ án)
               </small>
             </div>
             <span className="tag status-info">{overview.top_to_buy_components?.length ?? 0} mã</span>
@@ -160,9 +167,7 @@ export default function Screen() {
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <strong>{Number(item.total_estimated_vnd ?? 0).toLocaleString("vi-VN")} đ</strong>
-                    <div style={{ fontSize: "var(--text-0)", color: "var(--color-ink-muted)" }}>
-                      SL mua: {item.total_qty_to_buy}
-                    </div>
+                    <div style={{ fontSize: "var(--text-0)", color: "var(--color-ink-muted)" }}>SL mua: {item.total_qty_to_buy}</div>
                   </div>
                 </div>
               </li>
@@ -190,6 +195,15 @@ export default function Screen() {
           error="Không tải được danh sách nhu cầu ngoài kho."
           actions={(u, reloadTable) => (
             <>
+              {u.resolution_status === "OPEN" && (
+                <button
+                  type="button"
+                  className="btn quiet"
+                  onClick={() => go(`/kho-linh-kien?prefill=${encodeURIComponent(u.requested_keyword)}`)}
+                >
+                  + Nhập vào Kho
+                </button>
+              )}
               {u.resolution_status !== "ADDED_TO_CATALOG" && (
                 <button
                   type="button"
@@ -208,6 +222,16 @@ export default function Screen() {
                   onClick={(ev) => updateUnmetStatus(u, "WONT_SUPPORT", reloadTable, ev)}
                 >
                   Không hỗ trợ
+                </button>
+              )}
+              {u.resolution_status !== "OPEN" && (
+                <button
+                  type="button"
+                  data-motion="status"
+                  className="btn quiet"
+                  onClick={(ev) => updateUnmetStatus(u, "OPEN", reloadTable, ev)}
+                >
+                  Mở lại
                 </button>
               )}
             </>

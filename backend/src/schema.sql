@@ -259,3 +259,15 @@ CREATE INDEX IF NOT EXISTS ix_unmet_component_requests_project_id ON unmet_compo
 CREATE INDEX IF NOT EXISTS ix_unmet_component_requests_user_id ON unmet_component_requests(user_id);
 CREATE INDEX IF NOT EXISTS ix_project_status_history_project_id ON project_status_history(project_id);
 CREATE INDEX IF NOT EXISTS ix_project_status_history_changed_by ON project_status_history(changed_by);
+
+-- Thành viên cộng tác đồ án
+CREATE TABLE IF NOT EXISTS project_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  member_role TEXT NOT NULL DEFAULT 'EDITOR' CHECK (member_role IN ('EDITOR', 'VIEWER')),
+  added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  UNIQUE(project_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_project_members_user ON project_members(user_id);

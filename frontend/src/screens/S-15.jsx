@@ -6,7 +6,6 @@ import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
 import "./landing.css";
 
 const REDUCED = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const FINE_POINTER = typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches;
 
 /** CSS custom property for stagger delays (typed loosely: React has no type for custom properties). @param {number} i @returns {any} */
 const v = (i) => ({ "--i": i });
@@ -14,18 +13,52 @@ const v = (i) => ({ "--i": i });
 const PARTS = ["ESP32 DevKit", "DHT11", "Servo SG90", "Rơ-le 5V", "LCD 1602 I2C", "RFID RC522", "MQ-2", "HC-SR04", "Blynk", "Supabase"];
 
 const FAULTS = [
-  { pin: "GPIO34–39 · ESP32", title: "Chân chỉ đọc", text: "Sáu chân này chỉ nhận tín hiệu vào. Cắm cột bàn phím hay rơ-le vào đó, mạch im lặng." },
-  { pin: "D3 · D4 · D8 · ESP8266", title: "Chân khởi động", text: "Kéo sai mức lúc cấp điện là board không chạy chương trình, dù code đúng." },
+  {
+    pin: "GPIO34–39 · ESP32",
+    title: "Chân chỉ đọc",
+    text: "Sáu chân này chỉ nhận tín hiệu vào. Cắm cột bàn phím hay rơ-le vào đó, mạch im lặng.",
+  },
+  {
+    pin: "D3 · D4 · D8 · ESP8266",
+    title: "Chân khởi động",
+    text: "Kéo sai mức lúc cấp điện là board không chạy chương trình, dù code đúng.",
+  },
   { pin: "5V / VIN", title: "Nguồn yếu", text: "Servo, rơ-le, LCD lấy điện từ board: chạy được lúc đầu, rồi yếu dần và tắt." },
   { pin: ".ino ≠ sơ đồ", title: "Code lệch dây", text: "Code khai báo một chân, sơ đồ vẽ một chân khác. Mất cả buổi lab để tìm." },
 ];
 
 const STEPS = [
-  { img: "khai-bao", alt: "Màn Khai báo đồ án: chọn chủ đề, mạch ESP32 và linh kiện sẵn có", title: "Khai báo", text: "Chọn chủ đề mẫu, một mạch vi điều khiển và tick linh kiện trường đã phát. Đồ có sẵn được tính 0 đ." },
-  { img: "chat", alt: "Màn Chat AI: bảng phương án chốt bên trái, hội thoại với AI bên phải", title: "Chat với AI", text: "Kể bằng lời thường, ví dụ “trời mưa thì thu sào”. AI ghép thành chức năng, nhóm duyệt từng cái.", note: "Hội thoại minh họa" },
-  { img: "so-do", alt: "Sơ đồ nối dây 2D qua breadboard, ghi rõ từng cổng của ESP32", title: "Sơ đồ nối dây", text: "Bộ máy gán chân vẽ sơ đồ breadboard 2D và checklist cắm dây, màu dây theo chuẩn." },
-  { img: "bom", alt: "Bảng linh kiện: tách đồ có sẵn và đồ cần mua kèm giá tham khảo", title: "Biết trước tiền mua", text: "Tách đồ đã có với đồ cần mua, kèm giá tham khảo, trước khi ra chợ linh kiện." },
-  { img: "code", alt: "Code .ino với hằng chân khớp sơ đồ và cấu hình Blynk", title: "Code .ino nạp được", text: "Code dùng đúng hằng chân trong sơ đồ, kèm cấu hình Blynk hoặc Supabase và hướng dẫn cài." },
+  {
+    img: "khai-bao",
+    alt: "Màn Khai báo đồ án: chọn chủ đề, mạch ESP32 và linh kiện sẵn có",
+    title: "Khai báo",
+    text: "Chọn chủ đề mẫu, một mạch vi điều khiển và tick linh kiện trường đã phát. Đồ có sẵn được tính 0 đ.",
+  },
+  {
+    img: "chat",
+    alt: "Màn Chat AI: bảng phương án chốt bên trái, hội thoại với AI bên phải",
+    title: "Chat với AI",
+    text: "Kể bằng lời thường, ví dụ “trời mưa thì thu sào”. AI ghép thành chức năng, nhóm duyệt từng cái.",
+    note: "Hội thoại minh họa",
+  },
+  {
+    img: "so-do",
+    alt: "Sơ đồ nối dây 2D qua breadboard, ghi rõ từng cổng của ESP32",
+    title: "Sơ đồ nối dây",
+    text: "Bộ máy gán chân vẽ sơ đồ breadboard 2D và checklist cắm dây, màu dây theo chuẩn.",
+  },
+  {
+    img: "bom",
+    alt: "Bảng linh kiện: tách đồ có sẵn và đồ cần mua kèm giá tham khảo",
+    title: "Biết trước tiền mua",
+    text: "Tách đồ đã có với đồ cần mua, kèm giá tham khảo, trước khi ra chợ linh kiện.",
+  },
+  {
+    img: "code",
+    alt: "Code .ino với hằng chân khớp sơ đồ và cấu hình Blynk",
+    title: "Code .ino nạp được",
+    text: "Code dùng đúng hằng chân trong sơ đồ, kèm cấu hình Blynk hoặc Supabase và hướng dẫn cài.",
+  },
 ];
 
 const STATS = [
@@ -43,128 +76,6 @@ function Decode({ text, className = "" }) {
     <span className={`lp-decode ${className}`} data-decode={text}>
       {text}
     </span>
-  );
-}
-
-function Loader({ onDone }) {
-  const [phase, setPhase] = useState("charge");
-  useEffect(() => {
-    const started = performance.now();
-    let alive = true;
-    const hero = new Image();
-    hero.src = "/landing/so-do.jpg";
-    const ready = Promise.all([document.fonts?.ready ?? Promise.resolve(), hero.decode?.().catch(() => {}) ?? Promise.resolve()]);
-    const cap = new Promise((r) => setTimeout(r, 1800));
-    Promise.race([ready, cap]).then(() => {
-      const wait = Math.max(0, 900 - (performance.now() - started));
-      setTimeout(() => {
-        if (!alive) return;
-        setPhase("on");
-        setTimeout(() => alive && setPhase("out"), 380);
-        setTimeout(() => alive && onDone(), 1000);
-      }, wait);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [onDone]);
-  return (
-    <div className={`lp-loader is-${phase}`} aria-hidden="true">
-      <div className="lp-loader-board">
-        <span className="lp-loader-label">{phase === "charge" ? "CẤP NGUỒN 5V…" : "ĐÃ LÊN NGUỒN"}</span>
-        <span className="lp-loader-rail">
-          <i />
-        </span>
-        <span className="lp-loader-led" />
-      </div>
-    </div>
-  );
-}
-
-/** Jumper-plug cursor: a dot, a lagging ring and a short red wire trail. Desktop pointers only. */
-function Cursor() {
-  const dot = useRef(null);
-  const ring = useRef(null);
-  const canvas = useRef(null);
-  useEffect(() => {
-    const c = canvas.current;
-    const ctx = c.getContext("2d");
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const size = () => {
-      c.width = innerWidth * dpr;
-      c.height = innerHeight * dpr;
-    };
-    size();
-    let x = innerWidth / 2;
-    let y = innerHeight / 2;
-    let rx = x;
-    let ry = y;
-    let raf = 0;
-    let idle = 0;
-    const pts = [];
-    const color = () => getComputedStyle(document.querySelector(".lp")).getPropertyValue("--lp-accent").trim() || "#d7263d";
-    let wire = color();
-    const tick = () => {
-      rx += (x - rx) * 0.2;
-      ry += (y - ry) * 0.2;
-      if (dot.current) dot.current.style.transform = `translate(${x}px, ${y}px)`;
-      if (ring.current) ring.current.style.transform = `translate(${rx}px, ${ry}px)`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      if (pts.length > 1) {
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        for (let i = 1; i < pts.length; i++) {
-          ctx.strokeStyle = wire;
-          ctx.globalAlpha = (i / pts.length) * 0.55;
-          ctx.lineWidth = 1 + (i / pts.length) * 2.5;
-          ctx.beginPath();
-          ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
-          ctx.lineTo(pts[i][0], pts[i][1]);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-      if (idle++ > 6 && pts.length) pts.shift();
-      const settled = Math.abs(x - rx) < 0.3 && Math.abs(y - ry) < 0.3 && !pts.length;
-      raf = settled ? 0 : requestAnimationFrame(tick);
-    };
-    const wake = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-    const move = (e) => {
-      x = e.clientX;
-      y = e.clientY;
-      idle = 0;
-      pts.push([x, y]);
-      if (pts.length > 16) pts.shift();
-      const hot = e.target.closest?.("a, button, [data-cursor]");
-      ring.current?.classList.toggle("is-hot", Boolean(hot));
-      ring.current?.classList.add("is-live");
-      dot.current?.classList.add("is-live");
-      wake();
-    };
-    const theme = new MutationObserver(() => {
-      wire = color();
-    });
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    addEventListener("pointermove", move, { passive: true });
-    addEventListener("resize", size);
-    return () => {
-      cancelAnimationFrame(raf);
-      theme.disconnect();
-      removeEventListener("pointermove", move);
-      removeEventListener("resize", size);
-    };
-  }, []);
-  return (
-    <>
-      <canvas ref={canvas} className="lp-cursor-trail" />
-      <span ref={ring} className="lp-cursor-ring" aria-hidden="true">
-        <i />
-      </span>
-      <span ref={dot} className="lp-cursor-dot" aria-hidden="true" />
-    </>
   );
 }
 
@@ -198,7 +109,9 @@ function useLandingMotion(root, setStep) {
       const t0 = performance.now();
       const run = (t) => {
         const p = Math.min(1, (t - t0) / 900);
-        node.textContent = [...final].map((ch, i) => (ch === " " || i / final.length < p ? ch : glyphs[(Math.random() * glyphs.length) | 0])).join("");
+        node.textContent = [...final]
+          .map((ch, i) => (ch === " " || i / final.length < p ? ch : glyphs[(Math.random() * glyphs.length) | 0]))
+          .join("");
         if (p < 1) requestAnimationFrame(run);
       };
       requestAnimationFrame(run);
@@ -311,22 +224,14 @@ function useLandingMotion(root, setStep) {
 export default function Screen() {
   const root = useRef(null);
   const [step, setStep] = useState(0);
-  const [loaded, setLoaded] = useState(() => REDUCED || sessionStorage.getItem("lp_powered") === "1");
   useLandingMotion(root, setStep);
 
   useEffect(() => {
     document.title = "IOT102 Studio · Từ ý tưởng đến mạch chạy";
   }, []);
 
-  const finishLoader = () => {
-    sessionStorage.setItem("lp_powered", "1");
-    setLoaded(true);
-  };
-
   return (
-    <div ref={root} className={`lp${loaded ? " is-ready" : ""}${FINE_POINTER && !REDUCED ? " has-cursor" : ""}`}>
-      {!loaded && <Loader onDone={finishLoader} />}
-      {FINE_POINTER && !REDUCED && <Cursor />}
+    <div ref={root} className="lp is-ready">
       <svg className="lp-wire" aria-hidden="true" preserveAspectRatio="none">
         <path />
       </svg>
@@ -373,7 +278,13 @@ export default function Screen() {
             </p>
             <div className="lp-cta">
               <Link to="/dang-ky" className="lp-btn">
-                Bắt đầu đồ án <span className="lp-arrow" aria-hidden="true">→</span>
+                Bắt đầu đồ án{" "}
+                <span className="lp-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+              <Link to="/dang-nhap" className="lp-btn ghost">
+                Dùng thử ngay / Đăng nhập
               </Link>
               <a href="#cach-lam" className="lp-btn ghost">
                 Xem cách hoạt động
@@ -426,7 +337,9 @@ export default function Screen() {
             <h2 id="lp-problem" className="lp-display lp-h2">
               Mạch không chạy vì <span className="lp-hot">những lỗi rất nhỏ.</span>
             </h2>
-            <p className="lp-lead">Đồ án IOT102 hiếm khi hỏng vì ý tưởng. Nó hỏng ở một sợi dây cắm sai, một chân không dùng được, hay một module lấy nhầm nguồn.</p>
+            <p className="lp-lead">
+              Đồ án IOT102 hiếm khi hỏng vì ý tưởng. Nó hỏng ở một sợi dây cắm sai, một chân không dùng được, hay một module lấy nhầm nguồn.
+            </p>
           </div>
           <ol className="lp-faults">
             {FAULTS.map((f, i) => (
@@ -460,7 +373,15 @@ export default function Screen() {
                 </span>
                 <div className="lp-stage-shots">
                   {STEPS.map((s, i) => (
-                    <img key={s.img} src={`/landing/${s.img}.jpg`} width="800" height="500" alt="" loading="lazy" className={i === step ? "is-on" : undefined} />
+                    <img
+                      key={s.img}
+                      src={`/landing/${s.img}.jpg`}
+                      width="800"
+                      height="500"
+                      alt=""
+                      loading="lazy"
+                      className={i === step ? "is-on" : undefined}
+                    />
                   ))}
                   {STEPS[step].note && <span className="lp-stage-note">{STEPS[step].note}</span>}
                 </div>
@@ -559,15 +480,32 @@ export default function Screen() {
             <h2 id="lp-power" className="lp-display lp-h2">
               Module 5V luôn có <span className="lp-hot">nguồn riêng.</span>
             </h2>
-            <p className="lp-lead">Servo, rơ-le, LCD không lấy điện từ chân VIN của board. Studio tự thêm nguồn phụ 5V-2A vào danh sách mua và nhắc nối chung GND.</p>
+            <p className="lp-lead">
+              Servo, rơ-le, LCD không lấy điện từ chân VIN của board. Studio tự thêm nguồn phụ 5V-2A vào danh sách mua và nhắc nối chung
+              GND.
+            </p>
           </div>
-          <svg className="lp-power-svg" viewBox="0 0 720 260" role="img" aria-label="Nguồn phụ 5V-2A cấp cho Servo, Rơ-le và LCD; dây GND nối chung với ESP32" data-reveal>
+          <svg
+            className="lp-power-svg"
+            viewBox="0 0 720 260"
+            role="img"
+            aria-label="Nguồn phụ 5V-2A cấp cho Servo, Rơ-le và LCD; dây GND nối chung với ESP32"
+            data-reveal
+          >
             <rect x="20" y="90" width="150" height="80" rx="10" className="lp-ps-box" />
-            <text x="95" y="126" className="lp-ps-t">NGUỒN PHỤ</text>
-            <text x="95" y="148" className="lp-ps-s">5V · 2A</text>
+            <text x="95" y="126" className="lp-ps-t">
+              NGUỒN PHỤ
+            </text>
+            <text x="95" y="148" className="lp-ps-s">
+              5V · 2A
+            </text>
             <rect x="550" y="96" width="150" height="68" rx="10" className="lp-ps-box lp-ps-mcu" />
-            <text x="625" y="126" className="lp-ps-t">ESP32</text>
-            <text x="625" y="146" className="lp-ps-s">3V3 logic</text>
+            <text x="625" y="126" className="lp-ps-t">
+              ESP32
+            </text>
+            <text x="625" y="146" className="lp-ps-s">
+              3V3 logic
+            </text>
             {[
               { name: "Servo", y: 40 },
               { name: "Rơ-le", y: 120 },
@@ -583,7 +521,9 @@ export default function Screen() {
               </g>
             ))}
             <path d="M170 150 C 360 250, 470 250, 550 150" className="lp-ps-g lp-ps-common" pathLength="1" />
-            <text x="360" y="252" className="lp-ps-s">GND chung</text>
+            <text x="360" y="252" className="lp-ps-s">
+              GND chung
+            </text>
           </svg>
         </section>
 
@@ -597,7 +537,10 @@ export default function Screen() {
           </p>
           <div className="lp-cta" data-reveal>
             <Link to="/dang-ky" className="lp-btn">
-              Tạo tài khoản sinh viên <span className="lp-arrow" aria-hidden="true">→</span>
+              Tạo tài khoản sinh viên{" "}
+              <span className="lp-arrow" aria-hidden="true">
+                →
+              </span>
             </Link>
             <Link to="/dang-nhap" className="lp-btn ghost">
               Đăng nhập

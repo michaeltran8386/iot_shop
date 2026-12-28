@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useGet } from "../lib/data.js";
-import { useNarrow } from "./DataTable.jsx";
 import { datetime, initials } from "../lib/format.js";
 import { swing } from "../lib/motion.js";
+import { extractProjectIdFromPath, getLastProjectId, resolveStudentNavPath, setLastProjectId } from "../lib/project-context.js";
 import { useTheme } from "../lib/theme.jsx";
+import { useNarrow } from "./DataTable.jsx";
 import { HolidayEffects } from "./HolidayEffects.jsx";
 import { HolidayHeroBanner } from "./HolidayHeroBanner.jsx";
 import { HolidayEmblem, HolidayHat, HolidayHeaderTrim } from "./HolidayMotifs.jsx";
@@ -36,15 +37,29 @@ function Bell() {
   };
   return (
     <div className="bell">
-      <button ref={ref} type="button" className="icon" data-motion="bell" aria-expanded={open} aria-label={`Thông báo, ${unread} chưa đọc`} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0" /></svg>
+      <button
+        ref={ref}
+        type="button"
+        className="icon"
+        data-motion="bell"
+        aria-expanded={open}
+        aria-label={`Thông báo, ${unread} chưa đọc`}
+        onClick={() => setOpen(!open)}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0" />
+        </svg>
         {unread ? <b>{unread}</b> : null}
       </button>
       {open && (
         <ul className="pop">
           {data?.items.map((n) => (
             <li key={n.id} className={n.read_at ? "" : "new"}>
-              <button type="button" onClick={() => pick(n)}><strong>{n.title}</strong><span>{n.body}</span><small>{datetime(n.created_at)}</small></button>
+              <button type="button" onClick={() => pick(n)}>
+                <strong>{n.title}</strong>
+                <span>{n.body}</span>
+                <small>{datetime(n.created_at)}</small>
+              </button>
             </li>
           ))}
           {!data?.items.length && <li className="muted pad">Chưa có thông báo nào dành cho bạn.</li>}
@@ -63,26 +78,44 @@ function HelpDialog({ isStudent, canTour, onClose }) {
             <ol className="help-steps">
               <li>
                 <strong>Bước 1 · Tạo hoặc mở đồ án</strong>
-                <p>Vào <em>Đồ án của tôi</em>, bấm <b>+ Tạo đồ án mới</b> (tối đa 5 đồ án đang hoạt động). Khi chạm trần 5/5, bấm <b>Xóa bớt</b> để chuyển đồ án cũ sang tab <em>Đã lưu trữ</em> (vẫn xem lại hoặc khôi phục bất kỳ lúc nào).</p>
+                <p>
+                  Vào <em>Đồ án của tôi</em>, bấm <b>+ Tạo đồ án mới</b> (tối đa 5 đồ án đang hoạt động). Khi chạm trần 5/5, bấm{" "}
+                  <b>Lưu trữ</b> để chuyển đồ án cũ sang tab <em>Đã lưu trữ</em> (vẫn xem lại hoặc khôi phục bất kỳ lúc nào).
+                </p>
               </li>
               <li>
                 <strong>Bước 2 · Chọn mạch &amp; Khai báo đồ trường phát</strong>
-                <p>Chọn 1 mạch chính (Uno R3 / ESP8266 / ESP32) và bấm <b>+</b> vào các cảm biến/module nhóm đã có. AI sẽ ưu tiên tái sử dụng để giảm chi phí mua thêm về 0đ.</p>
+                <p>
+                  Chọn 1 mạch chính (Uno R3 / ESP8266 / ESP32) và bấm <b>+</b> vào các cảm biến/module nhóm đã có. AI sẽ ưu tiên tái sử dụng
+                  để giảm chi phí mua thêm về 0đ.
+                </p>
               </li>
               <li>
                 <strong>Bước 3 · Chat AI &amp; Duyệt Spec Card</strong>
-                <p>Mô tả chức năng theo mẫu <i>Cảm biến → Điều kiện → Thiết bị</i> (hoặc bấm chip gợi ý). Sau khi thấy đủ chức năng ở cột phải, bấm <b>Chốt &amp; Sinh giải pháp</b>.</p>
+                <p>
+                  Mô tả chức năng theo mẫu <i>Cảm biến → Điều kiện → Thiết bị</i> (hoặc bấm chip gợi ý). Sau khi thấy đủ chức năng ở cột
+                  phải, bấm <b>Chốt &amp; Sinh giải pháp</b>.
+                </p>
               </li>
               <li>
                 <strong>Bước 4 · Xem BOM, Sơ đồ 2D &amp; Tải Code .ino</strong>
-                <p>Chuyển giữa 4 tab kết quả: danh sách đồ cần mua thêm, sơ đồ nối dây 2D kèm checklist từng bước, code Arduino <code>.ino</code> chuẩn chân GPIO, và hướng dẫn cài Blynk / Supabase.</p>
+                <p>
+                  Chuyển giữa 4 tab kết quả: danh sách đồ cần mua thêm, sơ đồ nối dây 2D kèm checklist từng bước, code Arduino{" "}
+                  <code>.ino</code> chuẩn chân GPIO, và hướng dẫn cài Blynk / Supabase.
+                </p>
               </li>
             </ol>
             <section className="help-faq">
               <h3>Câu hỏi thường gặp</h3>
               <ul>
-                <li><b>Quản lý / Xóa bớt đồ án ở đâu?</b> Tại màn <em>Đồ án của tôi</em>, bấm nút <b>Xóa bớt</b> ở dòng đồ án không cần nữa. Đồ án sẽ chuyển qua tab <em>Đã lưu trữ</em> và nhường ngay 1 chỗ tạo mới.</li>
-                <li><b>Tại sao Uno R3 bị chặn khi chọn Blynk / Supabase?</b> Arduino Uno R3 không có WiFi tích hợp nên không dùng được WiFi trực tiếp. Hãy đổi sang ESP8266 / ESP32 hoặc chọn chế độ Offline.</li>
+                <li>
+                  <b>Quản lý / Lưu trữ đồ án ở đâu?</b> Tại màn <em>Đồ án của tôi</em>, bấm nút <b>Lưu trữ</b> ở dòng đồ án không cần nữa.
+                  Đồ án sẽ chuyển qua tab <em>Đã lưu trữ</em> và nhường ngay 1 chỗ tạo mới.
+                </li>
+                <li>
+                  <b>Tại sao Uno R3 bị chặn khi chọn Blynk / Supabase?</b> Arduino Uno R3 không có WiFi tích hợp nên không dùng được WiFi
+                  trực tiếp. Hãy đổi sang ESP8266 / ESP32 hoặc chọn chế độ Offline.
+                </li>
               </ul>
             </section>
           </>
@@ -90,11 +123,17 @@ function HelpDialog({ isStudent, canTour, onClose }) {
           <ul className="help-steps">
             <li>
               <strong>Kho linh kiện (S-06)</strong>
-              <p>Thêm/sửa linh kiện chuẩn IOT102 và thông số chân GPIO/điện áp. Dùng <em>Lưu trữ mềm</em> khi ngừng hỗ trợ linh kiện để giữ nguyên các hồ sơ cũ.</p>
+              <p>
+                Thêm/sửa linh kiện chuẩn IOT102 và thông số chân GPIO/điện áp. Dùng <em>Lưu trữ mềm</em> khi ngừng hỗ trợ linh kiện để giữ
+                nguyên các hồ sơ cũ.
+              </p>
             </li>
             <li>
               <strong>Chủ đề &amp; Quota (S-07)</strong>
-              <p>Cập nhật chủ đề mẫu IOT102 và điều chỉnh giới hạn số đồ án hoạt động, lượt chat AI/ngày và số lần tái sinh cho toàn hệ thống.</p>
+              <p>
+                Cập nhật chủ đề mẫu IOT102 và điều chỉnh giới hạn số đồ án hoạt động, lượt chat AI/ngày và số lần tái sinh cho toàn hệ
+                thống.
+              </p>
             </li>
             <li>
               <strong>Duyệt MSSV (S-14)</strong>
@@ -119,14 +158,21 @@ function HelpDialog({ isStudent, canTour, onClose }) {
               ▶ Chạy tour tương tác
             </button>
           )}
-          <button type="button" className="btn primary" onClick={onClose}>Đã hiểu</button>
+          <button type="button" className="btn primary" onClick={onClose}>
+            Đã hiểu
+          </button>
         </div>
       </div>
     </Modal>
   );
 }
 
-const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg> : null);
+const Icon = ({ d }) =>
+  d ? (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  ) : null;
 
 /**
  * shell (ux-access.json, chosen per role in the blueprint): sidebar · rail · inbox · cockpit · topnav · tabbar.
@@ -134,6 +180,7 @@ const Icon = ({ d }) => (d ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d
  * count: { "S-07": 3 } — a number badge on a menu item (cart, favourites); flyTo() aims at the item marked target.
  */
 const BANNER_PREF_KEY = "iot102_holiday_banner_pref";
+const PARTICLES_MUTED_KEY = "iot102_particles_muted";
 
 function readBannerPref() {
   try {
@@ -145,14 +192,43 @@ function readBannerPref() {
   return "collapsed";
 }
 
+function readParticlesMutedPref() {
+  try {
+    return localStorage.getItem(PARTICLES_MUTED_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function Layout({ nav, shell = "sidebar", count = undefined }) {
   const { user, student, signOut } = useAuth();
   const { effective, isPreviewing } = useTheme();
+  const location = useLocation();
   const isMobile = useNarrow(767);
   const [open, setOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [bannerState, setBannerState] = useState(readBannerPref);
+  const [particlePref, setParticlePref] = useState(readParticlesMutedPref);
+  const [lastProjectId, setLastProjectIdState] = useState(getLastProjectId);
+
+  useEffect(() => {
+    const fromUrl = extractProjectIdFromPath(location.pathname);
+    if (fromUrl) {
+      setLastProjectId(fromUrl);
+      setLastProjectIdState(fromUrl);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onCtx = (e) => {
+      const nextId = e?.detail?.id ?? getLastProjectId();
+      setLastProjectIdState(nextId ?? null);
+    };
+    window.addEventListener("iot102:project-context", onCtx);
+    return () => window.removeEventListener("iot102:project-context", onCtx);
+  }, []);
+
   const setPersistedBanner = (next) => {
     setBannerState(next);
     try {
@@ -167,6 +243,19 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
   const isStudent = user.role === "Sinh viên";
   const isAdmin = user.role === "Quản trị viên";
   const hasHolidayBanner = Boolean(effective?.banner_enabled && effective.id !== "default");
+  const hasParticles = Boolean(effective?.particle_kind && effective.particle_kind !== "none");
+  const isWorkspaceRoute = location.pathname.startsWith("/chat-ai-spec-card") || location.pathname.startsWith("/ho-so-mach-noi-day");
+  const particlesMuted = isWorkspaceRoute ? particlePref !== "0" : particlePref === "1";
+
+  const toggleParticles = () => {
+    const next = particlesMuted ? "0" : "1";
+    setParticlePref(next);
+    try {
+      localStorage.setItem(PARTICLES_MUTED_KEY, next);
+    } catch {
+      // ignore storage write error
+    }
+  };
   // Working screens default to compact 1-line ribbon unless user explicitly expands on desktop (>= 768px)
   const showFullBanner = hasHolidayBanner && !isMobile && bannerState === "expanded";
 
@@ -176,10 +265,11 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
         const prefix = isStudent && idx < 4 ? `${idx + 1}. ` : "";
         const fullLabel = `${prefix}${n.name}`;
         const compactLabel = `${prefix}${n.short ?? n.name}`;
+        const targetPath = isStudent ? resolveStudentNavPath(n, location.pathname, lastProjectId) : n.path;
         return (
           <NavLink
             key={n.id}
-            to={n.path}
+            to={targetPath}
             title={short || isInlineTop ? n.name : undefined}
             data-tour={`nav-${n.id}`}
             data-fly-target={n.target || undefined}
@@ -203,18 +293,22 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
 
   return (
     <div className="shell" data-shell={shell} data-bottom={bottom || undefined}>
-      <HolidayEffects kind={effective?.particle_kind} variant="workspace" />
-      <a className="skip" href="#main">Tới nội dung chính</a>
+      <HolidayEffects kind={particlesMuted ? "none" : effective?.particle_kind} variant="workspace" muted={particlesMuted} />
+      <a className="skip" href="#main">
+        Tới nội dung chính
+      </a>
       <header className={`top${isInlineTop ? " top-unified" : ""}`}>
         {/* Khu vực 1: Thương hiệu & nhận diện Studio */}
         <div className="top-zone-brand">
-          <button type="button" className="icon menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>☰</button>
+          <button type="button" className="icon menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
+            ☰
+          </button>
           <span className="top-brand-mark" aria-hidden="true">
             <HolidayEmblem kind={effective?.motif_kind} size={16} />
             <HolidayHat kind={effective?.motif_kind} />
           </span>
-          <strong className="brand" title={document.title}>
-            <span className="brand-full">{document.title}</span>
+          <strong className="brand" title="IOT102 Studio">
+            <span className="brand-full">IOT102 Studio</span>
             <span className="brand-compact">IOT102</span>
           </strong>
           <span className="top-brand-tag">FPT Lab</span>
@@ -228,9 +322,7 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
         {/* Khu vực 2: Thanh điều hướng chính đóng khung ở giữa */}
         {isInlineTop ? (
           <>
-            <div className="top-zone-nav">
-              {renderNav("top-inline-nav")}
-            </div>
+            <div className="top-zone-nav">{renderNav("top-inline-nav")}</div>
             <span className="top-mobile-grow" />
           </>
         ) : (
@@ -249,8 +341,19 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
               >
                 <HolidayEmblem kind={effective?.motif_kind} size={15} />
                 <span className="holiday-admin-label">
-                  {isPreviewing ? `Xem thử: ${effective?.short_vi}` : effective?.short_vi ?? "Giao diện"}
+                  {isPreviewing ? `Xem thử: ${effective?.short_vi}` : (effective?.short_vi ?? "Giao diện")}
                 </span>
+              </button>
+            )}
+            {hasParticles && (
+              <button
+                type="button"
+                className="btn quiet sm particle-toggle-btn"
+                aria-pressed={!particlesMuted}
+                title={particlesMuted ? "Bật hiệu ứng rơi lễ hội" : "Tắt hiệu ứng rơi lễ hội"}
+                onClick={toggleParticles}
+              >
+                {particlesMuted ? "✦ Bật hiệu ứng" : "✦ Tắt hiệu ứng"}
               </button>
             )}
             <ThemeModeToggle />
@@ -272,8 +375,15 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
               {initials(user.full_name)}
               <HolidayHat kind={effective?.motif_kind} />
             </span>
-            <span className="who"><b>{user.full_name}</b><small>{user.role}</small></span>
-            {user.id && <button type="button" className="btn quiet danger-ghost sm" onClick={signOut}>Đăng xuất</button>}
+            <span className="who">
+              <b>{user.full_name}</b>
+              <small>{user.role}</small>
+            </span>
+            {user.id && (
+              <button type="button" className="btn quiet danger-ghost sm" onClick={signOut}>
+                Đăng xuất
+              </button>
+            )}
           </div>
         </div>
         <HolidayHeaderTrim kind={effective?.motif_kind} />
@@ -308,7 +418,9 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
             )}
           </section>
         )}
-        <Suspense fallback={<Loading />}><Outlet /></Suspense>
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </div>
       {helpOpen && <HelpDialog isStudent={isStudent} canTour={Boolean(student?.student_code)} onClose={() => setHelpOpen(false)} />}
       {themeOpen && isAdmin && <HolidayThemeModal onClose={() => setThemeOpen(false)} />}

@@ -6,9 +6,19 @@ import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
 import { bump, changed, shake } from "../lib/motion.js";
+import { setLastProjectId } from "../lib/project-context.js";
 import { schoolKit } from "../lib/topics.js";
 
 const formatVoltage = (v) => String(v ?? "").replace(/_/g, "/");
+
+const KIT_CATEGORIES = [
+  { id: "ALL", label: "Tất cả" },
+  { id: "SENSOR", label: "Cảm biến" },
+  { id: "ACTUATOR", label: "Chấp hành" },
+  { id: "DISPLAY", label: "Hiển thị" },
+  { id: "COMMUNICATION", label: "Giao tiếp" },
+  { id: "POWER_ACCESSORY", label: "Nguồn" },
+];
 
 const MCU_DESCRIPTIONS = {
   MCU_ARDUINO_UNO_R3: {
@@ -33,7 +43,11 @@ export default function Screen() {
   const { data: topicsData, error: topicsErr, reload: reloadTopics } = useGet("/v1/catalog/topics", ["topic_templates"]);
   const { data: compData, error: compErr, reload: reloadComps } = useGet("/v1/catalog/components", ["iot_components"]);
   const { data: quota } = useGet("/v1/quotas/me", ["projects"]);
-  const { data: workspace, loading: wsLoading, error: wsErr } = useGet(id ? `/v1/projects/${id}/workspace` : null, ["projects", "project_owned_items"]);
+  const {
+    data: workspace,
+    loading: wsLoading,
+    error: wsErr,
+  } = useGet(id ? `/v1/projects/${id}/workspace` : null, ["projects", "project_owned_items"]);
 
   const topics = topicsData?.items ?? [];
   const components = compData?.items ?? [];
@@ -48,7 +62,8 @@ export default function Screen() {
   const [extraItems, setExtraItems] = useState([]);
   const [extraName, setExtraName] = useState("");
   const [extraQty, setExtraQty] = useState(1);
-  const [kitTab, setKitTab] = useState("all");
+  const [kitTab, setKitTab] = useState("common");
+  const [kitCategory, setKitCategory] = useState("ALL");
   const [kitQuery, setKitQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
@@ -58,6 +73,7 @@ export default function Screen() {
   useEffect(() => {
     if (!workspace?.project) return;
     const p = workspace.project;
+    setLastProjectId(p.id);
     setProjectTitle(p.project_title ?? "");
     setTopicId(p.topic_template_id ? String(p.topic_template_id) : "");
     setMcuCode(p.mcu_component_code ?? "MCU_ESP32_DEVKIT_V1");
@@ -68,27 +84,20 @@ export default function Screen() {
     }
     setOwnedQty(nextMap);
     setExtraItems(Array.isArray(workspace.extra_owned_items) ? workspace.extra_owned_items : []);
-    if (p.topic_template_id) setKitTab("suggested");
   }, [workspace]);
 
-  const selectedTopic = useMemo(
-    () => topics.find((t) => String(t.id) === String(topicId)) ?? null,
-    [topics, topicId],
-  );
+  const selectedTopic = useMemo(() => topics.find((t) => String(t.id) === String(topicId)) ?? null, [topics, topicId]);
 
-  const suggestedCodes = useMemo(
-    () => new Set(schoolKit(selectedTopic).map((x) => x.code)),
-    [selectedTopic],
-  );
+  const suggestedCodes = useMemo(() => new Set(schoolKit(selectedTopic).map((x) => x.code)), [selectedTopic]);
 
   const handleTopicChange = (nextTopicId) => {
     setTopicId(nextTopicId);
     const t = topics.find((item) => String(item.id) === String(nextTopicId));
     if (!t) {
-      setKitTab("all");
+      setKitTab("common");
       return;
     }
-    setKitTab("suggested");
+    setKitTab("common");
     if (!isEdit && !projectTitle.trim()) {
       setProjectTitle(`${t.title_vi} — Nhóm IOT102`);
     }
@@ -145,21 +154,28 @@ export default function Screen() {
     setExtraItems((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const extendedCount = useMemo(() => peripherals.filter((c) => Number(c.is_common_school_issued) !== 1).length, [peripherals]);
+
   const visiblePeripherals = useMemo(() => {
     const kw = kitQuery.trim().toLowerCase();
     return peripherals.filter((c) => {
+      if (kitTab === "common") {
+        const isCommon = Number(c.is_common_school_issued) === 1;
+        const hasOwned = Number(ownedQty[c.component_code] ?? 0) > 0;
+        const isSuggested = suggestedCodes.has(c.component_code);
+        if (!isCommon && !hasOwned && !isSuggested) return false;
+      } else if (kitTab === "extended") {
+        if (Number(c.is_common_school_issued) === 1) return false;
+      }
+      if (kitCategory !== "ALL" && c.category !== kitCategory) {
+        return false;
+      }
       if (kw) {
         return `${c.name_vi} ${c.component_code} ${c.category}`.toLowerCase().includes(kw);
       }
-      if (kitTab === "suggested" && suggestedCodes.size > 0) {
-        return suggestedCodes.has(c.component_code) || Number(ownedQty[c.component_code] ?? 0) > 0;
-      }
-      if (kitTab === "owned") {
-        return Number(ownedQty[c.component_code] ?? 0) > 0;
-      }
       return true;
     });
-  }, [peripherals, kitTab, kitQuery, suggestedCodes, ownedQty]);
+  }, [peripherals, kitTab, kitCategory, kitQuery, suggestedCodes, ownedQty]);
 
   const activeFull = !isEdit && quota && quota.usage.active_projects >= quota.limits.max_active_projects;
   const unoWifiConflict = mcuCode === "MCU_ARDUINO_UNO_R3" && connectivity !== "OFFLINE";
@@ -183,20 +199,26 @@ export default function Screen() {
     setBusy(true);
     try {
       let targetId = id;
+      const cleanTitle = projectTitle.trim();
       if (isEdit) {
         await api.put(`/v1/projects/${id}/owned-items`, {
+          project_title: cleanTitle,
           mcu_component_code: mcuCode,
           items: ownedPayload,
           extra_owned_items: extraItems,
         });
+        if (cleanTitle !== (workspace?.project?.project_title ?? "").trim()) {
+          await api.patch(`/v1/projects/${id}/title`, { project_title: cleanTitle }).catch(() => {});
+        }
         await api.patch(`/v1/projects/${id}/spec-card`, {
           mcu_component_code: mcuCode,
           connectivity_mode: connectivity,
         });
-        toast("Đã cập nhật linh kiện trường phát sẵn có");
+        setLastProjectId(targetId);
+        toast("Đã cập nhật thông tin & linh kiện trường phát sẵn có");
       } else {
         const res = await api.post("/v1/projects/init", {
-          project_title: projectTitle.trim(),
+          project_title: cleanTitle,
           topic_template_id: topicId ? Number(topicId) : null,
           mcu_component_code: mcuCode,
           connectivity_mode: connectivity,
@@ -204,6 +226,7 @@ export default function Screen() {
           extra_owned_items: extraItems,
         });
         targetId = res.project.id;
+        setLastProjectId(targetId);
         toast("Đã khởi tạo đồ án IOT102 thành công");
       }
       setSavedOk(true);
@@ -234,7 +257,10 @@ export default function Screen() {
         <div className="row-actions">
           {quota && (
             <span className="tag">
-              Hoạt động: <strong>{quota.usage.active_projects}/{quota.limits.max_active_projects}</strong>
+              Hoạt động:{" "}
+              <strong>
+                {quota.usage.active_projects}/{quota.limits.max_active_projects}
+              </strong>
             </span>
           )}
           <button type="button" className="btn quiet" onClick={() => go("/do-an-cua-toi")}>
@@ -297,7 +323,6 @@ export default function Screen() {
               placeholder="Ví dụ: Nhà thông minh chống cháy"
               aria-invalid={Boolean(err)}
               required
-              disabled={isEdit}
             />
           </label>
 
@@ -335,7 +360,7 @@ export default function Screen() {
                   <div className="fn-head">
                     <strong>{m.name_vi}</strong>
                     <span className={`tag ${active ? "status-ok" : ""}`}>
-                      {active ? "✓ Đang chọn" : meta?.badge ?? formatVoltage(m.operating_voltage)}
+                      {active ? "✓ Đang chọn" : (meta?.badge ?? formatVoltage(m.operating_voltage))}
                     </span>
                   </div>
                   <small className="muted">{meta?.note ?? m.specs_summary}</small>
@@ -350,18 +375,10 @@ export default function Screen() {
             <strong>Cảnh báo: Arduino Uno R3 không có WiFi tích hợp</strong>
             <span>Hãy chọn ESP8266 / ESP32 hoặc đổi sang chế độ Offline.</span>
             <div className="row-actions" style={{ marginTop: "4px", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="btn primary sm"
-                onClick={() => setMcuCode("MCU_ESP32_DEVKIT_V1")}
-              >
+              <button type="button" className="btn primary sm" onClick={() => setMcuCode("MCU_ESP32_DEVKIT_V1")}>
                 Đổi sang ESP32
               </button>
-              <button
-                type="button"
-                className="btn quiet sm"
-                onClick={() => setConnectivity("OFFLINE")}
-              >
+              <button type="button" className="btn quiet sm" onClick={() => setConnectivity("OFFLINE")}>
                 Đổi sang Offline
               </button>
             </div>
@@ -369,55 +386,63 @@ export default function Screen() {
         )}
 
         <section className="setup-section" data-tour="owned-kit">
-          <div className="list-toolbar">
-            <div>
-              <strong>5. Linh kiện trường phát sẵn có (đã chọn: {selectedOwnedCount} loại)</strong>
-              <small className="muted" style={{ display: "block" }}>
-                {selectedTopic
-                  ? `Đang gợi ý bộ đồ mẫu cho "${selectedTopic.title_vi}". Chuyển sang "Tất cả" để tìm thêm.`
-                  : "Bấm + để khai báo món đã có sẵn (giúp AI ưu tiên dùng lại 0đ)."}
-              </small>
-            </div>
-            <div className="toolbar-filters">
-              <div className="seg-tabs" role="tablist" aria-label="Lọc linh kiện sẵn có">
-                {suggestedCodes.size > 0 && (
+          <div className="kit-filter-bar">
+            <div className="list-toolbar">
+              <div>
+                <strong>5. Linh kiện trường phát / nhóm đã có sẵn (đã chọn: {selectedOwnedCount} loại)</strong>
+                <small className="muted" style={{ display: "block" }}>
+                  {selectedTopic
+                    ? `Đang ưu tiên bộ Kit FPT phổ biến & gợi ý cho "${selectedTopic.title_vi}". Chọn tab Mở rộng hoặc Tất cả để tìm thêm.`
+                    : "Bấm + để khai báo món đã có sẵn (giúp AI ưu tiên dùng lại 0đ)."}
+                </small>
+              </div>
+              <div className="toolbar-filters">
+                <div className="seg-tabs kit-tier-tabs" role="tablist" aria-label="Phân loại nhóm linh kiện">
                   <button
                     type="button"
                     role="tab"
                     className="seg-tab"
-                    aria-selected={kitTab === "suggested"}
-                    onClick={() => setKitTab("suggested")}
+                    aria-selected={kitTab === "common"}
+                    onClick={() => setKitTab("common")}
                   >
-                    Gợi ý chủ đề
+                    Kit FPT phổ biến
                   </button>
-                )}
-                <button
-                  type="button"
-                  role="tab"
-                  className="seg-tab"
-                  aria-selected={kitTab === "owned"}
-                  onClick={() => setKitTab("owned")}
-                >
-                  Đã chọn ({selectedOwnedCount})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  className="seg-tab"
-                  aria-selected={kitTab === "all"}
-                  onClick={() => setKitTab("all")}
-                >
-                  Tất cả ({peripherals.length})
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className="seg-tab"
+                    aria-selected={kitTab === "extended"}
+                    onClick={() => setKitTab("extended")}
+                  >
+                    Mở rộng ({extendedCount})
+                  </button>
+                  <button type="button" role="tab" className="seg-tab" aria-selected={kitTab === "all"} onClick={() => setKitTab("all")}>
+                    Tất cả ({peripherals.length})
+                  </button>
+                </div>
+                <input
+                  type="search"
+                  className="compact-search"
+                  value={kitQuery}
+                  onChange={(e) => setKitQuery(e.target.value)}
+                  placeholder="Tìm tên hoặc mã linh kiện..."
+                  aria-label="Tìm linh kiện"
+                />
               </div>
-              <input
-                type="search"
-                className="compact-search"
-                value={kitQuery}
-                onChange={(e) => setKitQuery(e.target.value)}
-                placeholder="Tìm nhanh cảm biến, relay..."
-                aria-label="Tìm linh kiện"
-              />
+            </div>
+
+            <div className="chip-row" style={{ marginTop: "8px" }}>
+              {KIT_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`btn sm ${kitCategory === cat.id ? "primary" : "quiet"}`}
+                  aria-pressed={kitCategory === cat.id}
+                  onClick={() => setKitCategory(cat.id)}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -425,23 +450,24 @@ export default function Screen() {
             <div className="ext5v-question-copy">
               <strong>Nhóm đã có nguồn 5V ngoài chưa?</strong>
               <small className="muted">
-                Hầu hết đồ án dùng LCD, Servo, Relay hay Siêu âm cần nguồn phụ 5V (Adapter 5V-2A, sạc dự phòng 5V cắt dây hoặc pin 18650 kèm mạch hạ áp).
+                Hầu hết đồ án dùng LCD, Servo, Relay hay Siêu âm cần nguồn phụ 5V (Adapter 5V-2A, sạc dự phòng 5V cắt dây hoặc pin 18650 kèm
+                mạch hạ áp).
               </small>
             </div>
             <div className="ext5v-question-actions">
               <button
                 type="button"
-                className={`btn sm ${Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) === 0 ? "primary" : "quiet"}`}
-                aria-pressed={Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) === 0}
+                className={`btn sm ${Number(ownedQty.PWR_EXT_5V_2A ?? 0) === 0 ? "primary" : "quiet"}`}
+                aria-pressed={Number(ownedQty.PWR_EXT_5V_2A ?? 0) === 0}
                 onClick={() => setQty("PWR_EXT_5V_2A", 0)}
               >
                 Chưa có (tính mua thêm)
               </button>
               <button
                 type="button"
-                className={`btn sm ${Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) > 0 ? "primary" : "quiet"}`}
-                aria-pressed={Number(ownedQty["PWR_EXT_5V_2A"] ?? 0) > 0}
-                onClick={() => setQty("PWR_EXT_5V_2A", Math.max(1, Number(ownedQty["PWR_EXT_5V_2A"] ?? 0)))}
+                className={`btn sm ${Number(ownedQty.PWR_EXT_5V_2A ?? 0) > 0 ? "primary" : "quiet"}`}
+                aria-pressed={Number(ownedQty.PWR_EXT_5V_2A ?? 0) > 0}
+                onClick={() => setQty("PWR_EXT_5V_2A", Math.max(1, Number(ownedQty.PWR_EXT_5V_2A ?? 0)))}
               >
                 Đã có sẵn (0 đ)
               </button>
@@ -461,7 +487,9 @@ export default function Screen() {
                     <small className="muted kit-row-meta">
                       <span className="kit-volt">{formatVoltage(c.operating_voltage)}</span>
                       <span className={Number(c.reference_price_vnd) > 0 ? "kit-price" : "kit-price none"}>
-                        {Number(c.reference_price_vnd) > 0 ? `khoảng ${Number(c.reference_price_vnd).toLocaleString("vi-VN")} đ` : "chưa có giá"}
+                        {Number(c.reference_price_vnd) > 0
+                          ? `khoảng ${Number(c.reference_price_vnd).toLocaleString("vi-VN")} đ`
+                          : "chưa có giá"}
                       </span>
                       {isSuggested && <span className="tag status-info kit-suggest-badge">Gợi ý</span>}
                     </small>
@@ -504,8 +532,13 @@ export default function Screen() {
               );
             })}
             {visiblePeripherals.length === 0 && (
-              <div className="muted" style={{ gridColumn: "1 / -1", padding: "12px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                <span>Không thấy linh kiện phù hợp trong kho chuẩn — thử chuyển sang tab <b>Tất cả</b></span>
+              <div
+                className="muted"
+                style={{ gridColumn: "1 / -1", padding: "12px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
+              >
+                <span>
+                  Không thấy linh kiện phù hợp trong kho chuẩn — thử chuyển sang tab <b>Tất cả</b>
+                </span>
                 {kitQuery.trim().length >= 2 && (
                   <button type="button" className="btn quiet sm" onClick={() => addExtraItem(kitQuery.trim(), 1)}>
                     + Thêm &ldquo;{kitQuery.trim()}&rdquo; vào đồ dư ngoài danh sách
@@ -521,7 +554,8 @@ export default function Screen() {
             <div>
               <strong>6. Linh kiện ngoài danh sách (đồ dư khóa trước để lại / đồ cá nhân)</strong>
               <small className="muted" style={{ display: "block" }}>
-                Nếu trong hộp kit có món không nằm ở danh sách trên (VD: OLED 0.96&quot;, MAX30102, HC-05...), ghi thêm vào đây để AI lưu ý &amp; tư vấn thay thế.
+                Nếu trong hộp kit có món không nằm ở danh sách trên (VD: OLED 0.96&quot;, MAX30102, HC-05...), ghi thêm vào đây để AI lưu ý
+                &amp; tư vấn thay thế.
               </small>
             </div>
             <span className="tag">Đồ ngoài: {extraItems.length}</span>
@@ -560,12 +594,7 @@ export default function Screen() {
               {extraItems.map((it, idx) => (
                 <span key={it.name_vi} className="tag status-info" style={{ gap: "6px", display: "inline-flex", alignItems: "center" }}>
                   {it.name_vi} (x{it.qty_owned})
-                  <button
-                    type="button"
-                    className="chip-del-btn"
-                    aria-label={`Xóa ${it.name_vi}`}
-                    onClick={() => removeExtraItem(idx)}
-                  >
+                  <button type="button" className="chip-del-btn" aria-label={`Xóa ${it.name_vi}`} onClick={() => removeExtraItem(idx)}>
                     ×
                   </button>
                 </span>
@@ -574,7 +603,11 @@ export default function Screen() {
           )}
         </section>
 
-        {err && <p className="error" role="alert">{err}</p>}
+        {err && (
+          <p className="error" role="alert">
+            {err}
+          </p>
+        )}
       </form>
     </main>
   );
