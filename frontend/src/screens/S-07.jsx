@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { DataTable } from "../components/DataTable.jsx";
 import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
 import { HolidayThemeModal } from "../components/HolidayThemeModal.jsx";
+import { SchoolKitBuilder, SuggestedFunctionsBuilder } from "../components/JsonVisualBuilders.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { RecordForm } from "../components/RecordForm.jsx";
 import { toast } from "../components/Toast.jsx";
@@ -12,13 +13,24 @@ import { useGet } from "../lib/data.js";
 import { changed, shake } from "../lib/motion.js";
 import { useTheme } from "../lib/theme.jsx";
 
+const TOPIC_ENUM_LABELS = {
+  status: {
+    ACTIVE: "Đang mở",
+    ARCHIVED: "Đã ẩn",
+  },
+};
+
 const COLUMNS = [
   { name: "topic_slug", label: "Mã chủ đề", render: (r) => <span className="mono">{r.topic_slug}</span> },
   { name: "title_vi", label: "Tên chủ đề" },
   {
     name: "status",
     label: "Trạng thái",
-    render: (r) => <span className={`tag ${r.status === "ACTIVE" ? "status-ok" : "status-muted"}`}>{r.status}</span>,
+    render: (r) => (
+      <span className={`tag ${r.status === "ACTIVE" ? "status-ok" : "status-muted"}`}>
+        {TOPIC_ENUM_LABELS.status[r.status] ?? r.status}
+      </span>
+    ),
   },
   { name: "description_vi", label: "Mô tả đề tài" },
 ];
@@ -26,8 +38,6 @@ const FIELDS = [
   { name: "topic_slug", label: "Mã chủ đề" },
   { name: "title_vi", label: "Tên chủ đề" },
   { name: "description_vi", label: "Mô tả đề tài" },
-  { name: "default_school_kit_json", label: "Linh kiện trường thường phát" },
-  { name: "suggested_functions_json", label: "Chức năng gợi ý mẫu" },
   { name: "status", label: "Trạng thái" },
 ];
 
@@ -35,9 +45,19 @@ export default function Screen() {
   const { can } = useAuth();
   const { effective, config } = useTheme();
   const [edit, setEdit] = useState(null); // null | {} (new) | row
+  const [kitJson, setKitJson] = useState("[]");
+  const [funcsJson, setFuncsJson] = useState("[]");
   const [quotaOpen, setQuotaOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const { data: quotaData, reload: reloadQuota } = useGet("/v1/quotas/me", ["system_quotas"]);
+  const { data: compData } = useGet("/v1/catalog/components", ["iot_components"]);
+  const components = compData?.items ?? [];
+
+  const openEdit = (row) => {
+    setKitJson(row?.default_school_kit_json ?? "[]");
+    setFuncsJson(row?.suggested_functions_json ?? "[]");
+    setEdit(row);
+  };
 
   const [maxProjects, setMaxProjects] = useState("5");
   const [maxGenerations, setMaxGenerations] = useState("5");
@@ -100,7 +120,7 @@ export default function Screen() {
             </button>
           )}
           {can("create", "topic_templates") && (
-            <button type="button" className="btn primary" onClick={() => setEdit({})}>
+            <button type="button" className="btn primary" onClick={() => openEdit({})}>
               Thêm chủ đề mẫu
             </button>
           )}
@@ -123,15 +143,9 @@ export default function Screen() {
         <div className="quota-pill quota-pill-theme">
           <div className="quota-pill-meta">
             <span>Giao diện lễ hội</span>
-            <small className="muted">
-              {config?.mode === "auto" ? "Tự động theo lịch" : "Admin chọn thủ công"}
-            </small>
+            <small className="muted">{config?.mode === "auto" ? "Tự động theo lịch" : "Admin chọn thủ công"}</small>
           </div>
-          <button
-            type="button"
-            className="btn quiet sm quota-theme-btn"
-            onClick={() => setThemeOpen(true)}
-          >
+          <button type="button" className="btn quiet sm quota-theme-btn" onClick={() => setThemeOpen(true)}>
             <HolidayEmblem kind={effective?.motif_kind} size={15} />
             <strong>{effective?.short_vi ?? "Mặc định"}</strong>
           </button>
@@ -142,12 +156,13 @@ export default function Screen() {
         table="topic_templates"
         columns={COLUMNS}
         filters={["status"]}
+        enumLabels={TOPIC_ENUM_LABELS}
         empty='Chưa có chủ đề mẫu nào. Bấm "Thêm chủ đề mẫu" để tạo bộ gợi ý cho sinh viên.'
         error="Chưa tải được danh mục chủ đề mẫu hoặc cấu hình Quota. Bấm Thử lại."
         actions={(row) => (
           <>
             {can("update", "topic_templates") && (
-              <button type="button" className="btn quiet" onClick={() => setEdit(row)}>
+              <button type="button" className="btn quiet" onClick={() => openEdit(row)}>
                 Chỉnh sửa chủ đề
               </button>
             )}
@@ -161,10 +176,14 @@ export default function Screen() {
             fields={FIELDS}
             item={edit.id ? edit : undefined}
             initial={edit}
+            fixed={{ default_school_kit_json: kitJson, suggested_functions_json: funcsJson }}
             submit={edit.id ? "Lưu cập nhật" : "Thêm chủ đề mẫu"}
             done={() => setEdit(null)}
             onCancel={() => setEdit(null)}
-          />
+          >
+            <SchoolKitBuilder components={components} value={kitJson} onChange={setKitJson} />
+            <SuggestedFunctionsBuilder value={funcsJson} onChange={setFuncsJson} />
+          </RecordForm>
         </Modal>
       )}
       {quotaOpen && (
@@ -172,35 +191,21 @@ export default function Screen() {
           <form ref={quotaFormRef} onSubmit={saveQuota} noValidate style={{ display: "grid", gap: "12px" }}>
             <label className="field">
               <span>Số Project tối đa mỗi tài khoản (1–50)</span>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={maxProjects}
-                onChange={(e) => setMaxProjects(e.target.value)}
-              />
+              <input type="number" min={1} max={50} value={maxProjects} onChange={(e) => setMaxProjects(e.target.value)} />
             </label>
             <label className="field">
               <span>Số lần sinh giải pháp tối đa mỗi Project (1–20)</span>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={maxGenerations}
-                onChange={(e) => setMaxGenerations(e.target.value)}
-              />
+              <input type="number" min={1} max={20} value={maxGenerations} onChange={(e) => setMaxGenerations(e.target.value)} />
             </label>
             <label className="field">
               <span>Số tin nhắn AI tối đa mỗi ngày (5–500)</span>
-              <input
-                type="number"
-                min={5}
-                max={500}
-                value={maxChats}
-                onChange={(e) => setMaxChats(e.target.value)}
-              />
+              <input type="number" min={5} max={500} value={maxChats} onChange={(e) => setMaxChats(e.target.value)} />
             </label>
-            {quotaErr && <p className="error" role="alert">{quotaErr}</p>}
+            {quotaErr && (
+              <p className="error" role="alert">
+                {quotaErr}
+              </p>
+            )}
             <div className="row-actions" style={{ justifyContent: "flex-end" }}>
               <button type="button" className="btn quiet" onClick={() => setQuotaOpen(false)}>
                 Hủy

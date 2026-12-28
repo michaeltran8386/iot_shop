@@ -1,13 +1,19 @@
 // S-01 Đăng nhập — Portal đăng nhập sinh động theo phong cách hiện đại (Brand Showcase tự động + Thẻ nổi + Interactive Preview)
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm.jsx";
 import { AuthPortalBg, BrandLogoMark } from "../components/AuthPortalChrome.jsx";
 import { GoogleButton } from "../components/GoogleButton.jsx";
 import { HolidayEffects } from "../components/HolidayEffects.jsx";
 import { HolidayEmblem } from "../components/HolidayMotifs.jsx";
 import { ThemeModeToggle } from "../components/ThemeModeToggle.jsx";
+import { toast } from "../components/Toast.jsx";
+import { api } from "../lib/api.js";
+import { STUDENT_CODE_PATH, useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../lib/theme.jsx";
+import access from "../ux-access.json";
+
+const DEMO_PW = "Demo@2026";
 
 const DEMO_ACCOUNTS = [
   {
@@ -90,10 +96,22 @@ function ShowcaseDeck({ slideId, autoPlay, paused, onPauseChange, onSelectSlide 
                 <span className="showcase-mini-chip">0/32 bước</span>
               </div>
               <div className="showcase-wire-row">
-                <span className="showcase-wire-tag"><i style={{ background: "#dc2626" }} />+5V* Nguồn ngoài</span>
-                <span className="showcase-wire-tag"><i style={{ background: "#ea580c" }} />+3V3</span>
-                <span className="showcase-wire-tag"><i style={{ background: "#171717" }} />−GND chung</span>
-                <span className="showcase-wire-tag"><i style={{ background: "#16a34a" }} />Rơ-le NO → Quạt</span>
+                <span className="showcase-wire-tag">
+                  <i style={{ background: "#dc2626" }} />
+                  +5V* Nguồn ngoài
+                </span>
+                <span className="showcase-wire-tag">
+                  <i style={{ background: "#ea580c" }} />
+                  +3V3
+                </span>
+                <span className="showcase-wire-tag">
+                  <i style={{ background: "#171717" }} />
+                  −GND chung
+                </span>
+                <span className="showcase-wire-tag">
+                  <i style={{ background: "#16a34a" }} />
+                  Rơ-le NO → Quạt
+                </span>
               </div>
             </div>
           </div>
@@ -109,7 +127,8 @@ function ShowcaseDeck({ slideId, autoPlay, paused, onPauseChange, onSelectSlide 
               &ldquo;Nhiệt độ DHT11 &gt; 32°C thì bật quạt qua Rơ-le, có khói MQ-2 thì hú còi Buzzer.&rdquo;
             </div>
             <div className="showcase-chat-bubble ai">
-              <strong>AI IOT102:</strong> Đã chốt 2 chức năng trên <code>ESP8266</code>, tái sử dụng toàn bộ cảm biến trường phát và tự gắn <strong>Nguồn phụ 5V-2A</strong> an toàn.
+              <strong>AI IOT102:</strong> Đã chốt 2 chức năng trên <code>ESP8266</code>, tái sử dụng toàn bộ cảm biến trường phát và tự gắn{" "}
+              <strong>Nguồn phụ 5V-2A</strong> an toàn.
             </div>
             <div className="showcase-spec-preview">
               <div className="showcase-spec-copy">
@@ -153,11 +172,15 @@ void loop() {
 
 export default function Screen() {
   const { effective } = useTheme();
+  const { signIn } = useAuth();
+  const go = useNavigate();
   const [preset, setPreset] = useState(null);
   const [selectedDemo, setSelectedDemo] = useState(null);
+  const [demoBusy, setDemoBusy] = useState(null);
   const [slideId, setSlideId] = useState("hardware");
   const [autoPlay, setAutoPlay] = useState(true);
   const [paused, setPaused] = useState(false);
+  const showDemoAccounts = /** @type {any} */ (import.meta).env?.VITE_HIDE_DEMO_ACCOUNTS !== "1";
 
   useEffect(() => {
     if (!autoPlay || paused) return undefined;
@@ -181,6 +204,22 @@ export default function Screen() {
   const handlePickDemo = (acc) => {
     setSelectedDemo(acc.email);
     setPreset({ email: acc.email, password: acc.pass, tick: Date.now() });
+  };
+
+  const handleQuickDemoLogin = async (acc) => {
+    if (demoBusy) return;
+    setDemoBusy(acc.email);
+    setSelectedDemo(acc.email);
+    try {
+      const res = await api.post("/auth/login", { email: acc.email, password: acc.pass ?? DEMO_PW });
+      signIn(res, true);
+      const home = res.student && !res.student.student_code ? STUDENT_CODE_PATH : (access.roles[res.user?.role]?.home ?? "/");
+      go(home);
+    } catch (err) {
+      toast(err);
+    } finally {
+      setDemoBusy(null);
+    }
   };
 
   return (
@@ -208,7 +247,8 @@ export default function Screen() {
             Từ ý tưởng đến mạch chạy thật, <span className="portal-hero-accent">chuẩn chân ngay lần đầu.</span>
           </h2>
           <p className="portal-hero-sub portal-anim-3">
-            Chat AI chốt chức năng theo bộ kit trường phát, sinh sơ đồ cắm Breadboard 2D từng chân và xuất code <code>.ino</code> sẵn sàng nạp mạch.
+            Chat AI chốt chức năng theo bộ kit trường phát, sinh sơ đồ cắm Breadboard 2D từng chân và xuất code <code>.ino</code> sẵn sàng
+            nạp mạch.
           </p>
 
           <div className="portal-anim-4">
@@ -265,35 +305,45 @@ export default function Screen() {
             Tạo tài khoản Sinh viên mới
           </Link>
 
-          <section className="demo-profile-box" aria-label="Đăng nhập nhanh bằng tài khoản mẫu">
-            <div className="demo-profile-head">
-              <span>Đăng nhập nhanh (test đồng đội)</span>
-              <code>MK: Demo@2026</code>
-            </div>
-            <div className="demo-profile-grid">
-              {DEMO_ACCOUNTS.map((acc) => {
-                const isSelected = selectedDemo === acc.email;
-                return (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    className={`demo-profile-tile ${isSelected ? "selected" : ""}`}
-                    onClick={() => handlePickDemo(acc)}
-                  >
-                    <span className={`demo-avatar ${acc.tone}`} aria-hidden="true">
-                      {acc.initials}
-                    </span>
-                    <span className="demo-tile-meta">
-                      <strong>{acc.fullName}</strong>
-                      <span className="demo-tile-role">{acc.role}</span>
-                      <code>{acc.email}</code>
-                    </span>
-                    <span className="demo-tile-action">{isSelected ? "Đã điền" : "Chọn"}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          {showDemoAccounts && (
+            <section className="demo-profile-box demo-strip" aria-label="Đăng nhập nhanh bằng tài khoản mẫu">
+              <div className="demo-profile-head">
+                <span>Đăng nhập nhanh 1 chạm (test đồng đội)</span>
+                <code>MK: {DEMO_PW}</code>
+              </div>
+              <div className="demo-profile-grid">
+                {DEMO_ACCOUNTS.map((acc) => {
+                  const isSelected = selectedDemo === acc.email;
+                  const isLoggingIn = demoBusy === acc.email;
+                  return (
+                    <div key={acc.email} className={`demo-profile-tile ${isSelected ? "selected" : ""}`}>
+                      <span className={`demo-avatar ${acc.tone}`} aria-hidden="true">
+                        {acc.initials}
+                      </span>
+                      <span className="demo-tile-meta">
+                        <strong>{acc.fullName}</strong>
+                        <span className="demo-tile-role">{acc.role}</span>
+                        <code>{acc.email}</code>
+                      </span>
+                      <div className="row-actions" style={{ gap: "6px" }}>
+                        <button type="button" className="btn quiet sm" disabled={Boolean(demoBusy)} onClick={() => handlePickDemo(acc)}>
+                          {isSelected ? "Đã điền" : "Điền"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn primary sm"
+                          disabled={Boolean(demoBusy)}
+                          onClick={() => handleQuickDemoLogin(acc)}
+                        >
+                          {isLoggingIn ? "Đang vào..." : "Vào ngay"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </section>
       </div>
     </main>

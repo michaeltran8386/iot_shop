@@ -177,13 +177,13 @@ function drawSunBubble(ctx, p, color) {
 }
 
 /**
- * @param {{ kind?: string, variant?: "portal" | "workspace" }} props
+ * @param {{ kind?: string, variant?: "portal" | "workspace", muted?: boolean }} props
  */
-export function HolidayEffects({ kind = "none", variant = "portal" }) {
+export function HolidayEffects({ kind = "none", variant = "portal", muted = false }) {
   const canvasRef = useRef(/** @type {HTMLCanvasElement | null} */ (null));
 
   useEffect(() => {
-    if (!kind || kind === "none" || reduced()) return undefined;
+    if (muted || !kind || kind === "none" || reduced()) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext("2d");
@@ -263,13 +263,8 @@ export function HolidayEffects({ kind = "none", variant = "portal" }) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", syncSize);
     };
-  }, [kind, variant]);
+  }, [kind, variant, muted]);
 
-  if (!kind || kind === "none" || reduced()) return null;
-  return (
-    <canvas
-      ref={canvasRef}
-      className={`holiday-effects-canvas ${variant === "workspace" ? "is-workspace" : ""}`}
-    />
-  );
+  if (muted || !kind || kind === "none" || reduced()) return null;
+  return <canvas ref={canvasRef} className={`holiday-effects-canvas ${variant === "workspace" ? "is-workspace" : ""}`} />;
 }

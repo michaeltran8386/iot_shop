@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Modal } from "../components/Modal.jsx";
 import { MarkdownText } from "../components/MarkdownText.jsx";
 import { useFlip } from "../components/Motion.jsx";
+import { TeamShareModal } from "../components/TeamShareModal.jsx";
 
 const STATUS_LABEL_VI = {
   DRAFT: "Nháp",
@@ -17,6 +18,7 @@ import { toast } from "../components/Toast.jsx";
 import { api } from "../lib/api.js";
 import { useGet } from "../lib/data.js";
 import { bump, changed, shake } from "../lib/motion.js";
+import { getLastProjectId, setLastProjectId } from "../lib/project-context.js";
 import { suggestedFunctions } from "../lib/topics.js";
 
 const CHAT_WIDTH_KEY = "iot102_chat_width_px";
@@ -39,7 +41,7 @@ const DEFAULT_PROMPTS = [
   "Có người PIR thì bật đèn LED",
   "Đo nhiệt độ DHT11 > 32°C bật quạt",
   "Quẹt thẻ RFID mở cửa servo SG90",
-  "Gắn camera AI nhận diện khuôn mặt",
+  "Đất khô dưới 40% tự bật bơm tưới cây qua Rơ-le",
 ];
 
 function parseJson(raw, fallback) {
@@ -67,20 +69,44 @@ export default function Screen() {
   const go = useNavigate();
 
   const { data: listData, loading: listLoading, error: listErr, reload: reloadList } = useGet("/projects?size=50", ["projects"]);
+  const { data: sharedRes } = useGet("/v1/projects/shared-with-me", ["projects"]);
   const { data: compData } = useGet("/v1/catalog/components", ["iot_components"]);
   const { data: quota, reload: reloadQuota } = useGet("/v1/quotas/me", ["projects", "chat_messages"]);
 
-  const projects = listData?.items ?? [];
+  const projects = useMemo(() => {
+    const ownList = listData?.items ?? [];
+    const sharedList = sharedRes?.items ?? [];
+    const byId = new Map();
+    for (const p of ownList) {
+      if (p?.id != null) byId.set(p.id, p);
+    }
+    for (const p of sharedList) {
+      if (p?.id != null && !byId.has(p.id)) byId.set(p.id, p);
+    }
+    return [...byId.values()];
+  }, [listData, sharedRes]);
+
   const activeId = useMemo(() => {
-    if (id) return Number(id);
+    if (id) {
+      const parsed = Number(id);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+    const remembered = getLastProjectId();
+    if (remembered && projects.some((p) => p.id === remembered)) return remembered;
     const active = projects.find((p) => p.status !== "ARCHIVED") ?? projects[0];
     return active?.id ?? null;
   }, [id, projects]);
 
-  const { data: workspace, loading: wsLoading, error: wsErr, reload: reloadWs } = useGet(
-    activeId ? `/v1/projects/${activeId}/workspace` : null,
-    ["projects", "chat_messages", "project_owned_items"],
-  );
+  useEffect(() => {
+    if (activeId) setLastProjectId(activeId);
+  }, [activeId]);
+
+  const {
+    data: workspace,
+    loading: wsLoading,
+    error: wsErr,
+    reload: reloadWs,
+  } = useGet(activeId ? `/v1/projects/${activeId}/workspace` : null, ["projects", "chat_messages", "project_owned_items"]);
 
   const components = compData?.items ?? [];
   const compMap = useMemo(() => new Map(components.map((c) => [c.component_code, c])), [components]);
@@ -91,12 +117,23 @@ export default function Screen() {
   const [chatErr, setChatErr] = useState(null);
   const [unmetNotice, setUnmetNotice] = useState([]);
   const [hwResult, setHwResult] = useState(null);
+  const [liveCheck, setLiveCheck] = useState(null);
   const [hwModalOpen, setHwModalOpen] = useState(false);
   const [hwBusy, setHwBusy] = useState(false);
   const [genBusy, setGenBusy] = useState(false);
   const [genConfirmOpen, setGenConfirmOpen] = useState(false);
   const [detailModal, setDetailModal] = useState(null);
+  const [ioSearch, setIoSearch] = useState("");
   const [ownedModalOpen, setOwnedModalOpen] = useState(false);
+  const [ownedDraft, setOwnedDraft] = useState([]);
+  const [addOwnedCode, setAddOwnedCode] = useState("");
+  const [ownedSaving, setOwnedSaving] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [renameModalOpen, setRenameModalOpen] = useState(false);
+  const [renameTitle, setRenameTitle] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [mobilePane, setMobilePane] = useState("spec");
+  const [hasUnreadSpecUpdate, setHasUnreadSpecUpdate] = useState(false);
   const [chatWidth, setChatWidth] = useState(readSavedChatWidth);
   const [resizing, setResizing] = useState(false);
 
@@ -104,6 +141,7 @@ export default function Screen() {
   const chatWidthRef = useRef(chatWidth);
   chatWidthRef.current = chatWidth;
   const chatFormRef = useRef(null);
+  const promptInputRef = useRef(null);
   const chatScrollRef = useRef(null);
   const specBoxRef = useRef(null);
   const specGridRef = useRef(null);
@@ -115,7 +153,11 @@ export default function Screen() {
   const ownedSet = useMemo(() => new Set(ownedItems.filter((o) => o.qty_owned > 0).map((o) => o.component_code)), [ownedItems]);
 
   const specCard = useMemo(() => parseJson(project?.spec_card_json, { functions: [], required_components_tally: [] }), [project]);
-  const functions = Array.isArray(specCard.functions) ? specCard.functions : [];
+  const functions = useMemo(() => (Array.isArray(specCard.functions) ? specCard.functions : []), [specCard]);
+  const liveCheckSignature =
+    activeId && functions.some((f) => f.enabled !== false)
+      ? `${activeId}|${project?.mcu_component_code ?? ""}|${project?.connectivity_mode ?? ""}|${ownedItems.length}|${JSON.stringify(functions)}`
+      : "";
   useFlip(specGridRef, [functions.length, functions.map((f) => `${f.func_id}:${f.enabled}`).join(",")]);
   const extraOwnedItems = Array.isArray(workspace?.extra_owned_items)
     ? workspace.extra_owned_items
@@ -132,6 +174,35 @@ export default function Screen() {
     const el = chatScrollRef.current;
     if (el && (messages.length > 0 || chatBusy)) el.scrollTop = el.scrollHeight;
   }, [messages.length, chatBusy]);
+
+  useEffect(() => {
+    setLiveCheck(null);
+    if (!liveCheckSignature || !activeId) {
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.post(`/v1/projects/${activeId}/validate-hardware`, {});
+        if (!cancelled) {
+          setLiveCheck({ ok: true, metrics: res.metrics, bom: res.bom, wiring: res.wiring_preview });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setLiveCheck({
+            ok: false,
+            message: err?.message ?? "Xung đột phần cứng",
+            code: err?.data?.code,
+            options: err?.data?.resolution_options ?? [],
+          });
+        }
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeId, liveCheckSignature]);
 
   const updateChatWidth = (next) => {
     const maxAllowed = gridRef.current
@@ -188,7 +259,10 @@ export default function Screen() {
 
   const isLockedGenerated = project?.status === "GENERATED";
   const isArchived = project?.status === "ARCHIVED";
-  const canEditSpec = Boolean(project) && ["DRAFT", "EDITING"].includes(project.status);
+  const accessRole = workspace?.access_role ?? project?.access_role ?? "OWNER";
+  const isOwner = !workspace?.access_role || workspace.access_role === "OWNER";
+  const isViewer = accessRole === "VIEWER";
+  const canEditSpec = Boolean(project) && ["DRAFT", "EDITING"].includes(project.status) && !isViewer;
   const unoWifiConflict = project?.mcu_component_code === "MCU_ARDUINO_UNO_R3" && project?.connectivity_mode !== "OFFLINE";
 
   const saveSpecCard = async (nextSpec, msg = "Đã cập nhật phương án") => {
@@ -221,6 +295,7 @@ export default function Screen() {
       setPrompt("");
       setUnmetNotice(res.unmet_requests ?? []);
       setHwResult(null);
+      if (mobilePane === "chat") setHasUnreadSpecUpdate(true);
       changed(specBoxRef.current);
       if (res.unmet_requests?.length) {
         toast("Có linh kiện ngoài danh mục hỗ trợ — AI đã ghi nhận và gợi ý thay thế");
@@ -296,14 +371,20 @@ export default function Screen() {
   const handleSaveDetailModal = async (e) => {
     e.preventDefault();
     if (!detailModal || !canEditSpec) return;
+    if (detailModal.outputCodes.length === 0) {
+      toast("Vui lòng chọn ít nhất 1 thiết bị đầu ra hoặc màn hình");
+      return;
+    }
     const updated = {
       func_id: detailModal.func_id,
       title_vi: detailModal.title_vi.trim() || "Chức năng mới",
       enabled: true,
-      input_component_codes: detailModal.inputCode ? [detailModal.inputCode] : [],
+      input_component_codes: detailModal.inputCodes,
       condition_vi: detailModal.condition_vi.trim() || "Khi đạt ngưỡng kích hoạt",
-      output_component_codes: detailModal.outputCode ? [detailModal.outputCode] : [],
-      remote_sync: project?.connectivity_mode === "OFFLINE" ? "Xử lý tại chỗ" : `Đồng bộ ${project?.connectivity_mode}`,
+      output_component_codes: detailModal.outputCodes,
+      remote_sync:
+        detailModal.remote_sync.trim() ||
+        (project?.connectivity_mode === "OFFLINE" ? "Xử lý tại chỗ" : `Đồng bộ ${project?.connectivity_mode}`),
     };
     const exists = functions.some((f) => f.func_id === updated.func_id);
     const nextFns = exists ? functions.map((f) => (f.func_id === updated.func_id ? updated : f)) : [...functions, updated];
@@ -393,27 +474,136 @@ export default function Screen() {
     const base = fn ?? {
       func_id: `FN-${String(functions.length + 1).padStart(2, "0")}`,
       title_vi: "",
-      input_component_codes: [peripherals.find((c) => c.category === "SENSOR")?.component_code ?? ""],
+      input_component_codes: [peripherals.find((c) => c.category === "SENSOR")?.component_code ?? ""].filter(Boolean),
       condition_vi: "",
-      output_component_codes: [peripherals.find((c) => c.category === "ACTUATOR")?.component_code ?? ""],
+      output_component_codes: [peripherals.find((c) => c.category === "ACTUATOR")?.component_code ?? ""].filter(Boolean),
       remote_sync: project?.connectivity_mode === "OFFLINE" ? "Xử lý tại chỗ" : `Đồng bộ ${project?.connectivity_mode}`,
     };
+    setIoSearch("");
     setDetailModal({
       isNew,
       func_id: base.func_id,
       title_vi: base.title_vi ?? "",
-      inputCode: base.input_component_codes?.[0] ?? "",
+      inputCodes: Array.isArray(base.input_component_codes) ? [...base.input_component_codes].filter(Boolean) : [],
       condition_vi: base.condition_vi ?? "",
-      outputCode: base.output_component_codes?.[0] ?? "",
-      allOutputs: base.output_component_codes ?? [],
-      remote_sync: base.remote_sync ?? "",
+      outputCodes: Array.isArray(base.output_component_codes) ? [...base.output_component_codes].filter(Boolean) : [],
+      remote_sync:
+        base.remote_sync ?? (project?.connectivity_mode === "OFFLINE" ? "Xử lý tại chỗ" : `Đồng bộ ${project?.connectivity_mode}`),
     });
   };
 
+  const toggleDetailIo = (field, code) => {
+    if (!canEditSpec) return;
+    setDetailModal((prev) => {
+      if (!prev) return prev;
+      const list = prev[field] ?? [];
+      const next = list.includes(code) ? list.filter((c) => c !== code) : [...list, code];
+      return { ...prev, [field]: next };
+    });
+  };
+
+  const openOwnedModal = () => {
+    const draft = ownedItems.map((o) => ({
+      component_code: o.component_code,
+      name_vi: o.name_vi ?? compMap.get(o.component_code)?.name_vi ?? o.component_code,
+      qty_owned: Number(o.qty_owned ?? 1),
+    }));
+    setOwnedDraft(draft);
+    const existing = new Set(draft.map((d) => d.component_code));
+    const firstAvailable = peripherals.find((c) => !existing.has(c.component_code));
+    setAddOwnedCode(firstAvailable?.component_code ?? "");
+    setOwnedModalOpen(true);
+  };
+
+  const updateOwnedDraftQty = (code, delta) => {
+    setOwnedDraft((prev) =>
+      prev.map((item) =>
+        item.component_code === code ? { ...item, qty_owned: Math.max(0, Math.min(20, Number(item.qty_owned ?? 0) + delta)) } : item,
+      ),
+    );
+  };
+
+  const handleAddOwnedComponent = () => {
+    if (!addOwnedCode) return;
+    const comp = compMap.get(addOwnedCode);
+    if (!comp) return;
+    setOwnedDraft((prev) => {
+      if (prev.some((x) => x.component_code === addOwnedCode)) return prev;
+      return [...prev, { component_code: addOwnedCode, name_vi: comp.name_vi, qty_owned: 1 }];
+    });
+    const nextExisting = new Set([...ownedDraft.map((d) => d.component_code), addOwnedCode]);
+    const nextAvail = peripherals.find((c) => !nextExisting.has(c.component_code));
+    setAddOwnedCode(nextAvail?.component_code ?? "");
+  };
+
+  const handleSaveOwnedDraft = async () => {
+    if (!activeId || !project || !canEditSpec || ownedSaving) return;
+    setOwnedSaving(true);
+    try {
+      await api.put(`/v1/projects/${activeId}/owned-items`, {
+        mcu_component_code: project.mcu_component_code,
+        items: ownedDraft
+          .filter((item) => Number(item.qty_owned) > 0)
+          .map((item) => ({ component_code: item.component_code, qty_owned: Number(item.qty_owned) })),
+        extra_owned_items: extraOwnedItems,
+      });
+      toast("Đã cập nhật danh sách đồ sẵn có");
+      setOwnedModalOpen(false);
+      await reloadWs();
+    } catch (err) {
+      toast(err);
+    } finally {
+      setOwnedSaving(false);
+    }
+  };
+
+  const handleRenameProject = async (e) => {
+    e.preventDefault();
+    if (!activeId || !isOwner || renameBusy) return;
+    const nextTitle = renameTitle.trim();
+    if (nextTitle.length < 2 || nextTitle.length > 200) {
+      toast("Tên đồ án phải từ 2 đến 200 ký tự");
+      return;
+    }
+    setRenameBusy(true);
+    try {
+      await api.patch(`/v1/projects/${activeId}/title`, { project_title: nextTitle });
+      toast("Đã đổi tên đồ án");
+      setRenameModalOpen(false);
+      await Promise.all([reloadWs(), reloadList()]);
+    } catch (err) {
+      toast(err);
+    } finally {
+      setRenameBusy(false);
+    }
+  };
+
   const mcuName = compMap.get(project?.mcu_component_code)?.name_vi ?? project?.mcu_component_code ?? "Chưa chọn";
+  const inputCandidates = useMemo(
+    () => peripherals.filter((c) => ["SENSOR", "INTERFACE", "COMMUNICATION"].includes(c.category)),
+    [peripherals],
+  );
+  const outputCandidates = useMemo(() => peripherals.filter((c) => ["ACTUATOR", "DISPLAY"].includes(c.category)), [peripherals]);
+  const ioNeedle = ioSearch.trim().toLowerCase();
+  const filteredInputs = useMemo(
+    () =>
+      ioNeedle
+        ? inputCandidates.filter((c) => c.name_vi?.toLowerCase().includes(ioNeedle) || c.component_code?.toLowerCase().includes(ioNeedle))
+        : inputCandidates,
+    [inputCandidates, ioNeedle],
+  );
+  const filteredOutputs = useMemo(
+    () =>
+      ioNeedle
+        ? outputCandidates.filter((c) => c.name_vi?.toLowerCase().includes(ioNeedle) || c.component_code?.toLowerCase().includes(ioNeedle))
+        : outputCandidates,
+    [outputCandidates, ioNeedle],
+  );
+  const ownedDraftCodes = new Set(ownedDraft.map((d) => d.component_code));
+  const addableOwnedPeripherals = peripherals.filter((c) => !ownedDraftCodes.has(c.component_code));
 
   return (
-    <main className="page workbench" data-screen="S-04">
+    <main className="page workbench" data-screen="S-04" data-mobile-pane={mobilePane}>
       {/* Thanh ngữ cảnh trên cùng kiểu IDE: gọn 1 dòng, full bề ngang */}
       <header className="wb-topbar">
         <div className="wb-title-group">
@@ -425,21 +615,43 @@ export default function Screen() {
               value={activeId ?? ""}
               onChange={(e) => {
                 setHwResult(null);
+                setLiveCheck(null);
                 setUnmetNotice([]);
+                setHasUnreadSpecUpdate(false);
                 go(`/chat-ai-spec-card/${e.target.value}`);
               }}
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.project_title} ({STATUS_LABEL_VI[p.status] ?? p.status})
+                  {p.project_title} ({STATUS_LABEL_VI[p.status] ?? p.status}){p.member_role ? " · Nhóm" : ""}
                 </option>
               ))}
             </select>
           )}
-          <span className="tag wb-mcu-tag" title={mcuName}>{mcuName}</span>
+          <span className="tag wb-mcu-tag" title={mcuName}>
+            {mcuName}
+          </span>
+          {isViewer && <span className="tag status-info">Quyền Xem &amp; Cắm mạch</span>}
           {activeId && (
-            <button type="button" className="btn quiet sm" onClick={() => setOwnedModalOpen(true)}>
+            <button type="button" className="btn quiet sm" onClick={openOwnedModal}>
               Đồ sẵn có ({ownedItems.length + extraOwnedItems.length})
+            </button>
+          )}
+          {isOwner && activeId && project && !isArchived && (
+            <button
+              type="button"
+              className="btn quiet sm"
+              onClick={() => {
+                setRenameTitle(project.project_title ?? "");
+                setRenameModalOpen(true);
+              }}
+            >
+              Đổi tên
+            </button>
+          )}
+          {activeId && (
+            <button type="button" className="btn quiet sm" onClick={() => setTeamOpen(true)}>
+              Nhóm
             </button>
           )}
         </div>
@@ -453,7 +665,7 @@ export default function Screen() {
           <button type="button" className="btn quiet sm" disabled={!activeId || hwBusy} onClick={handleValidateHardware}>
             {hwBusy ? "Đang kiểm..." : "Kiểm tra chân"}
           </button>
-          {isLockedGenerated ? (
+          {isLockedGenerated && !isViewer ? (
             <button type="button" className="btn primary sm" onClick={handleUnlockEdit}>
               Mở khóa chỉnh sửa ({project.generation_count}/5)
             </button>
@@ -463,7 +675,7 @@ export default function Screen() {
               data-motion="approve"
               data-tour="generate-solution"
               className="btn primary sm"
-              disabled={!canEditSpec || genBusy || functions.length === 0}
+              disabled={!canEditSpec || !isOwner || genBusy || functions.length === 0}
               onClick={() => setGenConfirmOpen(true)}
             >
               {genBusy ? "Đang sinh..." : "Chốt & Sinh giải pháp"}
@@ -472,7 +684,11 @@ export default function Screen() {
         </div>
       </header>
 
-      {listErr && <Failed error={listErr} retry={reloadList}>Không tải được danh sách đồ án.</Failed>}
+      {listErr && (
+        <Failed error={listErr} retry={reloadList}>
+          Không tải được danh sách đồ án.
+        </Failed>
+      )}
       {!listErr && !listLoading && !activeId && (
         <Empty
           action={
@@ -485,7 +701,36 @@ export default function Screen() {
         </Empty>
       )}
       {activeId && wsLoading && !workspace && <Loading rows={5} />}
-      {activeId && wsErr && <Failed error={wsErr} retry={reloadWs}>Chưa tải được không gian tư vấn đồ án #{activeId}.</Failed>}
+      {activeId && wsErr && (
+        <Failed error={wsErr} retry={reloadWs}>
+          Chưa tải được không gian tư vấn đồ án #{activeId}.
+        </Failed>
+      )}
+
+      {/* Thanh chuyển khung trên điện thoại (<= 860px) */}
+      <div className="wb-mobile-switcher" role="tablist" aria-label="Chuyển khung làm việc trên điện thoại">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "spec"}
+          className={mobilePane === "spec" ? "btn primary sm" : "btn quiet sm"}
+          onClick={() => {
+            setMobilePane("spec");
+            setHasUnreadSpecUpdate(false);
+          }}
+        >
+          {`Phương án chốt (${functions.length})${hasUnreadSpecUpdate ? " • Mới" : ""}`}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "chat"}
+          className={mobilePane === "chat" ? "btn primary sm" : "btn quiet sm"}
+          onClick={() => setMobilePane("chat")}
+        >
+          {`Chat với AI (${messages.length})`}
+        </button>
+      </div>
 
       {/* Bố cục Cursor/Antigravity IDE: TRÁI = Các phương án chốt, GIỮA = Thanh kéo mở rộng, PHẢI = Chat AI */}
       <section
@@ -498,7 +743,9 @@ export default function Screen() {
           <div className="wb-pane-head">
             <div className="wb-pane-meta">
               <h2>Các phương án chốt ({functions.length})</h2>
-              <span className="tag status-info">{STATUS_LABEL_VI[project?.status] ?? "Nháp"} · Lần sinh {project?.generation_count ?? 0}/5</span>
+              <span className="tag status-info">
+                {STATUS_LABEL_VI[project?.status] ?? "Nháp"} · Lần sinh {project?.generation_count ?? 0}/5
+              </span>
             </div>
             <div className="row-actions">
               <select
@@ -520,6 +767,47 @@ export default function Screen() {
             </div>
           </div>
 
+          {liveCheck?.ok && liveCheck.metrics && (
+            <div className="wb-resource-strip" role="status" aria-label="Thông số tài nguyên phần cứng trực tiếp">
+              <span className="wb-gauge-pill">
+                GPIO an toàn:{" "}
+                <strong>
+                  {liveCheck.metrics.gpio_used}/{liveCheck.metrics.gpio_safe_total}
+                </strong>
+              </span>
+              <span className="wb-gauge-pill">
+                Dòng trên mạch:{" "}
+                <strong>
+                  {liveCheck.metrics.board_rail_ma}/{liveCheck.metrics.board_rail_limit_ma} mA
+                </strong>
+              </span>
+              <span className="wb-gauge-pill">
+                Nguồn 5V ngoài: <strong>{liveCheck.metrics.external_5v_required ? "Cần cấp riêng" : "Không cần"}</strong>
+              </span>
+              <span className="wb-gauge-pill">
+                Dự toán mua thêm: <strong>{Number(liveCheck.metrics.total_additional_cost_vnd).toLocaleString("vi-VN")} đ</strong>
+              </span>
+            </div>
+          )}
+
+          {liveCheck && !liveCheck.ok && (
+            <div className="wb-resource-strip" role="alert">
+              <span className="wb-gauge-pill">
+                ⚠ <strong>{liveCheck.message}</strong>
+              </span>
+              <button
+                type="button"
+                className="btn quiet sm"
+                onClick={() => {
+                  setHwResult(liveCheck);
+                  setHwModalOpen(true);
+                }}
+              >
+                Xem hướng xử lý
+              </button>
+            </div>
+          )}
+
           {isArchived && (
             <div className="alert-banner warn" role="status">
               <span>Đồ án đang ở kho Đã lưu trữ — chỉ xem lại, bấm Khôi phục ở màn Đồ án của tôi để chỉnh tiếp.</span>
@@ -537,7 +825,11 @@ export default function Screen() {
           {hwResult && (
             <div
               className={`alert-banner ${hwResult.ok ? "" : "warn"}`}
-              style={hwResult.ok ? { borderColor: "var(--color-success)", background: "color-mix(in srgb, var(--color-success) 7%, var(--color-surface))" } : undefined}
+              style={
+                hwResult.ok
+                  ? { borderColor: "var(--color-success)", background: "color-mix(in srgb, var(--color-success) 7%, var(--color-surface))" }
+                  : undefined
+              }
               role="status"
             >
               <div className="fn-head">
@@ -609,7 +901,8 @@ export default function Screen() {
               <div className="empty-workbench">
                 <strong>Chưa có chức năng nào trong phương án</strong>
                 <p className="muted">
-                  Hãy nhắn ý tưởng ở khung <b>Chat AI bên phải</b> (hoặc bấm <b>+ Thêm chức năng</b>), hệ thống sẽ tự tổng hợp thành từng thẻ gọn tại đây.
+                  Hãy nhắn ý tưởng ở khung <b>Chat AI bên phải</b> (hoặc bấm <b>+ Thêm chức năng</b>), hệ thống sẽ tự tổng hợp thành từng
+                  thẻ gọn tại đây.
                 </p>
               </div>
             )}
@@ -637,13 +930,14 @@ export default function Screen() {
             <div>
               <h2>Chat với AI</h2>
               <small className="muted">
-                Lượt hôm nay: <b>{quota?.usage?.daily_chat_messages ?? 0}/{quota?.limits?.max_daily_chat_messages ?? 40}</b>
+                Lượt hôm nay:{" "}
+                <b>
+                  {quota?.usage?.daily_chat_messages ?? 0}/{quota?.limits?.max_daily_chat_messages ?? 40}
+                </b>
               </small>
             </div>
             <div className="row-actions">
-              <span className="tag">
-                Trợ lý AI IOT102
-              </span>
+              <span className="tag">Trợ lý AI IOT102</span>
               <button
                 type="button"
                 className="btn quiet sm chat-expand-btn"
@@ -658,14 +952,12 @@ export default function Screen() {
           <div ref={chatScrollRef} className="wb-chat-scroll">
             {messages.length === 0 && (
               <div className="chat-bubble muted">
-                Gõ tự nhiên chức năng bạn muốn làm (ví dụ: <i>"Có khói MQ-2 thì bật còi, nhiệt độ trên 32°C bật quạt"</i>). AI sẽ ưu tiên đồ trường phát sẵn có của bạn và cập nhật ngay sang khung Phương án chốt bên trái.
+                Gõ tự nhiên chức năng bạn muốn làm (ví dụ: <i>"Có khói MQ-2 thì bật còi, nhiệt độ trên 32°C bật quạt"</i>). AI sẽ ưu tiên đồ
+                trường phát sẵn có của bạn và cập nhật ngay sang khung Phương án chốt bên trái.
               </div>
             )}
             {messages.map((m) => (
-              <article
-                key={m.id}
-                className={`chat-bubble ${m.sender_role === "USER" ? "from-user" : "from-ai"}`}
-              >
+              <article key={m.id} className={`chat-bubble ${m.sender_role === "USER" ? "from-user" : "from-ai"}`}>
                 <div className="fn-head">
                   <strong className="chat-sender">{m.sender_role === "USER" ? "Bạn" : "AI IOT102"}</strong>
                 </div>
@@ -693,7 +985,9 @@ export default function Screen() {
             <div className="alert-banner warn" role="status">
               <div className="fn-head">
                 <strong>Linh kiện ngoài danh sách hỗ trợ</strong>
-                <button type="button" className="btn quiet sm" onClick={() => setUnmetNotice([])}>Ẩn</button>
+                <button type="button" className="btn quiet sm" onClick={() => setUnmetNotice([])}>
+                  Ẩn
+                </button>
               </div>
               {unmetNotice.map((u) => (
                 <small key={u.requested_keyword}>
@@ -714,6 +1008,7 @@ export default function Screen() {
                   onClick={(e) => {
                     setPrompt(text);
                     bump(e.currentTarget);
+                    promptInputRef.current?.focus();
                   }}
                 >
                   + {text}
@@ -724,6 +1019,7 @@ export default function Screen() {
             <form ref={chatFormRef} onSubmit={handleChatSubmit} noValidate className="chat-input-bar">
               <div className="field field-prompt" style={{ flex: 1 }}>
                 <textarea
+                  ref={promptInputRef}
                   rows={2}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
@@ -731,21 +1027,35 @@ export default function Screen() {
                   disabled={!canEditSpec || chatBusy}
                   aria-label="Mô tả chức năng mong muốn"
                   aria-invalid={Boolean(chatErr)}
-                  placeholder={canEditSpec ? "Nhập yêu cầu cho AI (Enter để gửi)..." : "Bấm Mở khóa chỉnh sửa để chat tiếp"}
+                  placeholder={
+                    canEditSpec
+                      ? "Nhập yêu cầu cho AI (Enter để gửi)..."
+                      : isViewer
+                        ? "Bạn đang có quyền Xem & Cắm mạch (chỉ xem phương án)"
+                        : "Bấm Mở khóa chỉnh sửa để chat tiếp"
+                  }
                 />
               </div>
               <button type="submit" data-motion="save" className="btn primary" disabled={!canEditSpec || chatBusy}>
                 {chatBusy ? "..." : "Gửi AI"}
               </button>
             </form>
-            {chatErr && <p className="error" role="alert">{chatErr}</p>}
+            {chatErr && (
+              <p className="error" role="alert">
+                {chatErr}
+              </p>
+            )}
           </div>
         </aside>
       </section>
 
       {/* MODAL CHI TIẾT PHƯƠNG ÁN / SỬA CHỨC NĂNG */}
       {detailModal && (
-        <Modal title={detailModal.isNew ? "Thêm chức năng mới" : `Chi tiết phương án: ${detailModal.title_vi}`} onClose={() => setDetailModal(null)} wide>
+        <Modal
+          title={detailModal.isNew ? "Thêm chức năng mới" : `Chi tiết phương án: ${detailModal.title_vi}`}
+          onClose={() => setDetailModal(null)}
+          wide
+        >
           <form onSubmit={handleSaveDetailModal} style={{ display: "grid", gap: "12px" }}>
             <div className="setup-row-3">
               <label className="field">
@@ -761,42 +1071,87 @@ export default function Screen() {
               </label>
               <label className="field">
                 <span>Đồng bộ từ xa</span>
-                <input type="text" readOnly value={detailModal.remote_sync || `Chế độ ${project?.connectivity_mode ?? "OFFLINE"}`} />
+                <input
+                  type="text"
+                  disabled={!canEditSpec}
+                  value={detailModal.remote_sync}
+                  onChange={(e) => setDetailModal((prev) => ({ ...prev, remote_sync: e.target.value }))}
+                  placeholder={
+                    project?.connectivity_mode === "OFFLINE"
+                      ? "Xử lý tại chỗ"
+                      : `Ví dụ: Gửi trạng thái lên ${project?.connectivity_mode ?? "BLYNK"} V1`
+                  }
+                />
               </label>
             </div>
 
-            <div className="setup-row-3">
+            {peripherals.length > 10 && (
               <label className="field">
-                <span>Cảm biến / Đầu vào chính</span>
-                <select
-                  disabled={!canEditSpec}
-                  value={detailModal.inputCode}
-                  onChange={(e) => setDetailModal((prev) => ({ ...prev, inputCode: e.target.value }))}
-                >
-                  <option value="">-- Kích hoạt tự động / Không cần cảm biến --</option>
-                  {peripherals.filter((c) => ["SENSOR", "INTERFACE", "COMMUNICATION"].includes(c.category)).map((c) => (
-                    <option key={c.component_code} value={c.component_code}>
-                      {c.name_vi} ({c.component_code}) {ownedSet.has(c.component_code) ? "· Sẵn có 0đ" : ""}
-                    </option>
-                  ))}
-                </select>
+                <span>Tìm nhanh linh kiện đầu vào / đầu ra</span>
+                <input
+                  type="search"
+                  value={ioSearch}
+                  onChange={(e) => setIoSearch(e.target.value)}
+                  placeholder="Gõ tên hoặc mã linh kiện (VD: DHT11, Servo, LCD...)"
+                />
               </label>
+            )}
 
-              <label className="field">
-                <span>Thiết bị đầu ra chính</span>
-                <select
+            <div className="field">
+              <span>Cảm biến / Đầu vào ({detailModal.inputCodes.length} đã chọn)</span>
+              <fieldset className="multi-io-picker" aria-label="Cảm biến và đầu vào" style={{ border: 0, margin: 0, padding: 0 }}>
+                <button
+                  type="button"
                   disabled={!canEditSpec}
-                  value={detailModal.outputCode}
-                  onChange={(e) => setDetailModal((prev) => ({ ...prev, outputCode: e.target.value }))}
+                  aria-pressed={detailModal.inputCodes.length === 0}
+                  className={`io-chip-option ${detailModal.inputCodes.length === 0 ? "selected" : ""}`}
+                  onClick={() => setDetailModal((prev) => ({ ...prev, inputCodes: [] }))}
                 >
-                  <option value="">-- Chọn thiết bị đầu ra --</option>
-                  {peripherals.filter((c) => ["ACTUATOR", "DISPLAY", "POWER", "POWER_ACCESSORY"].includes(c.category)).map((c) => (
-                    <option key={c.component_code} value={c.component_code}>
-                      {c.name_vi} ({c.component_code}) {ownedSet.has(c.component_code) ? "· Sẵn có 0đ" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  Không dùng cảm biến (tự động)
+                </button>
+                {filteredInputs.map((c) => {
+                  const isSelected = detailModal.inputCodes.includes(c.component_code);
+                  return (
+                    <button
+                      key={c.component_code}
+                      type="button"
+                      disabled={!canEditSpec}
+                      aria-pressed={isSelected}
+                      className={`io-chip-option ${isSelected ? "selected" : ""}`}
+                      onClick={() => toggleDetailIo("inputCodes", c.component_code)}
+                    >
+                      <span>{c.name_vi}</span>
+                      {ownedSet.has(c.component_code) && <small>· 0đ</small>}
+                    </button>
+                  );
+                })}
+              </fieldset>
+            </div>
+
+            <div className="field">
+              <span>Thiết bị chấp hành / Hiển thị (chọn 1 hoặc nhiều · {detailModal.outputCodes.length} đã chọn)</span>
+              <fieldset
+                className="multi-io-picker"
+                aria-label="Thiết bị chấp hành và hiển thị"
+                style={{ border: 0, margin: 0, padding: 0 }}
+              >
+                {filteredOutputs.map((c) => {
+                  const isSelected = detailModal.outputCodes.includes(c.component_code);
+                  return (
+                    <button
+                      key={c.component_code}
+                      type="button"
+                      disabled={!canEditSpec}
+                      aria-pressed={isSelected}
+                      className={`io-chip-option ${isSelected ? "selected" : ""}`}
+                      onClick={() => toggleDetailIo("outputCodes", c.component_code)}
+                    >
+                      <span>{c.name_vi}</span>
+                      {ownedSet.has(c.component_code) && <small>· 0đ</small>}
+                    </button>
+                  );
+                })}
+              </fieldset>
             </div>
 
             <label className="field">
@@ -810,17 +1165,6 @@ export default function Screen() {
                 placeholder="Ví dụ: Nhiệt độ > 32°C hoặc phát hiện khí khói"
               />
             </label>
-
-            {detailModal.allOutputs?.length > 1 && (
-              <div className="chip-row">
-                <small className="muted">Tất cả đầu ra của chức năng này:</small>
-                {detailModal.allOutputs.map((c) => (
-                  <span key={c} className={`tag ${ownedSet.has(c) ? "status-ok" : ""}`}>
-                    {compMap.get(c)?.name_vi ?? c} ({c}) {ownedSet.has(c) ? "· 0đ" : ""}
-                  </span>
-                ))}
-              </div>
-            )}
 
             <div className="row-actions" style={{ justifyContent: "flex-end" }}>
               <button type="button" className="btn quiet" onClick={() => setDetailModal(null)}>
@@ -843,7 +1187,64 @@ export default function Screen() {
             <p className="muted" style={{ margin: 0, fontSize: "14px" }}>
               AI luôn ưu tiên dùng lại linh kiện trong Kho (0đ) và lưu ý các món đồ dư khóa trước khi tư vấn.
             </p>
-            {ownedItems.length > 0 ? (
+            {canEditSpec ? (
+              <>
+                {ownedDraft.length > 0 ? (
+                  <ul className="owned-modal-list">
+                    {ownedDraft.map((o) => (
+                      <li key={o.component_code}>
+                        <span title={`Mã kho: ${o.component_code}`}>{o.name_vi}</span>
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            className="btn quiet sm"
+                            aria-label={`Giảm số lượng ${o.name_vi}`}
+                            disabled={o.qty_owned <= 0 || ownedSaving}
+                            onClick={() => updateOwnedDraftQty(o.component_code, -1)}
+                          >
+                            −
+                          </button>
+                          <span className={`tag ${o.qty_owned > 0 ? "status-ok" : "status-neutral"}`}>x{o.qty_owned}</span>
+                          <button
+                            type="button"
+                            className="btn quiet sm"
+                            aria-label={`Tăng số lượng ${o.name_vi}`}
+                            disabled={o.qty_owned >= 20 || ownedSaving}
+                            onClick={() => updateOwnedDraftQty(o.component_code, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>
+                    Chưa khai báo linh kiện chuẩn nào trong Kho.
+                  </p>
+                )}
+
+                {addableOwnedPeripherals.length > 0 && (
+                  <div className="row-actions" style={{ flexWrap: "wrap" }}>
+                    <select
+                      aria-label="Thêm linh kiện sẵn có từ danh mục"
+                      value={addOwnedCode}
+                      onChange={(e) => setAddOwnedCode(e.target.value)}
+                      style={{ flex: "1 1 200px" }}
+                    >
+                      {addableOwnedPeripherals.map((c) => (
+                        <option key={c.component_code} value={c.component_code}>
+                          {c.name_vi} ({c.component_code})
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="btn quiet sm" onClick={handleAddOwnedComponent}>
+                      + Thêm
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : ownedItems.length > 0 ? (
               <ul className="owned-modal-list">
                 {ownedItems.map((o) => (
                   <li key={o.component_code}>
@@ -853,7 +1254,9 @@ export default function Screen() {
                 ))}
               </ul>
             ) : (
-              <p className="muted" style={{ margin: 0 }}>Chưa khai báo linh kiện chuẩn nào trong Kho.</p>
+              <p className="muted" style={{ margin: 0 }}>
+                Chưa khai báo linh kiện chuẩn nào trong Kho.
+              </p>
             )}
 
             {extraOwnedItems.length > 0 && (
@@ -862,7 +1265,9 @@ export default function Screen() {
                 <ul className="owned-modal-list">
                   {extraOwnedItems.map((ex) => (
                     <li key={ex.name_vi}>
-                      <span>{ex.name_vi} <small className="muted">(ngoài kho chuẩn)</small></span>
+                      <span>
+                        {ex.name_vi} <small className="muted">(ngoài kho chuẩn)</small>
+                      </span>
                       <span className="tag status-info">x{ex.qty_owned}</span>
                     </li>
                   ))}
@@ -870,28 +1275,69 @@ export default function Screen() {
               </div>
             )}
 
-            <div className="row-actions" style={{ justifyContent: "flex-end" }}>
+            <div className="row-actions" style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
               <button type="button" className="btn quiet" onClick={() => setOwnedModalOpen(false)}>
                 Đóng
               </button>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => {
-                  setOwnedModalOpen(false);
-                  go(`/khai-bao-do-an/${activeId}`);
-                }}
-              >
-                Chỉnh sửa đồ sẵn có
-              </button>
+              {!isViewer && (
+                <button
+                  type="button"
+                  className="btn quiet"
+                  onClick={() => {
+                    setOwnedModalOpen(false);
+                    go(`/khai-bao-do-an/${activeId}`);
+                  }}
+                >
+                  Mở trang Khai báo đầy đủ
+                </button>
+              )}
+              {canEditSpec && (
+                <button type="button" className="btn primary" disabled={ownedSaving} onClick={handleSaveOwnedDraft}>
+                  {ownedSaving ? "Đang lưu..." : "Lưu cập nhật đồ sẵn có"}
+                </button>
+              )}
             </div>
           </div>
         </Modal>
       )}
 
+      {teamOpen && activeId && (
+        <TeamShareModal projectId={activeId} projectTitle={project?.project_title} isOwner={isOwner} onClose={() => setTeamOpen(false)} />
+      )}
+
+      {renameModalOpen && project && (
+        <Modal title="Đổi tên đồ án" onClose={() => setRenameModalOpen(false)}>
+          <form onSubmit={handleRenameProject} style={{ display: "grid", gap: "12px" }}>
+            <label className="field">
+              <span>Tên đồ án (2–200 ký tự)</span>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={200}
+                value={renameTitle}
+                onChange={(e) => setRenameTitle(e.target.value)}
+                placeholder="Nhập tên đồ án mới"
+              />
+            </label>
+            <div className="row-actions" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="btn quiet" onClick={() => setRenameModalOpen(false)}>
+                Hủy
+              </button>
+              <button type="submit" className="btn primary" disabled={renameBusy}>
+                {renameBusy ? "Đang lưu..." : "Lưu tên mới"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {/* MODAL CHI TIẾT KIỂM TRA PHẦN CỨNG & DỰ TOÁN */}
       {hwModalOpen && hwResult && (
-        <Modal title={hwResult.ok ? "Kết quả kiểm tra phần cứng & Dự toán" : "Phát hiện xung đột linh kiện / chân cắm"} onClose={() => setHwModalOpen(false)}>
+        <Modal
+          title={hwResult.ok ? "Kết quả kiểm tra phần cứng & Dự toán" : "Phát hiện xung đột linh kiện / chân cắm"}
+          onClose={() => setHwModalOpen(false)}
+        >
           <div style={{ display: "grid", gap: "12px" }}>
             {hwResult.ok ? (
               <>
@@ -900,7 +1346,10 @@ export default function Screen() {
                 </p>
                 <div className="chip-row">
                   <span className="tag status-ok">Tiết kiệm: {Number(hwResult.bom?.total_saved_vnd ?? 0).toLocaleString("vi-VN")} đ</span>
-                  <span className="tag status-warn">Dự toán mua thêm: {Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ{hwResult.bom?.unpriced_items_count > 0 ? ` + ${hwResult.bom.unpriced_items_count} món chưa có giá` : ""}</span>
+                  <span className="tag status-warn">
+                    Dự toán mua thêm: {Number(hwResult.bom?.total_additional_cost_vnd ?? 0).toLocaleString("vi-VN")} đ
+                    {hwResult.bom?.unpriced_items_count > 0 ? ` + ${hwResult.bom.unpriced_items_count} món chưa có giá` : ""}
+                  </span>
                 </div>
                 {hwResult.wiring?.power_warnings?.length > 0 && (
                   <div className="alert-banner warn">
@@ -936,8 +1385,7 @@ export default function Screen() {
         <Modal title="Xác nhận sinh giải pháp" onClose={() => setGenConfirmOpen(false)}>
           <div style={{ display: "grid", gap: "12px" }}>
             <p style={{ margin: 0 }}>
-              Thao tác này dùng 1 lượt sinh (còn{" "}
-              <strong>{Math.max(0, 5 - Number(project.generation_count ?? 0))}/5</strong>). Tiếp tục?
+              Thao tác này dùng 1 lượt sinh (còn <strong>{Math.max(0, 5 - Number(project.generation_count ?? 0))}/5</strong>). Tiếp tục?
             </p>
             <small className="muted">
               Hệ thống sẽ kiểm tra chân cắm, khóa danh sách linh kiện và sinh sơ đồ 2D + code .ino cho phiên bản tiếp theo.
