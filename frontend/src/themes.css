@@ -437,51 +437,123 @@
 .holiday-fairy-lights {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 18px;
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
-  padding: 0 14px;
+  left: -8px;
+  right: -8px;
+  z-index: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   pointer-events: none;
-  border-top: 2px solid rgba(255, 255, 255, 0.22);
+}
+
+/* One sagging length of cable per bulb; neighbours meet at the top edge */
+.holiday-bulb-wire {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  height: 7px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.34);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
 }
 
 .holiday-bulb {
+  position: relative;
   width: 9px;
-  height: 11px;
-  border-radius: 50% 50% 60% 60%;
-  background: var(--bulb-color, #facc15);
-  box-shadow: 0 0 10px var(--bulb-color, #facc15), 0 2px 6px rgba(0, 0, 0, 0.4);
+  height: 14px;
+  margin-bottom: -14px;
+  border-radius: 40% 40% 50% 50% / 26% 26% 74% 74%;
+  background:
+    linear-gradient(#4b5563, #1f2937) top / 100% 4px no-repeat,
+    radial-gradient(circle at 34% 48%, #ffffff 0 10%, transparent 34%),
+    var(--bulb-color, #facc15);
   transform-origin: top center;
-  animation: bulb-glow calc(var(--motion-duration-slow) * 6) ease-in-out infinite alternate;
 }
 
-.holiday-bulb:nth-child(2n) {
-  animation-delay: calc(var(--motion-duration-slow) * -2);
+.holiday-bulb::after {
+  content: "";
+  position: absolute;
+  inset: -7px -10px -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bulb-color, #facc15), transparent 68%);
+  opacity: 0.5;
 }
 
-.holiday-bulb:nth-child(3n) {
-  animation-delay: calc(var(--motion-duration-slow) * -4);
+/* Seasonal shapes drifting behind the copy */
+.holiday-ambient {
+  --travel: 130px;
+  color: #ffffff;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-@keyframes bulb-glow {
-  from {
-    opacity: 0.58;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.08);
-  }
+/* Keep the shapes faint where the copy sits */
+.holiday-hero-banner .holiday-ambient {
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.38) 45%, #000000 66%);
+}
+
+.holiday-ribbon .holiday-ambient {
+  --travel: 46px;
+  color: var(--holiday-banner-ink, currentColor);
+}
+
+.holiday-ambient-item {
+  position: absolute;
+  opacity: 0.3;
+}
+
+.holiday-ambient-item svg {
+  display: block;
+  transform: scale(var(--s, 1));
+}
+
+/* Pivots for the moving parts of the scenes (SVG user units unless noted) */
+.hm-sway,
+.hm-flag,
+.hm-branch,
+.hm-palm,
+.hm-bouquet,
+.hm-wave,
+.hm-nod,
+.hm-ear,
+.hm-flap,
+.hm-spin,
+.hm-twinkle,
+.hm-glow,
+.hm-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hm-sway {
+  transform-origin: top center;
+}
+
+.hm-flag {
+  transform-origin: left center;
+}
+
+.hm-branch,
+.hm-wave {
+  transform-origin: left bottom;
+}
+
+.hm-nod,
+.hm-ear,
+.hm-bouquet,
+.hm-bob {
+  transform-origin: bottom center;
+}
+
+.hm-chalk {
+  stroke-dasharray: 1;
 }
 
 .holiday-hero-content {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(180px, 250px);
+  grid-template-columns: minmax(0, 1.35fr) minmax(200px, 320px);
   gap: 16px 24px;
   align-items: center;
 }
@@ -597,10 +669,10 @@
 
 .holiday-hero-art {
   width: 100%;
-  max-width: 240px;
+  max-width: 320px;
   height: auto;
   display: block;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+  overflow: visible;
 }
 
 .holiday-hero-collapse {
@@ -641,11 +713,13 @@
 }
 
 .holiday-ribbon {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
-  margin: 10px clamp(16px, 2.5vw, 32px) 0;
+  margin: 20px clamp(16px, 2.5vw, 32px) 0;
   padding: 8px 14px;
   border-radius: var(--radius-lg);
   background: var(--holiday-banner-bg, var(--color-surface));
@@ -655,6 +729,7 @@
 }
 
 .holiday-ribbon-main {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -663,8 +738,8 @@
 }
 
 .holiday-ribbon-icon {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
   background: var(--color-surface);
   border: 1px solid var(--holiday-banner-border, var(--color-border));
@@ -693,6 +768,7 @@
 }
 
 .holiday-ribbon-close {
+  position: relative;
   appearance: none;
   border: 1px solid color-mix(in srgb, var(--holiday-banner-ink, var(--color-ink)) 18%, transparent);
   background: color-mix(in srgb, var(--color-surface) 82%, transparent);
@@ -794,6 +870,309 @@
 .holiday-admin-trigger:hover {
   border-color: var(--color-primary);
   transform: translateY(-1px);
+}
+
+/* Leave the top right corner to the collapse button */
+@media (min-width: 860.02px) {
+  .holiday-hero-banner:not(.is-compact) .holiday-hero-content {
+    padding-right: 76px;
+  }
+}
+
+/* ---------------- Banner motion: transform and opacity only ---------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-hero-banner,
+  .holiday-ribbon {
+    --t: var(--motion-duration-slow);
+  }
+
+  .holiday-bulb {
+    animation: hm-swing calc(var(--t) * 9) ease-in-out calc(var(--d, 0) * var(--t) * -1.3) infinite alternate;
+  }
+
+  .holiday-bulb::after {
+    animation: hm-blink calc(var(--t) * 6) ease-in-out calc(var(--d, 0) * var(--t) * 1.2) infinite;
+  }
+
+  .holiday-ambient-item {
+    animation: hm-fall calc(var(--t) * 46) linear calc(var(--d, 0) * var(--t) * -3.6) infinite;
+  }
+
+  .holiday-ambient-item.is-rising {
+    animation-name: hm-rise;
+  }
+
+  .holiday-ambient-item.is-gliding {
+    animation-name: hm-glide;
+  }
+
+  .holiday-ribbon .holiday-ambient-item {
+    animation-duration: calc(var(--motion-duration-slow) * 26);
+  }
+
+  .holiday-ribbon-icon svg {
+    animation: hm-lean-more calc(var(--motion-duration-slow) * 5) ease-in-out infinite alternate;
+  }
+
+  .holiday-hero-left > * {
+    animation: hm-enter calc(var(--t) * 1.6) var(--motion-ease-standard) backwards;
+  }
+
+  .holiday-hero-left > :nth-child(2) {
+    animation-delay: calc(var(--t) * 0.3);
+  }
+
+  .holiday-hero-left > :nth-child(3) {
+    animation-delay: calc(var(--t) * 0.6);
+  }
+
+  .holiday-hero-left > :nth-child(4) {
+    animation-delay: calc(var(--t) * 0.9);
+  }
+
+  .holiday-hero-art {
+    animation: hm-enter-art calc(var(--t) * 2.4) var(--motion-ease-standard) backwards;
+  }
+
+  .holiday-cd-tick {
+    animation: hm-tick var(--t) var(--motion-ease-standard);
+  }
+
+  .hm-sway {
+    animation: hm-sway calc(var(--t) * 11) ease-in-out calc(var(--d, 0) * var(--t) * -1) infinite alternate;
+  }
+
+  .hm-branch,
+  .hm-bouquet {
+    animation: hm-lean calc(var(--t) * 14) ease-in-out infinite alternate;
+  }
+
+  .hm-palm {
+    animation: hm-lean-more calc(var(--t) * 10) ease-in-out infinite alternate;
+  }
+
+  .hm-nod {
+    animation: hm-lean-more calc(var(--t) * 8) ease-in-out infinite alternate;
+  }
+
+  .hm-wave {
+    animation: hm-wave calc(var(--t) * 3) ease-in-out infinite alternate;
+  }
+
+  .hm-ear {
+    animation: hm-ear calc(var(--t) * 14) ease-in-out calc(var(--d, 0) * var(--t)) infinite;
+  }
+
+  .hm-flap {
+    animation: hm-flap calc(var(--t) * 1.4) ease-in-out calc(var(--d, 0) * var(--t) * -0.4) infinite alternate;
+  }
+
+  .hm-hover {
+    animation: hm-hover calc(var(--t) * 13) ease-in-out calc(var(--d, 0) * var(--t) * -2.4) infinite alternate;
+  }
+
+  .hm-float {
+    animation: hm-float calc(var(--t) * 9) ease-in-out infinite alternate;
+  }
+
+  .hm-bob {
+    animation: hm-bob calc(var(--t) * 8) ease-in-out infinite alternate;
+  }
+
+  .hm-drift {
+    animation: hm-drift calc(var(--t) * 32) ease-in-out infinite alternate;
+  }
+
+  .hm-tide {
+    animation: hm-tide calc(var(--t) * 16) linear infinite;
+  }
+
+  .hm-tide.is-slow {
+    animation-duration: calc(var(--t) * 24);
+    animation-direction: reverse;
+  }
+
+  .hm-spin {
+    animation: hm-spin calc(var(--t) * 120) linear infinite;
+  }
+
+  .hm-twinkle {
+    animation: hm-twinkle calc(var(--t) * 6) ease-in-out calc(var(--d, 0) * var(--t) * -1.7) infinite alternate;
+  }
+
+  .hm-glow {
+    animation: hm-glow calc(var(--t) * 10) ease-in-out calc(var(--d, 0) * var(--t) * -1) infinite alternate;
+  }
+
+  .hm-flicker {
+    animation: hm-flicker calc(var(--t) * 7) linear infinite;
+  }
+
+  .hm-burst {
+    animation: hm-burst calc(var(--t) * 12) var(--motion-ease-standard) calc(var(--d, 0) * var(--t)) infinite backwards;
+  }
+
+  .hm-flag {
+    animation: hm-flag calc(var(--t) * 6) ease-in-out infinite alternate;
+  }
+
+  .hm-ripple {
+    animation: hm-ripple calc(var(--t) * 7) linear infinite;
+  }
+
+  .hm-chalk {
+    animation: hm-chalk calc(var(--t) * 24) ease-in-out infinite;
+  }
+
+  /* "Tắt hiệu ứng" in the header stops the banner too and leaves the finished picture */
+  .holiday-hero-banner.is-still *,
+  .holiday-ribbon.is-still *,
+  .holiday-hero-banner.is-still .holiday-bulb::after {
+    animation: none;
+  }
+}
+
+@keyframes hm-swing {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(9deg); }
+}
+
+@keyframes hm-blink {
+  0%, 100% { opacity: 0.22; }
+  40% { opacity: 0.95; }
+}
+
+@keyframes hm-fall {
+  0% { opacity: 0; transform: translate3d(0, calc(var(--travel) * -1), 0) rotate(0deg); }
+  20%, 78% { opacity: 0.42; }
+  50% { transform: translate3d(16px, 0, 0) rotate(150deg); }
+  100% { opacity: 0; transform: translate3d(-6px, var(--travel), 0) rotate(300deg); }
+}
+
+@keyframes hm-rise {
+  0% { opacity: 0; transform: translate3d(0, var(--travel), 0); }
+  20%, 78% { opacity: 0.46; }
+  50% { transform: translate3d(14px, 0, 0); }
+  100% { opacity: 0; transform: translate3d(-4px, calc(var(--travel) * -1), 0); }
+}
+
+@keyframes hm-glide {
+  0% { opacity: 0; transform: translate3d(-60px, 24px, 0) rotate(-8deg) scaleY(1); }
+  20%, 78% { opacity: 0.6; }
+  35% { transform: translate3d(-18px, -6px, 0) rotate(5deg) scaleY(0.6); }
+  50% { transform: translate3d(0, 4px, 0) rotate(-4deg) scaleY(1); }
+  65% { transform: translate3d(24px, -10px, 0) rotate(6deg) scaleY(0.6); }
+  100% { opacity: 0; transform: translate3d(70px, -26px, 0) rotate(-6deg) scaleY(1); }
+}
+
+@keyframes hm-enter {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes hm-enter-art {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+}
+
+@keyframes hm-tick {
+  from { opacity: 0.35; transform: translateY(-5px); }
+}
+
+@keyframes hm-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes hm-lean {
+  from { transform: rotate(-0.8deg); }
+  to { transform: rotate(1.2deg); }
+}
+
+@keyframes hm-lean-more {
+  from { transform: rotate(-2.6deg); }
+  to { transform: rotate(3deg); }
+}
+
+@keyframes hm-wave {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(16deg); }
+}
+
+@keyframes hm-ear {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  88% { transform: rotate(-9deg); }
+  94% { transform: rotate(5deg); }
+}
+
+@keyframes hm-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.5); }
+}
+
+@keyframes hm-hover {
+  from { transform: translate(-7px, 3px); }
+  to { transform: translate(8px, -5px); }
+}
+
+@keyframes hm-float {
+  from { transform: translateY(2px); }
+  to { transform: translateY(-7px); }
+}
+
+@keyframes hm-bob {
+  from { transform: translate(-3px, 1.5px) rotate(-2.4deg); }
+  to { transform: translate(3px, -1px) rotate(2.4deg); }
+}
+
+@keyframes hm-drift {
+  from { transform: translateX(-8px); }
+  to { transform: translateX(10px); }
+}
+
+@keyframes hm-tide {
+  to { transform: translateX(80px); }
+}
+
+@keyframes hm-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hm-twinkle {
+  from { opacity: 0.3; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes hm-glow {
+  from { opacity: 0.65; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes hm-flicker {
+  0%, 100% { opacity: 1; }
+  22% { opacity: 0.8; }
+  34% { opacity: 0.97; }
+  58% { opacity: 0.72; }
+  72% { opacity: 0.94; }
+}
+
+@keyframes hm-burst {
+  0% { opacity: 0; transform: scale(0.08); }
+  12% { opacity: 1; }
+  45% { opacity: 1; transform: scale(1); }
+  75%, 100% { opacity: 0; transform: translateY(4px) scale(1.08); }
+}
+
+@keyframes hm-flag {
+  from { transform: skewY(-1.6deg) scaleX(0.985); }
+  to { transform: skewY(1.8deg) scaleX(1); }
+}
+
+@keyframes hm-ripple {
+  to { transform: translateX(66px); }
+}
+
+@keyframes hm-chalk {
+  0% { stroke-dashoffset: 1; }
+  14%, 100% { stroke-dashoffset: 0; }
 }
 
 /* ---------------- Admin Holiday Theme Studio ---------------- */
@@ -1384,8 +1763,12 @@
     display: none;
   }
 
+  .particle-toggle-label {
+    display: none;
+  }
+
   .holiday-ribbon {
-    margin: 8px 12px 0;
+    margin: 20px 12px 0;
     padding: 6px 10px;
   }
 
@@ -1408,10 +1791,6 @@
 @media (prefers-reduced-motion: reduce) {
   .holiday-effects-canvas {
     display: none;
-  }
-
-  .holiday-bulb {
-    animation: none;
   }
 
   .holiday-ribbon-close,

@@ -1,5 +1,6 @@
 // Unit and integration tests for seasonal / holiday theming, auto calendar, contrast AA, and Admin RBAC.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { as, call, server } from "./helper.js";
 import { HOLIDAY_PRESETS, resolveAutoHolidayId, resolveHolidayCountdown, validateThemeConfig } from "../src/theme-catalog.js";
@@ -138,4 +139,36 @@ test("REQ-THEME-04: public GET /api/theme works unauthenticated, while admin the
   );
   assert.equal(restore.status, 200);
   assert.equal(restore.body.config.mode, "auto");
+});
+
+test("REQ-THEME-05: every holiday preset has its own artwork and banner motion respects reduced motion", () => {
+  // @spec HOLIDAY-THEME-ARTWORK
+  const read = (file) => readFileSync(new URL(`../../frontend/src/${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  // Body of a top-level `const NAME = { ... };` table, whose keys are indented by two spaces
+  const keysOf = (source, name) => {
+    const body = source.slice(source.indexOf(`const ${name} = {`)).split("\n};")[0];
+    return [...body.matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
+  };
+  const motifs = read("components/HolidayMotifs.jsx");
+  const scenes = read("components/HolidayScenes.jsx");
+  const painters = keysOf(read("components/HolidayEffects.jsx"), "PAINTERS");
+  const tables = {
+    EMBLEMS: keysOf(motifs, "EMBLEMS"),
+    HATS: keysOf(motifs, "HATS"),
+    TRIMS: keysOf(motifs, "TRIMS"),
+    SCENES: keysOf(scenes, "SCENES"),
+    AMBIENT: keysOf(scenes, "AMBIENT"),
+  };
+  for (const p of HOLIDAY_PRESETS.filter((x) => x.id !== "default")) {
+    for (const [name, keys] of Object.entries(tables)) assert.ok(keys.includes(p.motif_kind), `${name} thiếu ${p.motif_kind}`);
+    assert.ok(painters.includes(p.particle_kind), `PAINTERS thiếu ${p.particle_kind}`);
+  }
+
+  const css = read("themes.css");
+  const start = css.indexOf("@media (prefers-reduced-motion: no-preference) {");
+  const end = css.indexOf("\n}\n", start);
+  assert.ok(start > 0 && end > start);
+  const outside = css.slice(0, start) + css.slice(end);
+  assert.doesNotMatch(outside, /animation(-name)?: hm-/, "banner motion must sit inside the no-preference block");
+  assert.match(css.slice(start, end), /\.holiday-hero-banner\.is-still \*/, "the effects switch stops the banner");
 });

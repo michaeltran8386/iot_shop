@@ -11,6 +11,7 @@ import { useNarrow } from "./DataTable.jsx";
 import { HolidayEffects } from "./HolidayEffects.jsx";
 import { HolidayHeroBanner } from "./HolidayHeroBanner.jsx";
 import { HolidayEmblem, HolidayHat, HolidayHeaderTrim } from "./HolidayMotifs.jsx";
+import { HolidayBannerAmbient } from "./HolidayScenes.jsx";
 import { HolidayThemeModal } from "./HolidayThemeModal.jsx";
 import { Modal } from "./Modal.jsx";
 import { ThemeModeToggle } from "./ThemeModeToggle.jsx";
@@ -350,10 +351,11 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
                 type="button"
                 className="btn quiet sm particle-toggle-btn"
                 aria-pressed={!particlesMuted}
-                title={particlesMuted ? "Bật hiệu ứng rơi lễ hội" : "Tắt hiệu ứng rơi lễ hội"}
+                aria-label="Hiệu ứng lễ hội"
+                title={particlesMuted ? "Bật hiệu ứng lễ hội" : "Tắt hiệu ứng lễ hội"}
                 onClick={toggleParticles}
               >
-                {particlesMuted ? "✦ Bật hiệu ứng" : "✦ Tắt hiệu ứng"}
+                ✦<span className="particle-toggle-label">{particlesMuted ? " Bật hiệu ứng" : " Tắt hiệu ứng"}</span>
               </button>
             )}
             <ThemeModeToggle />
@@ -392,14 +394,15 @@ export function Layout({ nav, shell = "sidebar", count = undefined }) {
       <div className="content" id="main">
         {hasHolidayBanner && showFullBanner && (
           <div className="holiday-hero-wrap">
-            <HolidayHeroBanner effective={effective} onCollapse={() => setPersistedBanner("collapsed")} />
+            <HolidayHeroBanner effective={effective} still={particlesMuted} onCollapse={() => setPersistedBanner("collapsed")} />
           </div>
         )}
         {hasHolidayBanner && !showFullBanner && (
-          <section className="holiday-ribbon" aria-label={`Chủ đề ${effective.name_vi}`}>
+          <section className={`holiday-ribbon ${particlesMuted ? "is-still" : ""}`} aria-label={`Chủ đề ${effective.name_vi}`}>
+            <HolidayBannerAmbient kind={effective.motif_kind} />
             <div className="holiday-ribbon-main">
               <span className="holiday-ribbon-icon" aria-hidden="true">
-                <HolidayEmblem kind={effective.motif_kind} size={17} />
+                <HolidayEmblem kind={effective.motif_kind} size={22} />
               </span>
               <div className="holiday-ribbon-copy">
                 <strong>{effective.countdown_label || effective.greeting_title}</strong>

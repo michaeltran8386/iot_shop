@@ -1,7 +1,8 @@
 // Festive Illustrated Countdown Hero Banner (inspired by celebratory community portals).
 // Shows fairy lights, real-time countdown tiles, seasonal artwork, and collapse toggle.
 import { useEffect, useMemo, useState } from "react";
-import { HolidayEmblem, HolidayIllustration } from "./HolidayMotifs.jsx";
+import { HolidayEmblem } from "./HolidayMotifs.jsx";
+import { HolidayBannerAmbient, HolidayIllustration } from "./HolidayScenes.jsx";
 
 const BULB_PALETTES = {
   christmas: ["#ef4444", "#facc15", "#22c55e", "#38bdf8", "#f97316"],
@@ -30,9 +31,9 @@ function computeCountdown(targetIso) {
 const pad2 = (n) => String(n).padStart(2, "0");
 
 /**
- * @param {{ effective: any, onCollapse?: () => void, compact?: boolean }} props
+ * @param {{ effective: any, onCollapse?: () => void, compact?: boolean, still?: boolean }} props `still` freezes every banner animation.
  */
-export function HolidayHeroBanner({ effective, onCollapse, compact = false }) {
+export function HolidayHeroBanner({ effective, onCollapse, compact = false, still = false }) {
   const [tick, setTick] = useState(() => computeCountdown(effective?.target_iso));
 
   useEffect(() => {
@@ -56,15 +57,18 @@ export function HolidayHeroBanner({ effective, onCollapse, compact = false }) {
 
   return (
     <section
-      className={`holiday-hero-banner ${compact ? "is-compact" : ""}`}
+      className={`holiday-hero-banner ${compact ? "is-compact" : ""} ${still ? "is-still" : ""}`}
       data-motif={effective.motif_kind}
       aria-label={`Không khí ${effective.name_vi}`}
     >
       <div className="holiday-fairy-lights" aria-hidden="true">
         {bulbs.map((b) => (
-          <span key={b.id} className="holiday-bulb" style={/** @type {any} */ ({ "--bulb-color": b.color })} />
+          <span key={b.id} className="holiday-bulb-wire">
+            <span className="holiday-bulb" style={/** @type {any} */ ({ "--bulb-color": b.color, "--d": b.id })} />
+          </span>
         ))}
       </div>
+      <HolidayBannerAmbient kind={effective.motif_kind} />
 
       <div className="holiday-hero-content">
         <div className="holiday-hero-left">
@@ -90,7 +94,9 @@ export function HolidayHeroBanner({ effective, onCollapse, compact = false }) {
                 <span>phút</span>
               </div>
               <div className="holiday-cd-box">
-                <strong>{pad2(tick.seconds)}</strong>
+                <strong key={tick.seconds} className="holiday-cd-tick">
+                  {pad2(tick.seconds)}
+                </strong>
                 <span>giây</span>
               </div>
             </div>
